@@ -1,0 +1,402 @@
+# frozen_string_literal: true
+
+require "fileutils"
+
+default_platform(:ios)
+
+# ─── App Configuration ──────────────────────────────────────────────
+APPS = {
+  "GoodParts" => {
+    bundle_id: "com.feelingmindful.goodparts",
+    scheme: "GoodParts",
+    extensions: ["com.feelingmindful.goodparts.widget"],
+    metadata_path: "./fastlane/metadata/GoodParts",
+  },
+  "BecomingOne" => {
+    bundle_id: "com.feelingmindful.becomingone",
+    scheme: "BecomingOne",
+    extensions: [],
+    metadata_path: "./fastlane/metadata/BecomingOne",
+  },
+  "SimpleRituals" => {
+    bundle_id: "com.feelingmindful.simplerituals",
+    scheme: "SimpleRituals",
+    extensions: ["com.feelingmindful.simplerituals.SimpleRitualsWidget"],
+    metadata_path: "./fastlane/metadata/SimpleRituals",
+  },
+}.freeze
+
+# Workspace path relative to repo root (fastlane resolves from repo root)
+WORKSPACE = "FeelingMindful.xcworkspace"
+
+# Repo root — one level up from fastlane/
+REPO_ROOT = File.expand_path("..", __dir__)
+
+# ─── Helpers ────────────────────────────────────────────────────────
+
+def app_config(options, lane_name: "")
+  app_name = options[:app]
+  UI.user_error!("Missing 'app' parameter. Usage: fastlane #{lane_name} app:GoodParts") unless app_name
+  config = APPS[app_name]
+  UI.user_error!("Unknown app '#{app_name}'. Valid: #{APPS.keys.join(', ')}") unless config
+  config
+end
+
+def fetch_and_set_build_number(bundle_id:)
+  # Query ALL builds via Spaceship to find the true highest build number.
+  # The built-in latest_testflight_build_number/app_store_build_number actions
+  # can miss builds uploaded by different API keys or before monorepo migration.
+  app = Spaceship::ConnectAPI::App.find(bundle_id)
+  builds = app.get_builds(sort: "-version")
+  current = builds.map { |b| b.version.to_i }.max || 0
+  new_build = current + 1
+  UI.message("Build number: #{current} → #{new_build}")
+  ENV["TUIST_BUILD_NUMBER"] = new_build.to_s
+  new_build
+end
+
+def tuist(*args)
+  # Tuist must run from the repo root where Workspace.swift lives.
+  # Use Dir.chdir in a block so it restores the original dir after.
+  Dir.chdir(REPO_ROOT) do
+    if args.first == "generate"
+      # Self-hosted runners: tuist install creates Tuist/.build/tuist-derived/ModuleMaps.
+      # tuist generate then tries to mkdir the same path and fails with EEXIST.
+      # Delete it just before generate (we are already chdir'd to REPO_ROOT)
+      # so generate can create it fresh. SPM checkouts are unaffected.
+      FileUtils.rm_rf("Tuist/.build/tuist-derived")
+    end
+
+    sh("tuist", *args)
+
+    # Tuist bakes CFBundleVersion/CFBundleShortVersionString at generate time
+    # instead of using build setting variables. Patch all generated plists
+    # to use $(CURRENT_PROJECT_VERSION) and $(MARKETING_VERSION) so that
+    # TUIST_BUILD_NUMBER flows through to the archive correctly.
+    if args.first == "generate"
+      Dir.glob("Projects/*/Derived/InfoPlists/*-Info.plist").each do |plist|
+        sh("plutil", "-replace", "CFBundleVersion", "-string", "$(CURRENT_PROJECT_VERSION)", plist)
+        sh("plutil", "-replace", "CFBundleShortVersionString", "-string", "$(MARKETING_VERSION)", plist)
+      end
+    end
+  end
+end
+
+def asc_api_key
+  # Unset the *_PATH / *_FILEPATH env vars the fastlane action auto-detects.
+  # If both `key_content` (passed below) and either *_PATH env var are set,
+  # the action errors with "Unresolved conflict between options:
+  # 'api_key_path' and 'api_key'". Some shells export these outside .envrc
+  # (asc CLI, prior fastlane runs, IDE plugins), so we defensively clear
+  # them here rather than relying on the user's shell.
+  %w[
+    APP_STORE_CONNECT_API_KEY_PATH
+    APP_STORE_CONNECT_API_KEY_KEY_FILEPATH
+  ].each { |v| ENV.delete(v) }
+
+  key_value = ENV["APP_STORE_CONNECT_API_KEY_KEY"]
+  UI.user_error!("APP_STORE_CONNECT_API_KEY_KEY is not set") unless key_value
+
+  # Read .p8 file contents instead of using key_filepath to avoid
+  # OpenSSL "invalid curve name" errors (fastlane#20553).
+  key_content = if key_value.end_with?(".p8")
+    File.read(File.expand_path(key_value))
+  else
+    key_value.gsub('\n', "\n")
+  end
+
+  app_store_connect_api_key(
+    key_id: ENV["APP_STORE_CONNECT_API_KEY_KEY_ID"],
+    issuer_id: ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"],
+    key_content: key_content,
+    is_key_content_base64: false,
+    in_house: false
+  )
+end
+
+# ─── Lanes ──────────────────────────────────────────────────────────
+
+platform :ios do
+  # Install deps and generate workspace before build lanes (skip for metadata-only).
+  before_all do |lane|
+    next if lane == :metadata
+
+    # Self-hosted runners persist Tuist/.build across runs.
+    # The tuist() helper already handles rm_rf tuist-derived before generate.
+    tuist("clean")
+    tuist("install")
+    # Beta/release lanes run their own generate with --no-binary-cache,
+    # so skip the default generate here to avoid running it twice.
+    next if [:beta, :release].include?(lane)
+    tuist("generate", "--no-open")
+  end
+
+  desc "Run tests for an app. Usage: fastlane test app:GoodParts"
+  lane :test do |options|
+    config = app_config(options, lane_name: "test")
+
+    run_tests(
+      workspace: WORKSPACE,
+      scheme: config[:scheme],
+      clean: true,
+      code_coverage: true,
+      result_bundle: true,
+      # Stable path for scripts/upload-coverage.sh and pre-push hooks. CI uses
+      # output/<Scheme>.xcresult per scheme and upload-coverage.sh --all-output.
+      result_bundle_path: File.join(REPO_ROOT, "output", "TestResults.xcresult"),
+      output_directory: "output"
+    )
+  end
+
+  desc "Upload coverage to Coveralls. With no xcresult:, uploads every output/*.xcresult (includes fastlane test → output/TestResults.xcresult)."
+  lane :coverage_upload do |options|
+    Dir.chdir(REPO_ROOT) do
+      script = File.expand_path("scripts/upload-coverage.sh", REPO_ROOT)
+      xcresult = options[:xcresult]
+      if xcresult.to_s.strip.empty?
+        sh(script, "--all-output")
+      else
+        sh(script, xcresult.to_s)
+      end
+    end
+  end
+
+  desc "Run tests then upload coverage (needs COVERALLS_REPO_TOKEN + coveralls CLI). Usage: fastlane test_coveralls app:GoodParts"
+  lane :test_coveralls do |options|
+    test(options)
+    coverage_upload(options)
+  end
+
+  desc "Build and upload to TestFlight. Usage: fastlane beta app:GoodParts"
+  lane :beta do |options|
+    config = app_config(options, lane_name: "beta")
+    api_key = asc_api_key
+
+    fetch_and_set_build_number(bundle_id: config[:bundle_id])
+
+    # Regenerate so TUIST_BUILD_NUMBER flows into the project
+    # --no-binary-cache: release builds must compile from source (not cached XCFs)
+    tuist("generate", "--no-open", "--no-binary-cache")
+
+    all_ids = [config[:bundle_id]] + config[:extensions]
+
+    match(
+      type: "appstore",
+      app_identifier: all_ids,
+      api_key: api_key
+    )
+
+    # Build provisioning profiles map for all targets.
+    # Archive uses automatic signing (dev cert) — that's fine.
+    # Export re-signs with the distribution cert from match via exportOptions.
+    profiles = all_ids.each_with_object({}) do |id, hash|
+      hash[id] = "match AppStore #{id}"
+    end
+
+    # Xcode 26 renamed "app-store" → "app-store-connect". Gym doesn't yet
+    # whitelist the new method name, so we archive with gym (skip_package_ipa)
+    # then export and package manually using xcodebuild directly.
+    # Note: -allowProvisioningUpdates is intentionally omitted here — match has
+    # already installed the distribution cert and profiles, and passing that flag
+    # during archive causes xcodebuild to omit ApplicationProperties from the
+    # archive's Info.plist, which breaks IDEDistributionMethodManager.
+    build_app(
+      workspace: WORKSPACE,
+      scheme: config[:scheme],
+      clean: true,
+      skip_package_ipa: true
+    )
+
+    archive_path = lane_context[SharedValues::XCODEBUILD_ARCHIVE]
+    UI.user_error!("Archive path not found in context") unless archive_path
+
+    # --- Post-archive patching ---
+    #
+    # 1. Remove PostHog C headers (Products/usr/local/include/ph_*.h) from the
+    #    archive. Their presence in the Products tree makes IDEDistributionMethodManager
+    #    treat the archive as a mixed library/app archive, causing it to reject all
+    #    iOS App Store distribution methods with "doesn't support distributing archive".
+    usr_dir = File.join(archive_path, "Products", "usr")
+    if File.exist?(usr_dir)
+      FileUtils.rm_rf(usr_dir)
+      UI.message("Removed #{usr_dir} from archive (PostHog C headers)")
+    end
+
+    # 2. Inject ApplicationProperties into the archive Info.plist if absent.
+    #    Xcode 26 sometimes skips this key when the archive contains non-app
+    #    products. Without it every iOS distribution method fails with
+    #    IDEDistributionMethodManagerErrorDomain Code=2.
+    archive_info_plist = File.join(archive_path, "Info.plist")
+    existing_check = `/usr/libexec/PlistBuddy -c "Print :ApplicationProperties" "#{archive_info_plist}" 2>&1`
+    if existing_check.include?("Does Not Exist")
+      app_dir = Dir.glob(File.join(archive_path, "Products", "Applications", "*.app")).first
+      UI.user_error!("Could not find .app bundle inside archive at #{archive_path}") unless app_dir
+
+      app_info_plist = File.join(app_dir, "Info.plist")
+      read_key = ->(key) { `/usr/libexec/PlistBuddy -c "Print :#{key}" "#{app_info_plist}" 2>&1`.strip }
+
+      bundle_id      = read_key.call("CFBundleIdentifier")
+      short_version  = read_key.call("CFBundleShortVersionString")
+      bundle_version = read_key.call("CFBundleVersion")
+      executable     = read_key.call("CFBundleExecutable")
+
+      binary_path = File.join(app_dir, executable)
+      archs_raw   = `lipo -archs "#{binary_path}" 2>/dev/null`.strip
+      archs       = archs_raw.empty? ? ["arm64"] : archs_raw.split
+
+      codesign_out     = `codesign -dvvv "#{app_dir}" 2>&1`
+      signing_identity = codesign_out.match(/Authority=(.+?)(?:\n|\r)/)&.captures&.first&.strip || "Apple Development"
+      team             = codesign_out.match(/TeamIdentifier=(\w+)/)&.captures&.first&.strip || ENV["TEAM_ID"] || ""
+      app_rel_path     = "Applications/#{File.basename(app_dir)}"
+
+      pb = "/usr/libexec/PlistBuddy"
+      system(pb, "-c", "Add :ApplicationProperties dict", archive_info_plist)
+      system(pb, "-c", "Add :ApplicationProperties:ApplicationPath string #{app_rel_path}", archive_info_plist)
+      system(pb, "-c", "Add :ApplicationProperties:CFBundleIdentifier string #{bundle_id}", archive_info_plist)
+      system(pb, "-c", "Add :ApplicationProperties:CFBundleShortVersionString string #{short_version}", archive_info_plist)
+      system(pb, "-c", "Add :ApplicationProperties:CFBundleVersion string #{bundle_version}", archive_info_plist)
+      system(pb, "-c", "Add :ApplicationProperties:SigningIdentity string #{signing_identity}", archive_info_plist)
+      system(pb, "-c", "Add :ApplicationProperties:Team string #{team}", archive_info_plist)
+      system(pb, "-c", "Add :ApplicationProperties:Architectures array", archive_info_plist)
+      archs.each_with_index do |arch, i|
+        system(pb, "-c", "Add :ApplicationProperties:Architectures:#{i} string #{arch}", archive_info_plist)
+      end
+
+      UI.success("Injected ApplicationProperties into archive Info.plist (#{bundle_id} #{short_version}/#{bundle_version})")
+    end
+
+    profiles_plist_entries = profiles.map do |id, profile|
+      "\t<key>#{id}</key>\n\t<string>#{profile}</string>"
+    end.join("\n")
+    export_plist_path = File.join(Dir.tmpdir, "fm_export_#{config[:scheme]}.plist")
+    File.write(export_plist_path, <<~PLIST)
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+      <plist version="1.0">
+      <dict>
+        <key>method</key>
+        <string>app-store-connect</string>
+        <key>signingStyle</key>
+        <string>manual</string>
+        <key>provisioningProfiles</key>
+        <dict>
+      #{profiles_plist_entries}
+        </dict>
+      </dict>
+      </plist>
+    PLIST
+
+    # Resolve the .p8 key path (env var may be a file path or raw content)
+    asc_key_raw = ENV["APP_STORE_CONNECT_API_KEY_KEY"]
+    asc_key_path = if asc_key_raw&.end_with?(".p8")
+      File.expand_path(asc_key_raw)
+    else
+      tmp_key = File.join(Dir.tmpdir, "asc_key.p8")
+      File.write(tmp_key, asc_key_raw&.gsub('\n', "\n") || "")
+      tmp_key
+    end
+    asc_key_id = ENV["APP_STORE_CONNECT_API_KEY_KEY_ID"]
+    asc_issuer_id = ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"]
+
+    ipa_output_dir = File.join(Dir.tmpdir, "ipa_#{config[:scheme]}_#{Time.now.to_i}")
+    FileUtils.mkdir_p(ipa_output_dir)
+    sh(
+      "xcodebuild",
+      "-exportArchive",
+      "-archivePath", archive_path,
+      "-exportOptionsPlist", export_plist_path,
+      "-exportPath", ipa_output_dir,
+      "-allowProvisioningUpdates",
+      "-authenticationKeyPath", asc_key_path,
+      "-authenticationKeyID", asc_key_id,
+      "-authenticationKeyIssuerID", asc_issuer_id
+    )
+
+    ipa_path = Dir.glob("#{ipa_output_dir}/*.ipa").first
+    UI.user_error!("No IPA found after export in #{ipa_output_dir}") unless ipa_path
+
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa_path,
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Build and upload to App Store. Usage: fastlane release app:GoodParts"
+  lane :release do |options|
+    config = app_config(options, lane_name: "release")
+    api_key = asc_api_key
+
+    fetch_and_set_build_number(bundle_id: config[:bundle_id])
+
+    # Regenerate so TUIST_BUILD_NUMBER flows into the project
+    # --no-binary-cache: release builds must compile from source (not cached XCFs)
+    tuist("generate", "--no-open", "--no-binary-cache")
+
+    all_ids = [config[:bundle_id]] + config[:extensions]
+
+    match(
+      type: "appstore",
+      app_identifier: all_ids,
+      api_key: api_key
+    )
+
+    # Build provisioning profiles map for all targets.
+    # Archive uses automatic signing (dev cert) — that's fine.
+    # Export re-signs with the distribution cert from match via exportOptions.
+    profiles = all_ids.each_with_object({}) do |id, hash|
+      hash[id] = "match AppStore #{id}"
+    end
+
+    profiles_plist = profiles.map do |id, profile|
+      "<key>#{id}</key>\n\t<string>#{profile}</string>"
+    end.join("\n\t")
+    export_plist_path = File.join(Dir.tmpdir, "fm_export_options_#{config[:scheme]}.plist")
+    File.write(export_plist_path, <<~PLIST)
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+      <plist version="1.0">
+      <dict>
+      \t<key>method</key>
+      \t<string>app-store-connect</string>
+      \t<key>signingStyle</key>
+      \t<string>manual</string>
+      \t<key>provisioningProfiles</key>
+      \t<dict>
+      \t#{profiles_plist}
+      \t</dict>
+      </dict>
+      </plist>
+    PLIST
+
+    build_app(
+      workspace: WORKSPACE,
+      scheme: config[:scheme],
+      clean: true,
+      export_options: export_plist_path
+    )
+
+    upload_to_app_store(
+      api_key: api_key,
+      skip_metadata: true,
+      skip_screenshots: true,
+      precheck_include_in_app_purchases: false
+    )
+  end
+
+  desc "Upload metadata to App Store Connect. Usage: fastlane metadata app:GoodParts"
+  lane :metadata do |options|
+    config = app_config(options, lane_name: "metadata")
+    api_key = asc_api_key
+
+    deliver(
+      api_key: api_key,
+      app_identifier: config[:bundle_id],
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      metadata_path: config[:metadata_path],
+      force: true,
+      precheck_include_in_app_purchases: false
+    )
+  end
+end
