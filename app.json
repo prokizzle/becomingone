@@ -21,7 +21,8 @@
       },
       "entitlements": {
         "com.apple.developer.healthkit": true,
-        "com.apple.developer.healthkit.access": []
+        "com.apple.developer.healthkit.access": [],
+        "com.apple.developer.applesignin": ["Default"]
       },
       "appleTeamId": "ABCDE12345"
     },
@@ -71,6 +72,13 @@
       ],
       "@react-native-firebase/app",
       "@react-native-firebase/auth",
+      "expo-apple-authentication",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.775330661162-jivjkmb1secj53cf1rkeuvnarce0nbig"
+        }
+      ],
       [
         "./plugins/withLegacyAppIcon",
         {
@@ -92,7 +100,8 @@
       "router": {},
       "eas": {
         "projectId": "31b0261c-4482-449a-ac9b-716fa4265dc5"
-      }
+      },
+      "googleWebClientId": "775330661162-r8a0o72ma7shefin0qs0c1mh4j5e0jtv.apps.googleusercontent.com"
     },
     "owner": "inner-loop-studios",
     "updates": {
