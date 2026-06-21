@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "775330661162",
+    "project_id": "goodparts-prod",
+    "storage_bucket": "goodparts-prod.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:775330661162:android:7ea5fff81586224a211453",
+        "android_client_info": {
+          "package_name": "com.feelingmindful.becomingone"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "775330661162-r8a0o72ma7shefin0qs0c1mh4j5e0jtv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKsSkHtNx2KHTgTThZb0DycaOROO2Cml0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "775330661162-r8a0o72ma7shefin0qs0c1mh4j5e0jtv.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "775330661162-i35bukia4je0e2ab6chsbki9lj99lool.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.feelingmindful.simplerituals"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
