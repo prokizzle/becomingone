@@ -21,6 +21,21 @@
         "EXPO_PUBLIC_USE_SUPABASE": "false"
       }
     },
+    "development-testflight": {
+      "extends": "development",
+      "distribution": "store",
+      "channel": "development-testflight",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://leedktubqleobkmejral.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_KEY": "REPLACE_WITH_PUBLISHABLE_KEY",
+        "EXPO_PUBLIC_USE_SUPABASE": "false",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "android": {
@@ -49,6 +64,14 @@
     }
   },
   "submit": {
+    "development-testflight": {
+      "ios": {
+        "ascAppId": "6761143468",
+        "ascApiKeyPath": "./fastlane/asc-api-key.p8",
+        "ascApiKeyId": "4Q262DD522",
+        "ascApiKeyIssuerId": "31781742-a10b-4b9f-aa0f-e8e52c837289"
+      }
+    },
     "production": {
       "ios": {
         "ascAppId": "6761143468",
