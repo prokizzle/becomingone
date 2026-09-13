@@ -1,5 +1,6 @@
 import { supabase, ensureSupabaseAuth } from './config';
 import { timestampLike } from './mappers';
+import { subscribeAndWait } from './channelReady';
 import type { ReflectionRecord } from '../firebase/reflections';
 
 interface SaveReflectionInput { lessonId: string; body: string; moods: readonly string[]; }
@@ -81,8 +82,9 @@ export async function subscribePlayedLessons(
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reflections' }, (payload) => {
       const lessonId = (payload.new as { lesson_id?: string }).lesson_id;
       if (lessonId) { played.add(lessonId); onChange(new Set(played)); }
-    })
-    .subscribe();
+    });
+  // Wait for the join to complete; subscribe() alone returns before it does.
+  try { await subscribeAndWait(channel); } catch (e) { void supabase.removeChannel(channel); throw e; }
   const { data, error } = await supabase.from('reflections').select('lesson_id');
   if (error) { void supabase.removeChannel(channel); throw error; }
   for (const row of data as { lesson_id: string }[]) played.add(row.lesson_id);
@@ -106,8 +108,8 @@ export async function subscribeRecentReflections(
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reflections' }, (payload) => {
       records = mergeRecentReflections(records, [rowToReflectionRecord(payload.new as ReflectionRow)], limit);
       onChange(records);
-    })
-    .subscribe();
+    });
+  try { await subscribeAndWait(channel); } catch (e) { void supabase.removeChannel(channel); throw e; }
   const { data, error } = await supabase
     .from('reflections').select('id,lesson_id,body,moods,created_at')
     .order('created_at', { ascending: false }).limit(limit);
