@@ -13,6 +13,7 @@
 // file (src/firebase/auth.ts imports it for the flag-branch).
 
 import { supabase, ensureSupabaseAuth } from './config';
+import { isIdentityAlreadyLinkedElsewhere } from './identityConflict';
 
 export { ensureSupabaseAuth };
 
@@ -124,14 +125,13 @@ export async function signInWithGoogleSupabase(): Promise<void> {
  * want. So we use `linkIdentity` (NOT `signInWithIdToken`, which would mint a
  * fresh user and orphan the anonymous data) as the primary path.
  *
- * GATED — VERIFY ON DEVICE (Task 6.3): does linkIdentity actually LINK this
- * identity to the current anonymous user (preserving reflections/sessions),
- * or REPLACE the session with a new user? And what is the EXACT error (status +
- * code/message) when the identity is already attached to ANOTHER account? Pin
- * the link-vs-existing branch to the OBSERVED behavior before the flag flips.
- * Do not assume a Firebase-style 'credential-already-in-use' code here — the
- * fallback to `signInWithIdToken` below is the deliberate extension point and
- * must be gated on the real, observed error shape, not a guessed one.
+ * If the identity is already attached to ANOTHER account, auth-js reports the
+ * documented `identity_already_exists` code and this falls back to
+ * `signInWithIdToken` for that account, as the Firebase path does.
+ *
+ * VERIFY ON DEVICE (Task 6.3) before the flag flips: that linkIdentity LINKS
+ * to the current anonymous user rather than replacing the session, and that
+ * the id-token link path really reports `identity_already_exists`.
  */
 async function upgradeAnonymousWithIdToken(
   provider: 'apple' | 'google',
@@ -149,22 +149,24 @@ async function upgradeAnonymousWithIdToken(
 
   // linkIdentityIdToken returns { data: { user, session } | null, error }
   // rather than throwing on a server error, so surface it explicitly.
-  if (error) {
-    // GATED — VERIFY ON DEVICE (Task 6.3): when the identity is already linked
-    // to another account, `error` arrives here. Once the exact error shape is
-    // observed on-device, branch on it to fall back to a plain sign-in:
-    //
-    //   if (<OBSERVED identity-already-in-use condition>) {
-    //     const { error: signInError } = await supabase.auth.signInWithIdToken({
-    //       provider, token: idToken, ...(rawNonce ? { nonce: rawNonce } : {}),
-    //     });
-    //     if (signInError) throw signInError;
-    //     return; // signed into the existing account (anon-only data not carried)
-    //   }
-    //
-    // Until that behavior is pinned, do NOT swallow or guess: surface the error
-    // so the failure is loud and the route reports it (non-cancel codes go to
-    // Sentry). Honesty > a fake Firebase-style fallback.
-    throw error;
+  if (!error) return;
+
+  // The identity already belongs to another account (the "I already have an
+  // account" path). Sign into that account instead, mirroring the Firebase
+  // `linkOrSignIn` fallback. Anonymous-only data is not carried over, as there.
+  //
+  // Keyed on auth-js's documented `identity_already_exists` ErrorCode rather
+  // than a message match. STILL VERIFY ON DEVICE (Task 6.3) that the id-token
+  // link path reports that code; any other error is thrown unchanged, so a
+  // different shape fails loudly instead of silently picking the wrong account.
+  if (isIdentityAlreadyLinkedElsewhere(error)) {
+    const { error: signInError } = await supabase.auth.signInWithIdToken({
+      provider,
+      token: idToken,
+      ...(rawNonce ? { nonce: rawNonce } : {}),
+    });
+    if (signInError) throw signInError;
+    return;
   }
+  throw error;
 }
