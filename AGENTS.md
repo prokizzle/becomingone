@@ -133,4 +133,4 @@ EAS Updates is configured with `runtimeVersion: { policy: "appVersion" }`.
 
 ## CI
 
-`.github/workflows/ci.yml` — runs on PR and push to `main`. Self-hosted Linux runner. Single job: `npm ci` → `npm run typecheck`. Timeout: 20 minutes. Concurrency group cancels in-progress runs on the same branch/PR.
+`.github/workflows/becomingone.yml` at the monorepo root — runs on PRs and pushes to `main` that touch `apps/becomingone/**`. Self-hosted Linux runner. Single job: `npm ci` → `npm run typecheck`. Timeout: 20 minutes. Concurrency group cancels in-progress runs on the same branch/PR.

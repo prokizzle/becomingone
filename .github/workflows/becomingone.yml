@@ -1,17 +1,34 @@
-name: CI
+name: BecomingOne
 
+# Moved from the becomingone repo's own .github/workflows/ci.yml at the fold, since GitHub
+# only runs workflows from the repository root. Renamed from "CI" so its check does not
+# collide with the GoodParts `ci` job.
+#
+# Path-filtered because it is not a required check. A skipped required check never reports
+# and blocks the merge; a skipped optional one costs nothing. If this is ever made required,
+# drop the filter first (see the header of ci.yml).
 on:
   pull_request:
+    paths:
+      - "apps/becomingone/**"
+      - ".github/workflows/becomingone.yml"
   push:
     branches:
       - main
+    paths:
+      - "apps/becomingone/**"
+      - ".github/workflows/becomingone.yml"
 
 concurrency:
-  group: becomingone-ci-${{ github.head_ref || github.ref }}
+  group: becomingone-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+defaults:
+  run:
+    working-directory: apps/becomingone
 
 jobs:
   ci:
@@ -29,7 +46,7 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: apps/becomingone/package-lock.json
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
