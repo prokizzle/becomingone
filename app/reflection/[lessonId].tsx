@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Reflection } from '../../src/screens/Reflection';
 import { saveReflection } from '../../src/firebase';
@@ -18,17 +19,22 @@ export default function ReflectionRoute() {
   };
 
   const handleSave = (payload: { body: string; moods: readonly string[] }) => {
-    // Fire-and-forget. Reflection dismisses immediately; a write
-    // failure surfaces in Crashlytics / console, not as a blocking
-    // modal — the user should never be stuck on a save error after a
-    // contemplative practice.
+    // Fire-and-forget. Reflection dismisses immediately; the user should
+    // never be stuck on a save error after a contemplative practice. A
+    // failed write is reported to Sentry, never swallowed. Only the lesson
+    // id and shape go with it: the reflection text is private.
     if (!lessonId) return;
     if (!payload.body && payload.moods.length === 0) return;
     void saveReflection({
       lessonId,
       body: payload.body,
       moods: payload.moods,
-    }).catch(() => {});
+    }).catch((err: unknown) => {
+      Sentry.captureException(err, {
+        tags: { area: 'reflection', stage: 'save' },
+        extra: { lessonId, hasBody: payload.body.length > 0, moodCount: payload.moods.length },
+      });
+    });
   };
 
   return (
