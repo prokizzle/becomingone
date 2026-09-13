@@ -12,6 +12,7 @@ import { useMeditationDetail, getDownloadURL } from '../../src/firebase';
 import type { Chunk, Meditation } from '../../src/firebase';
 import { playbackManager } from '../../src/playback/manager';
 import { playbackLog } from '../../src/playback/log';
+import { redactUrl } from '../../src/playback/redactUrl';
 import { usePlaybackStore } from '../../src/playback/store';
 import {
   selectAmbientAvailable,
@@ -86,13 +87,7 @@ function mapToLesson(meditation: Meditation, targetDurationMs: number): LessonCo
 // Raw GCS URLs return 403 — they must be routed through the Firebase SDK to get a signed URL.
 const GCS_BUCKET_PREFIX = 'https://storage.googleapis.com/goodparts-prod.firebasestorage.app/';
 
-// Redact a URL for safe logging — strips query string + fragment so a
-// signed-download URL's access token never reaches device logs or any
-// remote log collector. Returns just origin + path.
-function redact(url: string): string {
-  const stripped = url.split(/[?#]/, 1)[0] ?? '';
-  return stripped || '[redacted]';
-}
+const redact = (url: string): string => redactUrl(url) ?? '[redacted]';
 
 async function resolveChunkUrl(audioUrl: string): Promise<string> {
   // Supabase content stores absolute, ready-to-play URLs — never sign via Firebase.
@@ -123,14 +118,14 @@ async function resolveChunkUrl(audioUrl: string): Promise<string> {
   // Bare storage path (or any other non-http value).
   // Ambient assets often hit this path with paths that may not exist yet
   // (e.g. ambient/rain-loop.mp3). The ambient effect catches and hides the toggle.
-  playbackLog('info', 'resolveChunkUrl: bare path→sign', { audioUrl });
+  playbackLog('info', 'resolveChunkUrl: bare path→sign', { audioUrl: redact(audioUrl) });
   try {
     const signed = await getDownloadURL(audioUrl);
     playbackLog('info', 'resolveChunkUrl: bare→signed OK', { url: redact(signed) });
     return signed;
   } catch (err) {
     playbackLog('info', 'resolveChunkUrl: bare→sign FAILED (ok if ambient)', {
-      audioUrl,
+      audioUrl: redact(audioUrl),
       error: String(err),
     });
     throw err;
@@ -172,7 +167,8 @@ async function toChunkSpecs(chunks: readonly Chunk[]): Promise<ChunkSpec[]> {
         });
         Sentry.captureException(err, {
           tags: { area: 'playback', stage: 'resolve-chunk-url' },
-          extra: { chunkId: c.id, audioUrl: c.audioUrl, meditationId: c.meditationId },
+          // Firestore can hold an already-signed URL; never send its token to Sentry.
+          extra: { chunkId: c.id, audioUrl: redact(c.audioUrl), meditationId: c.meditationId },
         });
         return null;
       }
