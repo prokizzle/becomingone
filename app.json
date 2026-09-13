@@ -17,7 +17,8 @@
       },
       "infoPlist": {
         "NSHealthShareUsageDescription": "BecomingOne reads your mindful minutes so your practice shows up in the Health app and Apple Watch.",
-        "NSHealthUpdateUsageDescription": "BecomingOne logs each completed session as a mindful minute so it shows up in the Health app."
+        "NSHealthUpdateUsageDescription": "BecomingOne logs each completed session as a mindful minute so it shows up in the Health app.",
+        "UIBackgroundModes": ["audio"]
       },
       "entitlements": {
         "com.apple.developer.healthkit": true,
