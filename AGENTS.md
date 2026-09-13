@@ -6,13 +6,13 @@ Read the exact versioned docs at https://docs.expo.dev/versions/v56.0.0/ before 
 
 ## Project overview
 
-BecomingOne is an IFS-based meditation app for iOS. Built with Expo SDK 56, React Native 0.85 (New Architecture), and Firebase (anonymous auth, Firestore, Functions, Storage). Two custom native modules handled as local npm packages under `packages/`.
+BecomingOne is an IFS-based meditation app, iOS first, with Android implementations of both native modules. Built with Expo SDK 56, React Native 0.85 (New Architecture), and Firebase (anonymous auth, Firestore, Functions, Storage). Two custom native modules handled as local npm packages under `packages/`.
 
 - **Bundle ID**: `com.feelingmindful.becomingone`
 - **EAS project**: `31b0261c-4482-449a-ac9b-716fa4265dc5`
 - **Owner**: `inner-loop-studios`
 - **iOS deployment target**: 26.0
-- **CI**: self-hosted Linux runner, typecheck only (no test runner yet)
+- **CI**: self-hosted Linux runner, `npm ci`, `npm run typecheck`, `npm run test:coverage`
 
 ## Setup
 
@@ -102,11 +102,7 @@ Firebase anonymous auth only. `ensureAnonymousAuth()` (`src/firebase/auth.ts`) s
 
 ## Testing
 
-No test runner is configured yet. CI (`npm run typecheck` only) runs on a self-hosted Linux runner. iOS-native code in `packages/` cannot be tested on Linux CI — tests requiring the iOS runtime must run locally.
-
-When adding tests, prefer:
-- **Jest** or **Vitest** for JS/TS unit tests (Zustand stores, hooks, utilities, screen components)
-- **XCTest** for native Swift code in the packages (run via Xcode)
+Jest (`jest-expo`) runs the JS/TS unit tests: `npm test`, or `npm run test:coverage` for the coverage gates CI enforces. CI runs typecheck and coverage on a self-hosted Linux runner. Native code in `packages/` cannot be tested on Linux CI: Swift tests run locally through Tuist (`tuist generate && tuist test` in each package), and Kotlin pure-helper tests are JVM JUnit under `android/src/test/`.
 
 ## Code style
 

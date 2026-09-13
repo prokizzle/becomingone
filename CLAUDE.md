@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-BecomingOne — an IFS-based meditation app. Expo SDK 56, React Native 0.85 (New Architecture enabled), iOS-only. File-based routing via expo-router with typed routes. Firebase backend (anonymous auth, Firestore, Functions, Storage).
+BecomingOne — an IFS-based meditation app. Expo SDK 56, React Native 0.85 (New Architecture enabled). iOS first; both native modules also ship Android (Kotlin) implementations. File-based routing via expo-router with typed routes. Firebase backend (anonymous auth, Firestore, Functions, Storage).
 
 ## Commands
 
