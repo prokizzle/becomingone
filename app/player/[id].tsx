@@ -13,6 +13,7 @@ import type { Chunk, Meditation } from '../../src/firebase';
 import { playbackManager } from '../../src/playback/manager';
 import { playbackLog } from '../../src/playback/log';
 import { redactUrl } from '../../src/playback/redactUrl';
+import { GCS_BUCKET_PREFIX, isPlayableWithoutSigning } from '../../src/playback/chunkUrl';
 import { usePlaybackStore } from '../../src/playback/store';
 import {
   selectAmbientAvailable,
@@ -80,18 +81,13 @@ function mapToLesson(meditation: Meditation, targetDurationMs: number): LessonCo
   };
 }
 
-// Chunks in Firestore may store either:
-//   (a) a signed Firebase Storage download URL  → firebasestorage.googleapis.com/...?token=...
-//   (b) a raw GCS URL                           → storage.googleapis.com/<bucket>/<path>
-//   (c) a bare storage path                     → meditations/chunks/...
-// Raw GCS URLs return 403 — they must be routed through the Firebase SDK to get a signed URL.
-const GCS_BUCKET_PREFIX = 'https://storage.googleapis.com/goodparts-prod.firebasestorage.app/';
-
+// Chunk URL shapes and the GCS 403 rule are documented in src/playback/chunkUrl.ts.
 const redact = (url: string): string => redactUrl(url) ?? '[redacted]';
 
 async function resolveChunkUrl(audioUrl: string): Promise<string> {
-  // Supabase content stores absolute, ready-to-play URLs — never sign via Firebase.
-  if (USE_SUPABASE && /^https?:\/\//i.test(audioUrl)) {
+  // Supabase content stores absolute, ready-to-play URLs, except raw GCS values copied over
+  // from Firestore by the seed; those fall through to the signing branch below.
+  if (isPlayableWithoutSigning(audioUrl, USE_SUPABASE)) {
     return audioUrl;
   }
   // Already a signed download URL — use as-is.
