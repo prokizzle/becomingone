@@ -35,6 +35,9 @@ export function useMeditationDetail(
       return;
     }
     let cancelled = false;
+    // Drop the previous meditation's result straight away, as useCourseDetail does, so a
+    // changed id never reads as `ready` with the old meditation while the new one loads.
+    setResult(loading());
 
     (async () => {
       try {
