@@ -1,6 +1,7 @@
 // Fetches a single course + its meditations in playable order.
 
 import { useEffect, useState } from 'react';
+import { getDoc, doc } from '@react-native-firebase/firestore';
 import { ensureAnonymousAuth } from './auth';
 import { documentExists } from './documentExists';
 import {
@@ -60,7 +61,7 @@ export function useCourseDetail(courseId: string | null | undefined): Async<Cour
         }
 
         const meditationSnaps = await Promise.all(
-          course.meditationIds.map((id) => meditationsCollection().doc(id).get()),
+          course.meditationIds.map((id) => getDoc(doc(meditationsCollection(), id))),
         );
         if (cancelled) return;
 

@@ -5,13 +5,17 @@
 // relaunches via the SDK's keychain-backed token storage.
 
 import { useEffect, useState } from 'react';
-import auth, { type FirebaseAuthTypes } from '@react-native-firebase/auth';
+import { getAuth, signInAnonymously, onAuthStateChanged, linkWithCredential,
+  signInWithCredential, AppleAuthProvider, GoogleAuthProvider } from '@react-native-firebase/auth';
 import { USE_SUPABASE, supabase } from '../supabase/config';
 import {
   ensureSupabaseAuth,
   signInWithAppleSupabase,
   signInWithGoogleSupabase,
 } from '../supabase/auth';
+
+type User = NonNullable<ReturnType<typeof getAuth>['currentUser']>;
+type AuthCredential = Parameters<typeof linkWithCredential>[1];
 
 // NB: expo-apple-authentication / expo-crypto / google-signin are imported
 // LAZILY inside the sign-in functions below. Importing them at module top level
@@ -23,11 +27,11 @@ import {
 // pulls in ../supabase/config (which loads cleanly — see jest.setup.ts).
 //
 // Each public entry point below branches on USE_SUPABASE. When the flag is off
-// the Firebase body runs unchanged (byte-identical). The only field the rest of
+// the Firebase implementation runs. The only field the rest of
 // the app ever reads off the returned user is `.uid`, so the Supabase branches
 // return a minimal `{ uid }` cast to the Firebase user type.
 
-let signInPromise: Promise<FirebaseAuthTypes.User> | null = null;
+let signInPromise: Promise<User> | null = null;
 
 /**
  * Ensures the app has a Firebase user. Returns the existing user if
@@ -35,21 +39,20 @@ let signInPromise: Promise<FirebaseAuthTypes.User> | null = null;
  * calls during the same launch return the same in-flight promise so
  * we never trigger two concurrent sign-ins.
  */
-export function ensureAnonymousAuth(): Promise<FirebaseAuthTypes.User> {
+export function ensureAnonymousAuth(): Promise<User> {
   if (USE_SUPABASE) {
     // The only consumer (app/_layout.tsx) ignores the return value, but keep
     // the type correct: every reader downstream uses only `.uid`.
     return ensureSupabaseAuth().then(
-      (uid) => ({ uid }) as unknown as FirebaseAuthTypes.User,
+      (uid) => ({ uid }) as unknown as User,
     );
   }
 
-  const current = auth().currentUser;
+  const current = getAuth().currentUser;
   if (current) return Promise.resolve(current);
 
   if (!signInPromise) {
-    signInPromise = auth()
-      .signInAnonymously()
+    signInPromise = signInAnonymously(getAuth())
       .then((cred) => cred.user)
       .catch((err) => {
         // Reset the promise on failure so the next call can retry
@@ -58,7 +61,7 @@ export function ensureAnonymousAuth(): Promise<FirebaseAuthTypes.User> {
         throw err;
       });
     // Successful resolves intentionally keep the promise cached for
-    // the session — `auth().currentUser` is updated asynchronously
+    // the session — `getAuth().currentUser` is updated asynchronously
     // after sign-in resolves, so clearing the cache too early lets a
     // concurrent caller observe `currentUser === null` + cleared
     // promise and trigger a second signInAnonymously.
@@ -72,9 +75,9 @@ export function ensureAnonymousAuth(): Promise<FirebaseAuthTypes.User> {
  * null while sign-in is in flight / has failed). Triggers the
  * anonymous bootstrap on first mount.
  */
-export function useAuthUser(): FirebaseAuthTypes.User | null {
-  const [user, setUser] = useState<FirebaseAuthTypes.User | null>(() =>
-    USE_SUPABASE ? null : auth().currentUser,
+export function useAuthUser(): User | null {
+  const [user, setUser] = useState<User | null>(() =>
+    USE_SUPABASE ? null : getAuth().currentUser,
   );
 
   useEffect(() => {
@@ -92,7 +95,7 @@ export function useAuthUser(): FirebaseAuthTypes.User | null {
       } = supabase.auth.onAuthStateChange((_event, session) => {
         if (cancelled) return;
         const uid = session?.user?.id;
-        setUser(uid ? (({ uid }) as unknown as FirebaseAuthTypes.User) : null);
+        setUser(uid ? (({ uid }) as unknown as User) : null);
       });
       return () => {
         cancelled = true;
@@ -100,7 +103,7 @@ export function useAuthUser(): FirebaseAuthTypes.User | null {
       };
     }
 
-    const unsubscribe = auth().onAuthStateChanged((next) => {
+    const unsubscribe = onAuthStateChanged(getAuth(), (next) => {
       if (!cancelled) setUser(next);
     });
 
@@ -121,39 +124,39 @@ export function useAuthUser(): FirebaseAuthTypes.User | null {
 // back to signing into that account instead.
 
 async function linkOrSignIn(
-  credential: FirebaseAuthTypes.AuthCredential,
-): Promise<FirebaseAuthTypes.User> {
+  credential: AuthCredential,
+): Promise<User> {
   // Ensure the anonymous session exists before deciding link-vs-sign-in. If the
   // root-layout bootstrap is still in flight (or failed), currentUser would be
   // null and we'd create a fresh account — orphaning the anonymous user's data.
-  const current = await ensureAnonymousAuth().catch(() => auth().currentUser);
+  const current = await ensureAnonymousAuth().catch(() => getAuth().currentUser);
   if (current?.isAnonymous) {
     try {
-      const result = await current.linkWithCredential(credential);
+      const result = await linkWithCredential(current, credential);
       return result.user;
     } catch (err) {
       const code = (err as { code?: string }).code;
       // The identity is already attached to another account — sign into that
       // one instead (anonymous-only data is not carried over in this case).
       if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
-        const result = await auth().signInWithCredential(credential);
+        const result = await signInWithCredential(getAuth(), credential);
         return result.user;
       }
       throw err;
     }
   }
-  const result = await auth().signInWithCredential(credential);
+  const result = await signInWithCredential(getAuth(), credential);
   return result.user;
 }
 
 /** Sign in with Apple → Firebase, linking to the anonymous user. */
-export async function signInWithApple(): Promise<FirebaseAuthTypes.User> {
+export async function signInWithApple(): Promise<User> {
   if (USE_SUPABASE) {
     // handle(...) in app/onboarding/auth.tsx only awaits success/failure (and
     // reads `code` on a thrown cancel) — it never touches the returned user.
     await signInWithAppleSupabase();
     const uid = (await supabase.auth.getSession()).data.session?.user?.id ?? '';
-    return { uid } as unknown as FirebaseAuthTypes.User;
+    return { uid } as unknown as User;
   }
 
   const AppleAuthentication = await import('expo-apple-authentication');
@@ -176,7 +179,7 @@ export async function signInWithApple(): Promise<FirebaseAuthTypes.User> {
   const identityToken = appleResult.identityToken;
   if (!identityToken) throw new Error('Apple sign-in returned no identity token');
   // Firebase verifies the token's hashed nonce against the raw nonce we pass.
-  const credential = auth.AppleAuthProvider.credential(identityToken, rawNonce);
+  const credential = AppleAuthProvider.credential(identityToken, rawNonce);
   return linkOrSignIn(credential);
 }
 
@@ -200,11 +203,11 @@ async function ensureGoogleConfigured() {
 }
 
 /** Sign in with Google → Firebase, linking to the anonymous user. */
-export async function signInWithGoogle(): Promise<FirebaseAuthTypes.User> {
+export async function signInWithGoogle(): Promise<User> {
   if (USE_SUPABASE) {
     await signInWithGoogleSupabase();
     const uid = (await supabase.auth.getSession()).data.session?.user?.id ?? '';
-    return { uid } as unknown as FirebaseAuthTypes.User;
+    return { uid } as unknown as User;
   }
 
   const GoogleSignin = await ensureGoogleConfigured();
@@ -220,6 +223,6 @@ export async function signInWithGoogle(): Promise<FirebaseAuthTypes.User> {
     (response as { data?: { idToken?: string | null } }).data?.idToken ??
     (response as { idToken?: string | null }).idToken;
   if (!idToken) throw new Error('Google sign-in returned no idToken');
-  const credential = auth.GoogleAuthProvider.credential(idToken);
+  const credential = GoogleAuthProvider.credential(idToken);
   return linkOrSignIn(credential);
 }

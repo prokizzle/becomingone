@@ -5,7 +5,7 @@
 // security rules already allow authenticated reads + writes on
 // `users/{uid}/**` for the matching uid.
 
-import firestore, { type FirebaseFirestoreTypes } from '@react-native-firebase/firestore';
+import { addDoc, collection, getFirestore, Timestamp, serverTimestamp } from '@react-native-firebase/firestore';
 import { ensureAnonymousAuth } from './auth';
 import { USE_SUPABASE } from '../supabase/config';
 import { saveReflection as sbSaveReflection } from '../supabase/reflections';
@@ -15,8 +15,8 @@ export interface ReflectionRecord {
   lessonId: string;
   body: string;
   moods: readonly string[];
-  createdAt: FirebaseFirestoreTypes.Timestamp;
-  serverCreatedAt?: FirebaseFirestoreTypes.Timestamp;
+  createdAt: Timestamp;
+  serverCreatedAt?: Timestamp;
 }
 
 interface SaveReflectionInput {
@@ -34,16 +34,12 @@ interface SaveReflectionInput {
 export async function saveReflection(input: SaveReflectionInput): Promise<string> {
   if (USE_SUPABASE) return sbSaveReflection(input);
   const user = await ensureAnonymousAuth();
-  const ref = await firestore()
-    .collection('users')
-    .doc(user.uid)
-    .collection('reflections')
-    .add({
+  const ref = await addDoc(collection(getFirestore(), 'users', user.uid, 'reflections'), {
       lessonId: input.lessonId,
       body: input.body,
       moods: [...input.moods],
-      createdAt: firestore.Timestamp.now(),
-      serverCreatedAt: firestore.FieldValue.serverTimestamp(),
+      createdAt: Timestamp.now(),
+      serverCreatedAt: serverTimestamp(),
     });
   return ref.id;
 }

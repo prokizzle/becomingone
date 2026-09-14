@@ -4,7 +4,7 @@
 // (`goodparts-prod.firebasestorage.app`). Direct GCS URLs return 403;
 // callers must always go through Firebase Storage download URLs.
 
-import storage from '@react-native-firebase/storage';
+import { getStorage, ref, getDownloadURL as firebaseDownloadURL } from '@react-native-firebase/storage';
 
 /**
  * Resolves a Firebase Storage path to a download URL with an embedded
@@ -12,5 +12,5 @@ import storage from '@react-native-firebase/storage';
  * for ~7 days unless the bucket rules change.
  */
 export function getDownloadURL(path: string): Promise<string> {
-  return storage().ref(path).getDownloadURL();
+  return firebaseDownloadURL(ref(getStorage(), path));
 }

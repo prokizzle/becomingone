@@ -2,6 +2,7 @@
 // in any course's `meditationIds`.
 
 import { useEffect, useState } from 'react';
+import { getDocs } from '@react-native-firebase/firestore';
 import { ensureAnonymousAuth } from './auth';
 import {
   coursesCollection,
@@ -36,8 +37,8 @@ export function useSingleMeditations(): Async<readonly Meditation[]> {
         }
         await ensureAnonymousAuth();
         const [coursesSnap, meditationsSnap] = await Promise.all([
-          coursesCollection().get(),
-          meditationsCollection().get(),
+          getDocs(coursesCollection()),
+          getDocs(meditationsCollection()),
         ]);
         if (cancelled) return;
 

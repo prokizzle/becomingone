@@ -9,7 +9,7 @@
 // catalog is fetched once on mount (it doesn't change at runtime).
 
 import { useEffect, useState } from 'react';
-import firestore from '@react-native-firebase/firestore';
+import { collection, getFirestore, onSnapshot, getDocs } from '@react-native-firebase/firestore';
 import { ensureAnonymousAuth } from './auth';
 import { coursesCollection, type Course } from './firestore';
 import { courseFromDoc } from './courseFromDoc';
@@ -42,17 +42,14 @@ export function useNextUnplayedMeditation(): Async<string | undefined> {
         }
         const user = await ensureAnonymousAuth();
         if (cancelled) return;
-        const coursesSnap = await coursesCollection().get();
+        const coursesSnap = await getDocs(coursesCollection());
         if (cancelled) return;
         courses = coursesSnap.docs
           .map(courseFromDoc)
           .filter((course): course is Course => course != null);
 
-        const query = firestore()
-          .collection('users')
-          .doc(user.uid)
-          .collection('reflections');
-        unsubscribe = query.onSnapshot(
+        const reflections = collection(getFirestore(), 'users', user.uid, 'reflections');
+        unsubscribe = onSnapshot(reflections,
           (snap) => {
             if (cancelled) return;
             const played = new Set<string>();

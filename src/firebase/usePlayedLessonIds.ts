@@ -6,7 +6,7 @@
 // surface re-renders without a tab remount.
 
 import { useEffect, useState } from 'react';
-import firestore from '@react-native-firebase/firestore';
+import { collection, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
 import { ensureAnonymousAuth } from './auth';
 import { failed, loading, ready, type Async } from './asyncResult';
 import { USE_SUPABASE } from '../supabase/config';
@@ -34,11 +34,8 @@ export function usePlayedLessonIds(): Async<ReadonlySet<string>> {
         }
         const user = await ensureAnonymousAuth();
         if (cancelled) return;
-        const query = firestore()
-          .collection('users')
-          .doc(user.uid)
-          .collection('reflections');
-        unsubscribe = query.onSnapshot(
+        const reflections = collection(getFirestore(), 'users', user.uid, 'reflections');
+        unsubscribe = onSnapshot(reflections,
           (snap) => {
             if (cancelled) return;
             const played = new Set<string>();

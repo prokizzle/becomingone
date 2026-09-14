@@ -5,6 +5,7 @@
 // downstream wiring.
 
 import { useEffect, useState } from 'react';
+import { getDocs } from '@react-native-firebase/firestore';
 import { ensureAnonymousAuth } from './auth';
 import { coursesCollection, type Course } from './firestore';
 import { courseFromDoc } from './courseFromDoc';
@@ -27,7 +28,7 @@ export function useCourses(): Async<readonly Course[]> {
           return;
         }
         await ensureAnonymousAuth();
-        const snap = await coursesCollection().get();
+        const snap = await getDocs(coursesCollection());
         if (cancelled) return;
         const courses = snap.docs
           .map(courseFromDoc)
