@@ -61,7 +61,8 @@ export interface PlayerAmbientController {
   onToggle: () => void;
 }
 
-interface PlayerProps {
+export interface PlayerProps {
+  status?: 'loading' | 'ready' | 'error';
   lessonId?: string;
   // Pass `undefined` to render the static "Meeting a Protector" sample
   // (default for previews); pass real data to render that.

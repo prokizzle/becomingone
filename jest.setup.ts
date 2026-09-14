@@ -17,3 +17,6 @@
 // false and every Firebase code path runs unchanged. No real network is hit.
 process.env.EXPO_PUBLIC_SUPABASE_URL ??= 'https://test.supabase.co';
 process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??= 'test-anon-key';
+
+// Catalog identity comes from the native Expo manifest in an installed app.
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: {} } }));

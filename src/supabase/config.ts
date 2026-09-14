@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+import { catalogTables } from './catalog';
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
@@ -8,7 +10,9 @@ const SUPABASE_ANON_KEY =
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || process.env.EXPO_PUBLIC_SUPABASE_KEY;
 
 /** Flag-gated cutover: the app stays on Firebase until this is "true". */
-export const USE_SUPABASE = process.env.EXPO_PUBLIC_USE_SUPABASE === 'true';
+const catalog = Constants.expoConfig?.extra?.meditationCatalog;
+export const TABLES = catalogTables(catalog);
+export const USE_SUPABASE = catalog === 'shanks' || process.env.EXPO_PUBLIC_USE_SUPABASE === 'true';
 
 if (USE_SUPABASE && (!SUPABASE_URL || !SUPABASE_ANON_KEY)) {
   throw new Error(

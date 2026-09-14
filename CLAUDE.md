@@ -91,3 +91,11 @@ Both packages also ship an `android/` Kotlin implementation (package `expo.modul
 - `ReflectionGuard` (`src/navigation/reflectionGuard.ts`) — claim/reset pattern prevents duplicate reflection navigation from rapid finished-listener fires.
 - Playback store persists only resume metadata (`nowPlaying`, `lastProgress`, `lastProgressByLesson`); live session state (`playbackState`, `isPlaying`, `progress`) is in-memory only.
 - Immutable patterns throughout — Zustand `set` always returns new state objects, `ReadonlyArray` on public interfaces.
+
+## Shared application engine
+
+Shanks Awareness Training in `../shanks-awareness` imports the existing service and native
+module implementations. The shared player controller lives in `src/playback/PlayerRoute.tsx`
+and accepts a presentational `PlayerView` and fallback app name. The root lifecycle hook is
+`src/navigation/useSessionLifecycle.ts`. Catalog selection is explicit in `src/supabase/catalog.ts`;
+legacy BecomingOne names and behavior remain the default.

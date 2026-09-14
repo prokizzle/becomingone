@@ -1,4 +1,4 @@
-import { supabase, ensureSupabaseAuth } from './config';
+import { supabase, ensureSupabaseAuth, TABLES } from './config';
 import { timestampLike } from './mappers';
 import { subscribeAndWait } from './channelReady';
 import type { ReflectionRecord } from '../firebase/reflections';
@@ -11,7 +11,7 @@ interface ReflectionRow { id: string; lesson_id: string; body: string; moods: st
 export async function saveReflection(input: SaveReflectionInput): Promise<string> {
   await ensureSupabaseAuth();
   const { data, error } = await supabase
-    .from('reflections')
+    .from(TABLES.reflections)
     .insert({ lesson_id: input.lessonId, body: input.body, moods: [...input.moods] })
     .select('id')
     .single();
@@ -23,7 +23,7 @@ export async function saveReflection(input: SaveReflectionInput): Promise<string
 export async function recordSession(input: RecordSessionInput): Promise<void> {
   await ensureSupabaseAuth();
   const { error } = await supabase
-    .from('meditation_sessions')
+    .from(TABLES.sessions)
     .upsert(
       {
         lesson_id: input.lessonId,
@@ -78,14 +78,14 @@ export async function subscribePlayedLessons(
   const played = new Set<string>();
   // Subscribe FIRST so no INSERT is lost in the seed window.
   const channel = supabase
-    .channel('reflections:played')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reflections' }, (payload) => {
+    .channel(`${TABLES.reflections}:played`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: TABLES.reflections }, (payload) => {
       const lessonId = (payload.new as { lesson_id?: string }).lesson_id;
       if (lessonId) { played.add(lessonId); onChange(new Set(played)); }
     });
   // Wait for the join to complete; subscribe() alone returns before it does.
   try { await subscribeAndWait(channel); } catch (e) { void supabase.removeChannel(channel); throw e; }
-  const { data, error } = await supabase.from('reflections').select('lesson_id');
+  const { data, error } = await supabase.from(TABLES.reflections).select('lesson_id');
   if (error) { void supabase.removeChannel(channel); throw error; }
   for (const row of data as { lesson_id: string }[]) played.add(row.lesson_id);
   onChange(new Set(played));
@@ -104,14 +104,14 @@ export async function subscribeRecentReflections(
   await ensureSupabaseAuth();
   let records: ReflectionRecord[] = [];
   const channel = supabase
-    .channel('reflections:recent')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reflections' }, (payload) => {
+    .channel(`${TABLES.reflections}:recent`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: TABLES.reflections }, (payload) => {
       records = mergeRecentReflections(records, [rowToReflectionRecord(payload.new as ReflectionRow)], limit);
       onChange(records);
     });
   try { await subscribeAndWait(channel); } catch (e) { void supabase.removeChannel(channel); throw e; }
   const { data, error } = await supabase
-    .from('reflections').select('id,lesson_id,body,moods,created_at')
+    .from(TABLES.reflections).select('id,lesson_id,body,moods,created_at')
     .order('created_at', { ascending: false }).limit(limit);
   if (error) { void supabase.removeChannel(channel); throw error; }
   records = mergeRecentReflections(records, (data as ReflectionRow[]).map(rowToReflectionRecord), limit);

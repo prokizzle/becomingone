@@ -16,6 +16,7 @@ import { BO } from '../../theme/tokens';
 import { clampProgress, formatClock } from '../../playback/store';
 
 interface ScrubberProps {
+  appearance?: { accent: string; track: string; text: string; font: string };
   /** Live position from the audio engine (0..1). Used when the user isn't dragging. */
   livePosition: number;
   /** Total session duration in seconds — used to render the time labels. */
@@ -26,7 +27,7 @@ interface ScrubberProps {
 
 const SCRUB_THUMB_SIZE = 15;
 
-export function Scrubber({ livePosition, totalSeconds, onSeek }: ScrubberProps) {
+export function Scrubber({ livePosition, totalSeconds, onSeek, appearance = { accent: BO.primary, track: BO.surfaceSunk, text: BO.textTer, font: BO.sans } }: ScrubberProps) {
   const [dragFraction, setDragFraction] = useState<number | null>(null);
   const dragFractionRef = useRef<number | null>(null);
   const trackWidthRef = useRef(0);
@@ -88,19 +89,24 @@ export function Scrubber({ livePosition, totalSeconds, onSeek }: ScrubberProps) 
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Session progress"
+        accessibilityState={{ disabled: !seekEnabled }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={({ nativeEvent }) => {
+          if (onSeek && totalSeconds > 0) onSeek(clampProgress(livePosition + (nativeEvent.actionName === 'increment' ? 15 : -15) / totalSeconds));
+        }}
         accessibilityValue={{
           min: 0,
           max: totalSeconds,
           now: elapsedSeconds,
         }}
       >
-        <View style={styles.scrubTrack}>
-          <View style={[styles.scrubFill, { width: `${progress * 100}%` }]} />
+        <View style={[styles.scrubTrack, { backgroundColor: appearance.track }]}>
+          <View style={[styles.scrubFill, { width: `${progress * 100}%`, backgroundColor: appearance.accent }]} />
           <View
             style={[
               styles.scrubThumb,
               {
-                left: `${progress * 100}%`,
+                left: `${progress * 100}%`, borderColor: appearance.accent,
                 transform: [{ scale: dragFraction == null ? 1 : 1.25 }],
               },
             ]}
@@ -108,8 +114,8 @@ export function Scrubber({ livePosition, totalSeconds, onSeek }: ScrubberProps) 
         </View>
       </View>
       <View style={styles.timeRow}>
-        <Text style={styles.timeText}>{formatClock(elapsedSeconds)}</Text>
-        <Text style={styles.timeText}>-{formatClock(remaining)}</Text>
+        <Text style={[styles.timeText, { color: appearance.text, fontFamily: appearance.font }]}>{formatClock(elapsedSeconds)}</Text>
+        <Text style={[styles.timeText, { color: appearance.text, fontFamily: appearance.font }]}>-{formatClock(remaining)}</Text>
       </View>
     </View>
   );
@@ -121,6 +127,8 @@ const styles = StyleSheet.create({
     paddingTop: 20,
   },
   scrubHitArea: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: 12,
     marginVertical: -12,
   },

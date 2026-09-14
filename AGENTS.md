@@ -130,3 +130,14 @@ EAS Updates is configured with `runtimeVersion: { policy: "appVersion" }`.
 ## CI
 
 `.github/workflows/becomingone.yml` at the monorepo root — runs on PRs and pushes to `main` that touch `apps/becomingone/**`. Self-hosted Linux runner. Single job: `npm ci` → `npm run typecheck`. Timeout: 20 minutes. Concurrency group cancels in-progress runs on the same branch/PR.
+
+## Shared Shanks engine
+
+`src/playback/PlayerRoute.tsx` is the shared session controller; the app route re-exports it.
+Shanks injects its presentational player. `src/navigation/useSessionLifecycle.ts` owns root
+auth, session recording, and reflection navigation for both apps. `src/supabase/catalog.ts`
+selects the original tables or separate `shanks_` tables via the Expo manifest. Shanks always
+uses Supabase; BecomingOne preserves its existing Firebase/Supabase flag.
+
+Changes to shared source or native modules run both apps in `becomingone.yml`. Dependencies
+and lockfiles remain independent. Run both typechecks and affected tests for shared changes.
