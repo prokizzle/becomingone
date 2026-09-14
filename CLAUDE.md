@@ -21,7 +21,7 @@ cd packages/meditation-audio && tuist generate && tuist test
 cd packages/meditation-popup && tuist generate && tuist test
 ```
 
-CI (self-hosted Linux) runs `npm ci && npm run typecheck && npm run test:coverage`. Tuist tests run locally only — they need macOS + Xcode and aren't wired into CI.
+CI (`.github/workflows/becomingone.yml` at the monorepo root, self-hosted Linux) runs `npm ci --legacy-peer-deps && npm run typecheck && npm run test:coverage` when this app or Shanks Awareness changes. Tuist tests run locally only — they need macOS + Xcode and aren't wired into CI.
 
 ## Architecture
 

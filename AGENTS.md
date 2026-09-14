@@ -12,7 +12,7 @@ BecomingOne is an IFS-based meditation app, iOS first, with Android implementati
 - **EAS project**: `31b0261c-4482-449a-ac9b-716fa4265dc5`
 - **Owner**: `inner-loop-studios`
 - **iOS deployment target**: 26.0
-- **CI**: self-hosted Linux runner, `npm ci`, `npm run typecheck`, `npm run test:coverage`
+- **CI**: `becomingone.yml` on the self-hosted Linux pool, `npm ci --legacy-peer-deps`, `npm run typecheck`, `npm run test:coverage`
 
 ## Setup
 
@@ -129,7 +129,7 @@ EAS Updates is configured with `runtimeVersion: { policy: "appVersion" }`.
 
 ## CI
 
-`.github/workflows/becomingone.yml` at the monorepo root — runs on PRs and pushes to `main` that touch `apps/becomingone/**`. Self-hosted Linux runner. Single job: `npm ci` → `npm run typecheck`. Timeout: 20 minutes. Concurrency group cancels in-progress runs on the same branch/PR.
+`.github/workflows/becomingone.yml` at the monorepo root — runs on PRs and pushes to `main` that touch `apps/becomingone/**`, `apps/shanks-awareness/**` or the workflow file. Not a required check. Self-hosted Linux pool (`[self-hosted, linux]`). One job, run as a matrix over `apps/becomingone` and `apps/shanks-awareness`, each leg in its own app directory: `npm ci --legacy-peer-deps` → `npm run typecheck` → (Shanks only) `npx expo export --platform ios` → `npm run test:coverage`. Timeout: 20 minutes. Concurrency group cancels in-progress runs on the same PR or ref.
 
 ## Shared Shanks engine
 
