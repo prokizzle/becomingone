@@ -21,7 +21,7 @@ cd packages/meditation-audio && tuist generate && tuist test
 cd packages/meditation-popup && tuist generate && tuist test
 ```
 
-CI (`.github/workflows/becomingone.yml` at the monorepo root, self-hosted Linux) runs `npm ci --legacy-peer-deps && npm run typecheck && npm run test:coverage` when this app or Shanks Awareness changes. Tuist tests run locally only — they need macOS + Xcode and aren't wired into CI.
+CI (`.github/workflows/becomingone.yml` at the monorepo root, self-hosted Linux, not a required check) runs when this app, Shanks Awareness or the workflow file changes. It is a matrix over both apps: `npm ci --legacy-peer-deps && npm run typecheck && npm run test:coverage`, plus `npx expo export --platform ios` for Shanks only. `AGENTS.md` has the full description. Tuist tests run locally only — they need macOS + Xcode and aren't wired into CI.
 
 ## Architecture
 
