@@ -44,13 +44,13 @@
     "react-native-worklets": "0.8.3",
     "reselect": "^5.3.0",
     "semver": "^7.8.5",
-    "xstate": "^5.32.6",
+    "xstate": "^5.33.0",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
     "@babel/plugin-transform-flow-strip-types": "^8.0.1",
-    "@babel/preset-env": "^8.0.2",
+    "@babel/preset-env": "^8.0.5",
     "@babel/preset-react": "^8.0.1",
     "@babel/preset-typescript": "^8.0.1",
     "@react-native/jest-preset": "^0.85.3",
