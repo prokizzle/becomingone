@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { You, type Reflection } from '../../src/screens/You';
 import { useRecentReflections } from '../../src/firebase';
@@ -34,6 +35,5 @@ export default function YouRoute() {
     return reflectionsResult.data.map(recordToDisplay);
   }, [reflectionsResult]);
 
-  // Settings + add land with auth + content history later.
-  return <You recentReflections={reflections} />;
+  return <You recentReflections={reflections} onOpenSettings={() => router.push('/settings')} />;
 }

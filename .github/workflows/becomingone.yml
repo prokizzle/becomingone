@@ -13,6 +13,12 @@ on:
       - "apps/becomingone/**"
       - "apps/shanks-awareness/**"
       - ".github/workflows/becomingone.yml"
+      - "scripts/mobile-*"
+      - "scripts/withMobileNotices.cjs"
+      - "scripts/generate-notices.mjs"
+      - "scripts/check-licenses.mjs"
+      - "scripts/check-ios-notices.mjs"
+      - "scripts/*-sweep.json"
   push:
     branches:
       - main
@@ -20,6 +26,12 @@ on:
       - "apps/becomingone/**"
       - "apps/shanks-awareness/**"
       - ".github/workflows/becomingone.yml"
+      - "scripts/mobile-*"
+      - "scripts/withMobileNotices.cjs"
+      - "scripts/generate-notices.mjs"
+      - "scripts/check-licenses.mjs"
+      - "scripts/check-ios-notices.mjs"
+      - "scripts/*-sweep.json"
 
 concurrency:
   group: becomingone-ci-${{ github.event.pull_request.number || github.ref }}
@@ -59,9 +71,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Verify Shanks iOS bundle
-        if: matrix.app == 'shanks-awareness'
-        run: npx expo export --platform ios --output-dir /tmp/shanks-ci-export
+      - name: Verify native bundles and license coverage
+        run: |
+          npx expo export --platform ios --platform android --source-maps --output-dir "$RUNNER_TEMP/meditation-export"
+          node ../../scripts/mobile-notices.mjs . "$RUNNER_TEMP/meditation-export"
 
       - name: Test with coverage
         run: npm run test:coverage

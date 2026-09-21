@@ -125,11 +125,12 @@ Uses EAS Build with three profiles in `eas.json`:
 
 Production submission uses EAS Submit (`eas.json` `submit.production`) targeting ASC app `6761143468`.
 
-EAS Updates is configured with `runtimeVersion: { policy: "appVersion" }`.
+EAS Updates uses `runtimeVersion: { policy: "fingerprint" }`. The fingerprint includes emitted
+license notices so an OTA cannot change dependencies while leaving stale native attribution.
 
 ## CI
 
-`.github/workflows/becomingone.yml` at the monorepo root — runs on PRs and pushes to `main` that touch `apps/becomingone/**`, `apps/shanks-awareness/**` or the workflow file. Not a required check. Self-hosted Linux pool (`[self-hosted, linux]`). One job, run as a matrix over `apps/becomingone` and `apps/shanks-awareness`, each leg in its own app directory: `npm ci --legacy-peer-deps` → `npm run typecheck` → (Shanks only) `npx expo export --platform ios` → `npm run test:coverage`. Timeout: 20 minutes. Concurrency group cancels in-progress runs on the same PR or ref.
+`.github/workflows/becomingone.yml` at the monorepo root runs on changes to either app, the workflow, or the shared license generators. It is not a required check. Each app runs `npm ci --legacy-peer-deps`, typecheck, both-platform exports with source maps, license-coverage checks, and `npm run test:coverage` on the self-hosted Linux pool. Timeout: 20 minutes; newer runs cancel older runs for the same PR/ref.
 
 ## Shared Shanks engine
 
