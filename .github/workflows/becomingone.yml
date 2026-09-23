@@ -18,6 +18,8 @@ on:
       - "apps/becomingone/**"
       - "apps/shanks-awareness/**"
       - "apps/simplerituals/**"
+      # The Context Mesh folders are documentation; nothing this workflow runs reads them.
+      - "!apps/*/context/**"
       - ".github/workflows/becomingone.yml"
       - "scripts/mobile-*"
       - "scripts/withMobileNotices.cjs"
@@ -32,6 +34,8 @@ on:
       - "apps/becomingone/**"
       - "apps/shanks-awareness/**"
       - "apps/simplerituals/**"
+      # The Context Mesh folders are documentation; nothing this workflow runs reads them.
+      - "!apps/*/context/**"
       - ".github/workflows/becomingone.yml"
       - "scripts/mobile-*"
       - "scripts/withMobileNotices.cjs"
