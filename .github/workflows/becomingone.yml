@@ -4,6 +4,11 @@ name: Meditation apps
 # only runs workflows from the repository root. Renamed from "CI" so its check does not
 # collide with the GoodParts `ci` job.
 #
+# Simple Rituals is a second job in this file, not its own workflow. The path filter is
+# the union of what either job reads. Each job then diffs the change and skips itself
+# when its own directories did not change, so a Simple Rituals PR does not export the
+# meditation apps and a meditation PR does not install Simple Rituals.
+#
 # Path-filtered because it is not a required check. A skipped required check never reports
 # and blocks the merge; a skipped optional one costs nothing. If this is ever made required,
 # drop the filter first (see the header of ci.yml).
@@ -12,6 +17,7 @@ on:
     paths:
       - "apps/becomingone/**"
       - "apps/shanks-awareness/**"
+      - "apps/simplerituals/**"
       - ".github/workflows/becomingone.yml"
       - "scripts/mobile-*"
       - "scripts/withMobileNotices.cjs"
@@ -25,6 +31,7 @@ on:
     paths:
       - "apps/becomingone/**"
       - "apps/shanks-awareness/**"
+      - "apps/simplerituals/**"
       - ".github/workflows/becomingone.yml"
       - "scripts/mobile-*"
       - "scripts/withMobileNotices.cjs"
@@ -57,8 +64,29 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 2
+
+      - name: Detect meditation app changes
+        id: changes
+        run: |
+          set -euo pipefail
+          list="$RUNNER_TEMP/changed-paths.txt"
+          if ! git diff --no-renames --name-only HEAD^1 HEAD > "$list"; then
+            echo "::warning::Could not diff this change; running the meditation apps."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          own='^(apps/(becomingone|shanks-awareness)/|scripts/(mobile-|withMobileNotices|generate-notices|check-licenses|check-ios-notices)|scripts/.*-sweep\.json|\.github/workflows/becomingone\.yml$)'
+          if [[ "$(grep -cE "$own" "$list" || true)" != "0" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No meditation app inputs changed; skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node.js
+        if: steps.changes.outputs.run != 'false'
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: "22"
@@ -66,18 +94,81 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies
+        if: steps.changes.outputs.run != 'false'
         run: npm ci --legacy-peer-deps
 
       - name: Typecheck
+        if: steps.changes.outputs.run != 'false'
         run: npm run typecheck
 
       - name: Verify native bundles and license coverage
+        if: steps.changes.outputs.run != 'false'
         run: |
           npx expo export --platform ios --platform android --source-maps --output-dir "$RUNNER_TEMP/meditation-export"
           node ../../scripts/mobile-notices.mjs . "$RUNNER_TEMP/meditation-export"
 
       - name: Test with coverage
+        if: steps.changes.outputs.run != 'false'
         run: npm run test:coverage
         # Jest + babel-jest with @babel/plugin-transform-flow-strip-types.
         # Coverage ratchet (2026-06-08): 131 tests, ~8% baseline.
         # Bump thresholds as coverage grows toward 100%.
+
+  # Simple Rituals does not share the meditation matrix. Its install is a plain
+  # npm ci, and it lints. Working directory is the app, so a step cannot see
+  # another app's tree unless it says so.
+  simplerituals:
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/simplerituals
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 2
+
+      - name: Detect Simple Rituals changes
+        id: changes
+        run: |
+          set -euo pipefail
+          list="$RUNNER_TEMP/changed-paths.txt"
+          if ! git diff --no-renames --name-only HEAD^1 HEAD > "$list"; then
+            echo "::warning::Could not diff this change; running Simple Rituals."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          own='^(apps/simplerituals/|\.github/workflows/becomingone\.yml$)'
+          if [[ "$(grep -cE "$own" "$list" || true)" != "0" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Simple Rituals inputs changed; skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.changes.outputs.run != 'false'
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        if: steps.changes.outputs.run != 'false'
+        run: npm ci
+
+      - name: Typecheck
+        if: steps.changes.outputs.run != 'false'
+        run: npm run typecheck
+
+      - name: Lint
+        if: steps.changes.outputs.run != 'false'
+        run: npm run lint
+
+      - name: Test
+        if: steps.changes.outputs.run != 'false'
+        run: npm test
