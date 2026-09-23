@@ -111,7 +111,7 @@ Jest (`jest-expo`) runs the JS/TS unit tests: `npm test`, or `npm run test:cover
 - `Async<T>` discriminated union for all async data hooks (no separate `isLoading`/`error` fields)
 - Presentational screens — data flows down, callbacks flow up
 - No `console.log` in production code
-- [`@/*` path alias](./*) for imports within the project
+- [`@/*` path alias](tsconfig.json) for imports within the project
 
 ## Build and deployment
 
@@ -142,3 +142,14 @@ uses Supabase; BecomingOne preserves its existing Firebase/Supabase flag.
 
 Changes to shared source or native modules run both apps in `becomingone.yml`. Dependencies
 and lockfiles remain independent. Run both typechecks and affected tests for shared changes.
+
+## Context Mesh
+
+`context/` holds this app's Context Mesh: project intent and features in `context/intent/`,
+technical decisions in `context/decisions/`, code patterns and anti-patterns in
+`context/knowledge/`, and the baseline in `context/evolution/changelog.md`. Start at
+[`context/intent/project-intent.md`](context/intent/project-intent.md); the mesh's rules are
+in [`context/.context-mesh-framework.md`](context/.context-mesh-framework.md). Where this
+file and the mesh differ, check the code: the mesh was written from the code on 2026-09-23.
+For cross-surface decisions, start at
+[`../../context/intent/project-intent.md`](../../context/intent/project-intent.md).
