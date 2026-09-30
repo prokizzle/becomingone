@@ -28,6 +28,7 @@ on:
       - "scripts/check-licenses.mjs"
       - "scripts/check-ios-notices.mjs"
       - "scripts/*-sweep.json"
+      - "scripts/check-meditation-shared-deps*"
   push:
     branches:
       - main
@@ -43,6 +44,7 @@ on:
       - "scripts/check-licenses.mjs"
       - "scripts/check-ios-notices.mjs"
       - "scripts/*-sweep.json"
+      - "scripts/check-meditation-shared-deps*"
 
 concurrency:
   group: becomingone-ci-${{ github.event.pull_request.number || github.ref }}
@@ -81,7 +83,7 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          own='^(apps/(becomingone|shanks-awareness)/|scripts/(mobile-|withMobileNotices|generate-notices|check-licenses|check-ios-notices)|scripts/.*-sweep\.json|\.github/workflows/becomingone\.yml$)'
+          own='^(apps/(becomingone|shanks-awareness)/|scripts/(mobile-|withMobileNotices|generate-notices|check-licenses|check-ios-notices|check-meditation-shared-deps)|scripts/.*-sweep\.json|\.github/workflows/becomingone\.yml$)'
           if [[ "$(grep -cE "$own" "$list" || true)" != "0" ]]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
@@ -100,6 +102,15 @@ jobs:
       - name: Install dependencies
         if: steps.changes.outputs.run != 'false'
         run: npm ci --legacy-peer-deps
+
+      # Shanks bundles BecomingOne source against its own node_modules, so the runtime
+      # dependencies both apps declare must match (GOO-795). Needs the install above: the
+      # guard reads expo's bundledNativeModules.json to skip SDK-owned packages.
+      - name: Shared dependency guard
+        if: steps.changes.outputs.run != 'false'
+        run: |
+          node --test ../../scripts/check-meditation-shared-deps.test.mjs
+          node ../../scripts/check-meditation-shared-deps.mjs
 
       - name: Typecheck
         if: steps.changes.outputs.run != 'false'
