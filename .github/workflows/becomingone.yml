@@ -173,6 +173,7 @@ jobs:
         if: steps.changes.outputs.run != 'false'
         run: npm run lint
 
+      # With coverage, so vitest.config.ts's thresholds are enforced (SIM-208).
       - name: Test
         if: steps.changes.outputs.run != 'false'
-        run: npm test
+        run: npm run test:coverage
