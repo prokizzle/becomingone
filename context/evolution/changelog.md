@@ -20,6 +20,11 @@
 - `.github/dependabot.yml` ignores semver-major bumps for `@babel/*`, `@react-native-firebase/*`,
   google-signin, react-native-url-polyfill, eslint and eslint-plugin-unicorn.
 - Fingerprint unchanged (iOS `24e7e78a`, 186 sources), because dev dependencies aren't inputs.
+## 2026-09-30 — security dependency refresh
+
+- Refreshed the lockfile for seven Dependabot security updates: `brace-expansion` 1.1.15→1.1.21,
+  `js-yaml` 3.14.2→3.15.2, `@xmldom/xmldom` 0.8.13→0.8.15, `form-data` 4.0.5→4.0.6,
+  `nanoid` 3.3.12→3.3.19, `postcss` 8.5.15→8.5.28, and `shell-quote` 1.8.4→1.11.0.
 
 ## [Current State] - Context Mesh Added
 
