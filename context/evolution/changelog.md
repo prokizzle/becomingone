@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-09-30 — Babel back on 7, and Dependabot majors gated (GOO-794)
+
+- **Babel 8 gone.** A grouped Dependabot PR (#372) had installed Babel 8 plugins and presets
+  under `@babel/core` 7. `@babel/plugin-transform-flow-strip-types` (loaded by
+  `babel.config.js`) is back on ^7.27.1. `@babel/preset-env`, `-react` and `-typescript` are
+  removed, since nothing references them. One catch: preset-env was the only thing installing
+  `@babel/plugin-transform-dynamic-import`, which `jest.config.js` loads for the lazy-native-import
+  pattern, and it was installing the **8.x** version. That plugin is now declared directly at
+  ^7.29.7. No `@babel/*` 8.x remains in the lockfile.
+- `@testing-library/jest-native` (deprecated, imported nowhere) removed.
+- **`npm run lint` works again.** Dependabot #542 had taken `eslint-plugin-unicorn` to 76, which
+  needs eslint >= 10.4. Under this app's eslint 9 it crashed on start. It's back on ^65.0.1. The
+  lint run now reports 10 errors and 29 warnings in existing code; CI doesn't lint this app, and
+  the Biome move (phase 3) will re-baseline them.
+- `react-test-renderer` pinned to 19.2.3 to match the SDK's react pin; it had drifted to ^19.2.7.
+- `.npmrc` keeps `legacy-peer-deps=true`, with the reason written in the file. Strict resolution
+  now passes with one override warning.
+- `.github/dependabot.yml` ignores semver-major bumps for `@babel/*`, `@react-native-firebase/*`,
+  google-signin, react-native-url-polyfill, eslint and eslint-plugin-unicorn.
+- Fingerprint unchanged (iOS `24e7e78a`, 186 sources), because dev dependencies aren't inputs.
+
 ## [Current State] - Context Mesh Added
 
 ### Existing Features (documented)
