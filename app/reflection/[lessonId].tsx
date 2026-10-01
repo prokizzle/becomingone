@@ -32,7 +32,8 @@ export default function ReflectionRoute() {
     }).catch((err: unknown) => {
       Sentry.captureException(err, {
         tags: { area: 'reflection', stage: 'save' },
-        extra: { lessonId, hasBody: payload.body.length > 0, moodCount: payload.moods.length },
+        // `bodyPresent`, not `hasBody`: a key ending in `body` is on the scrubber's denylist.
+        extra: { lessonId, bodyPresent: payload.body.length > 0, moodCount: payload.moods.length },
       });
     });
   };

@@ -12,9 +12,21 @@ download tokens.
 `@sentry/react-native` reports errors and breadcrumbs from release builds, and every
 report is stripped of tokens and private text before it leaves the device.
 
-- `app/_layout.tsx` initialises Sentry with `enabled: !__DEV__`, `tracesSampleRate: 1`,
-  session replay off and replay on error at 1, wraps the root in `Sentry.wrap` and
-  `Sentry.TouchEventBoundary`, and sends an `app-launch` info message.
+- `app/_layout.tsx` initialises Sentry with `enabled: !__DEV__` and the sample rates in
+  `src/observability/sentry.ts` (`SENTRY_SAMPLE_RATES`: traces 5%, profiling off, session replay
+  and replay on error both 0), wraps the root in `Sentry.wrap` and `Sentry.TouchEventBoundary`,
+  and sends an `app-launch` info message. No screenshot, view hierarchy or default PII is
+  attached, and `buildSentryIntegrations` filters the SDK's `MobileReplay` integration out of the
+  defaults (BOI-25; replay on error had been at 1 under `_experiments`, which the SDK honours).
+- Every breadcrumb, event and transaction passes the content scrubber
+  (`src/observability/sentryScrub.ts`, BOI-25), a copy of GoodParts' (GOO-865) held identical by
+  a parity test: a denylist of content keys filtered at any depth (reflection `body`, `moods`,
+  intentions, notes, prompts, names), PostgREST and Postgres `details`/`hint` stripped from error
+  text, strings capped, request data dropped. It fails closed: an event it cannot scrub is cut
+  down to its exception types and stack, and a breadcrumb it cannot scrub is dropped. Console
+  breadcrumbs are dropped from release builds, and token and signature query parameters are
+  filtered from HTTP breadcrumb URLs. Native crashes bypass it; the Sentry project's server-side
+  scrubbers cover those.
 - `metro.config.js` builds with `getSentryExpoConfig` so JS stack frames can be symbolicated;
   automatic source-map upload is disabled in `app.json` and in the store build profiles.
 - `playbackLog()` (`src/playback/log.ts`) writes a Sentry breadcrumb for every playback step
@@ -42,7 +54,8 @@ From `app/reflection/[lessonId].tsx`:
     }).catch((err: unknown) => {
       Sentry.captureException(err, {
         tags: { area: 'reflection', stage: 'save' },
-        extra: { lessonId, hasBody: payload.body.length > 0, moodCount: payload.moods.length },
+        // `bodyPresent`, not `hasBody`: a key ending in `body` is on the scrubber's denylist.
+        extra: { lessonId, bodyPresent: payload.body.length > 0, moodCount: payload.moods.length },
       });
     });
   };
@@ -60,8 +73,8 @@ reflection text is private." `useSessionLifecycle.ts` cites a "repo convention: 
 catches on durable writes".
 
 The launch message is marked temporary in `app/_layout.tsx`: "Remove once we see events
-landing reliably". The full trace rate is marked "during initial rollout — reduce once
-baseline is established".
+landing reliably". The full trace rate, marked "during initial rollout — reduce once
+baseline is established", came down to 5% with the scrubber (BOI-25).
 
 ## Alternatives Considered
 
@@ -70,7 +83,9 @@ Alternatives not documented in existing codebase.
 ## Outcomes
 
 Shanks Awareness Training runs these same capture and breadcrumb calls but never calls
-`Sentry.init`, so they report nothing from that app.
+`Sentry.init`, so they report nothing from that app. `apps/shanks-awareness/src/sentryWiring.test.ts`
+fails if it ever gets an init that does not import `becomingone/src/observability/sentry`, so it
+would share this scrubber rather than keep a copy.
 
 ## Related
 

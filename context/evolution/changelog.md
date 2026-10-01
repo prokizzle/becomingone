@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-09-30 — Sentry content scrubbing, replay off (BOI-25)
+
+- `src/observability/sentryScrub.ts` is a copy of GoodParts' scrubber (GOO-865), identical below
+  the header but for quote style; `sentryScrub.test.ts` ports its tests and checks that parity
+  against `apps/goodparts/src/services/sentryScrub.ts`. `app/_layout.tsx` runs every breadcrumb,
+  event and transaction through it (`beforeBreadcrumb`, `beforeSend`, `beforeSendTransaction`),
+  failing closed. The concrete leak it closes: supabase-js rejects a reflection insert with a
+  plain object, which the SDK sends as `extra.__serialized__`, and its `details` quotes the
+  failing row, the reflection text included.
+- Replay is off. It had been on for every session with an error (`replaysOnErrorSampleRate: 1`
+  under `_experiments`, which the SDK copies to the top level); both rates are now 0 and the SDK's
+  default `MobileReplay` integration is filtered out. Traces drop from 100% to 5%; profiling stays
+  off, with no `profilesSampleRate` set at all, since any number, 0 included, makes the SDK add
+  its Hermes profiler. No screenshot, view hierarchy or default PII is attached. Console breadcrumbs are dropped
+  from release builds and HTTP breadcrumb URLs lose token and signature query values.
+- The reflection save reports `bodyPresent` instead of `hasBody`, which the denylist's `body`
+  suffix would now filter.
+- `src/observability/` is held to 100% coverage in `jest.config.js`, and
+  `sentryPrivacyContract.test.ts` checks the `Sentry.init` wiring statically.
+- `.github/workflows/becomingone.yml` also runs when the GoodParts scrubber changes, since the
+  parity test reads it.
+- Fingerprint unchanged: iOS `8d5ec594`, 186 sources, and Android `e6c00020`, 185, before and
+  after. OTA-safe. Owner step: server-side data scrubbing in the BecomingOne Sentry project
+  covers native crashes, which never pass through `beforeSend`.
+
 ## 2026-09-30 — Babel back on 7, and Dependabot majors gated (GOO-794)
 
 - **Babel 8 gone.** A grouped Dependabot PR (#372) had installed Babel 8 plugins and presets

@@ -21,7 +21,10 @@ that prints to the console only in development.
 1. Call `Sentry.captureException(err, { tags: { area, stage }, extra })` in the `catch`.
 2. Pass every URL through `redactUrl()` before it goes into `extra`, a breadcrumb or a log
    line; use `'[redacted]'` when the helper returns nothing.
-3. For user content, report derived facts only (`hasBody`, `moodCount`).
+3. For user content, report derived facts only (`bodyPresent`, `moodCount`). Name them so
+   they miss the scrubber's denylist (`src/observability/sentryScrub.ts`): a key that is, or
+   ends in, a content word (`body`, `note`, `reflection`, `prompt`) is sent as `[Filtered]`.
+   The scrubber is the backstop, not the plan.
 4. Use `playbackLog(level, message, data)` for trace steps; it adds a `playback` breadcrumb
    and logs to the console only when `__DEV__`.
 5. Stay silent only where the code says why: an ambient URL that fails to resolve is

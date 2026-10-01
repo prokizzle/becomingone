@@ -7,17 +7,34 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
 import { useSessionLifecycle } from '../src/navigation/useSessionLifecycle';
+import {
+  SENTRY_SAMPLE_RATES,
+  beforeBreadcrumb,
+  beforeSendEvent,
+  beforeSendTransactionEvent,
+  buildSentryIntegrations,
+} from '../src/observability/sentry';
 import { BO } from '../src/theme/tokens';
 import { PlayedLessonIdsProvider } from '../src/firebase';
 
 Sentry.init({
   dsn: 'https://0bcea4f7a903c27a2261a5524ffeadd2@o4510173636919296.ingest.us.sentry.io/4511543041130496',
-  // Full tracing sample rate during initial rollout — reduce once baseline is established.
-  tracesSampleRate: 1,
-  // Replay only on error sessions so we can see what led to a crash.
-  _experiments: {
-    replaysSessionSampleRate: 0,
-    replaysOnErrorSampleRate: 1,
+  // Traces at 5%, profiling off, replay off in both modes (BOI-25); SENTRY_SAMPLE_RATES says why.
+  ...SENTRY_SAMPLE_RATES,
+  // A reflection is private writing: never attach a screenshot or the view hierarchy to an event.
+  attachScreenshot: false,
+  attachViewHierarchy: false,
+  sendDefaultPii: false,
+  integrations: (defaults) => buildSentryIntegrations(defaults),
+  // Every breadcrumb, event and transaction is scrubbed of content first (BOI-25): PostgREST
+  // `details` and `hint`, and any key on the denylist in src/observability/sentryScrub.ts.
+  beforeBreadcrumb,
+  beforeSend(event) {
+    return beforeSendEvent(event);
+  },
+  // Transactions skip beforeSend; at a 5% trace rate some are sent, so they are scrubbed too.
+  beforeSendTransaction(event) {
+    return beforeSendTransactionEvent(event);
   },
   // Disable in local dev; all events go to Sentry production project.
   enabled: !__DEV__,

@@ -29,6 +29,8 @@ on:
       - "scripts/check-ios-notices.mjs"
       - "scripts/*-sweep.json"
       - "scripts/check-meditation-shared-deps*"
+      # BecomingOne's Sentry scrubber parity test reads the GoodParts copy (BOI-25).
+      - "apps/goodparts/src/services/sentryScrub.ts"
   push:
     branches:
       - main
@@ -45,6 +47,8 @@ on:
       - "scripts/check-ios-notices.mjs"
       - "scripts/*-sweep.json"
       - "scripts/check-meditation-shared-deps*"
+      # BecomingOne's Sentry scrubber parity test reads the GoodParts copy (BOI-25).
+      - "apps/goodparts/src/services/sentryScrub.ts"
 
 concurrency:
   group: becomingone-ci-${{ github.event.pull_request.number || github.ref }}
@@ -83,7 +87,7 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          own='^(apps/(becomingone|shanks-awareness)/|scripts/(mobile-|withMobileNotices|generate-notices|check-licenses|check-ios-notices|check-meditation-shared-deps)|scripts/.*-sweep\.json|\.github/workflows/becomingone\.yml$)'
+          own='^(apps/(becomingone|shanks-awareness)/|apps/goodparts/src/services/sentryScrub\.ts$|scripts/(mobile-|withMobileNotices|generate-notices|check-licenses|check-ios-notices|check-meditation-shared-deps)|scripts/.*-sweep\.json|\.github/workflows/becomingone\.yml$)'
           if [[ "$(grep -cE "$own" "$list" || true)" != "0" ]]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else

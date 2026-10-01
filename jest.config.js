@@ -33,5 +33,12 @@ module.exports = {
       functions: 11,
       lines: 13,
     },
+    // The Sentry content scrubber and its wiring (BOI-25), held to 100% like the GoodParts copy.
+    './src/observability/': {
+      statements: 100,
+      branches: 100,
+      functions: 100,
+      lines: 100,
+    },
   },
 };
