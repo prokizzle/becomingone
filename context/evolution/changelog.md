@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-09-30 — Scrubber denylist covers Simple Rituals and Firestore (SIM-237)
+
+- `src/observability/sentryScrub.ts` takes the GoodParts copy's additions, which its parity test
+  requires: `ritual(s)`, `ritualName(s)`, `ritualTitle(s)`, `n`, `sub`, `subtitle(s)`, `document(s)`, `documentData`, `fields`, `stringValue`, `referenceValue` and `customData`, and Firestore document paths stripped from error text. BecomingOne shares
+  the `goodparts-prod` Firestore project, so its own Firestore errors are covered too. No
+  BecomingOne capture site sends a key the additions catch.
+  It also filters Firestore's description of a rejected value (`but it was: …`, `Unsupported field
+  value: …`), a bare `Failing row contains (…)` and the value of any `<content key>=`, each to the
+  end of its line; completion notes are left to the `note` suffixes; and a fail-closed event keeps
+  `debug_meta`, so it still symbolicates.
+
 ## 2026-09-30 — Sentry content scrubbing, replay off (BOI-25)
 
 - `src/observability/sentryScrub.ts` is a copy of GoodParts' scrubber (GOO-865), identical below
