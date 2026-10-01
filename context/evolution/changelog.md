@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-10-01 — Scrubber filters `uid`
+
+- `src/observability/sentryScrub.ts` adds `uid` to the content-key denylist, taking the GoodParts
+  copy's change as its parity test requires. Exact key only; `sourceUid`, `documentId` and
+  `ritualId` stay readable. Test: `uid`/`UID` are content and `scrubData` filters them.
+
 ## 2026-09-30 — Scrubber sanitizes spans and the transaction request; `email` is content (GOO-877)
 
 - `src/observability/sentryScrub.ts` takes the GoodParts copy's change, which its parity test
