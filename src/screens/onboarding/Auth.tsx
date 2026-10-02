@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BO } from '../../theme/tokens';
 import { OutlineButton, Sans, Screen, Serif } from '../../theme/primitives';
 import { Icon } from '../../theme/Icon';
+import { anonymousRetentionNote } from '../../privacy/anonymousRetention';
+import { USE_SUPABASE } from '../../supabase/config';
 
 interface AuthProps {
   onApple: () => void;
@@ -72,6 +74,12 @@ export function Auth({ onApple, onGoogle, onExplore, onBack }: AuthProps) {
           <Pressable accessibilityRole="link" onPress={onExplore}>
             <Text style={styles.explore}>Maybe later — explore first</Text>
           </Pressable>
+
+          {anonymousRetentionNote(USE_SUPABASE) ? (
+            // BOI-32: "explore first" keeps an anonymous account, which the shared project's
+            // 12-month sweep covers only on Supabase.
+            <Text style={styles.terms}>{anonymousRetentionNote(USE_SUPABASE)}</Text>
+          ) : null}
 
           <Text style={styles.terms}>
             By continuing you agree to our Terms & Privacy Policy.

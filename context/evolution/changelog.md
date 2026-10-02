@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-02 — Anonymous accounts on Supabase are told the 12-month retention rule (BOI-32)
+
+- `src/privacy/anonymousRetention.ts`: `ANONYMOUS_RETENTION_NOTE` and `anonymousRetentionNote()`.
+  The shared Feeling Mindful Supabase project deletes an anonymous account after 12 months without
+  use, like a self-serve account deletion (GOO-898's sweep). Opening the app or signing in keeps it.
+- Onboarding's auth screen shows it under "Maybe later — explore first" only when
+  `USE_SUPABASE` is on: a Firebase anonymous account is outside the sweep.
+- Shanks Awareness reuses it (onboarding and Settings). JS only: both apps' fingerprints unchanged.
+
 ## 2026-10-01 — Scrubber filters `uid`
 
 - `src/observability/sentryScrub.ts` adds `uid` to the content-key denylist, taking the GoodParts
