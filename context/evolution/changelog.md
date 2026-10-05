@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-10-03 — Sentry scrubber preserves untouched event arrays
+
+- `src/observability/sentryScrub.ts` takes the GoodParts authority's internal array mapper, as its
+  parity test requires. Exception values, request query pairs, spans and breadcrumbs keep their
+  original arrays whenever none of their children need filtering.
+
 ## 2026-10-02 — Anonymous accounts on Supabase are told the 12-month retention rule (BOI-32)
 
 - `src/privacy/anonymousRetention.ts`: `ANONYMOUS_RETENTION_NOTE` and `anonymousRetentionNote()`.
