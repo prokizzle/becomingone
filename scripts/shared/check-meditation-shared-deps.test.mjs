@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sharedDepMismatches } from './check-meditation-shared-deps.mjs';
+import {
+  autolinkingSearchPathsIssue,
+  foreignNativeModulePaths,
+  liveCheckRequirementIssue,
+  sharedDepMismatches,
+} from './check-meditation-shared-deps.mjs';
 
 const BO_DIR = '/repo/apps/becomingone';
 const SH_DIR = '/repo/apps/shanks-awareness';
@@ -59,4 +64,67 @@ test('ignores SDK-owned packages, which expo install --check governs per app', (
 
 test('ignores Shanks-only dependencies', () => {
   assert.deepEqual(check({}, { 'only-shanks': '2.0.0' }), []);
+});
+
+test('accepts Shanks autolinking limited to its own node_modules', () => {
+  assert.equal(autolinkingSearchPathsIssue({ expo: { autolinking: { searchPaths: ['./node_modules'] } } }), null);
+});
+
+test('flags Shanks autolinking without searchPaths, which lets BecomingOne modules win', () => {
+  assert.match(autolinkingSearchPathsIssue({ expo: {} }), /searchPaths/);
+  assert.match(autolinkingSearchPathsIssue({}), /searchPaths/);
+});
+
+test('flags searchPaths that reach outside Shanks', () => {
+  assert.match(
+    autolinkingSearchPathsIssue({ expo: { autolinking: { searchPaths: ['./node_modules', '../becomingone/node_modules'] } } }),
+    /searchPaths/,
+  );
+});
+
+test('reports native module paths from another app\'s node_modules', () => {
+  const resolved = {
+    modules: [
+      { packageName: 'expo-keep-awake', pods: [{ podspecDir: `${BO_DIR}/node_modules/expo-keep-awake/ios` }] },
+      { packageName: 'expo-crypto', pods: [{ podspecDir: `${SH_DIR}/node_modules/expo-crypto/ios` }] },
+    ],
+  };
+  assert.deepEqual(foreignNativeModulePaths(resolved, SH_DIR), [`${BO_DIR}/node_modules/expo-keep-awake/ios`]);
+});
+
+test('allows file: packages and Shanks-owned native module paths', () => {
+  const resolved = {
+    dependencies: {
+      '@feelingmindful/meditation-audio': { root: `${BO_DIR}/packages/meditation-audio` },
+      'react-native-svg': { root: `${SH_DIR}/node_modules/react-native-svg` },
+    },
+  };
+  assert.deepEqual(foreignNativeModulePaths(resolved, SH_DIR), []);
+});
+
+test('does not treat a sibling directory sharing the app prefix as Shanks-owned', () => {
+  const resolved = { root: `${SH_DIR}-copy/node_modules/expo-modules-core` };
+  assert.deepEqual(foreignNativeModulePaths(resolved, SH_DIR), [`${SH_DIR}-copy/node_modules/expo-modules-core`]);
+});
+
+test('a required live check passes only with both apps installed', () => {
+  assert.equal(liveCheckRequirementIssue({ required: true, shanksInstalled: true, becomingoneInstalled: true }), null);
+});
+
+test('a required live check fails without BecomingOne installed, the topology of EAS build 55', () => {
+  assert.match(
+    liveCheckRequirementIssue({ required: true, shanksInstalled: true, becomingoneInstalled: false }),
+    /apps\/becomingone/,
+  );
+});
+
+test('a required live check fails without Shanks installed', () => {
+  assert.match(
+    liveCheckRequirementIssue({ required: true, shanksInstalled: false, becomingoneInstalled: true }),
+    /apps\/shanks-awareness/,
+  );
+});
+
+test('an optional live check never fails on what is installed', () => {
+  assert.equal(liveCheckRequirementIssue({ required: false, shanksInstalled: false, becomingoneInstalled: false }), null);
 });

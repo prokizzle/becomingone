@@ -11,10 +11,16 @@
  * point at, not by the path spelling.
  *
  * Usage (from the repo root, after `npm ci --legacy-peer-deps` in either app):
- *   node scripts/check-meditation-shared-deps.mjs
+ *   node scripts/check-meditation-shared-deps.mjs [--require-live]
+ *
+ * The live autolinking check can only see a foreign native module when BecomingOne's
+ * node_modules sits next to Shanks' install, as on a dev machine (the topology that broke EAS
+ * build 55). `--require-live` fails unless both apps are installed, so CI cannot pass it by
+ * construction; the Shanks CI leg installs both before running it.
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SDK_OWNED_PATTERNS = [/^expo$/, /^expo-/, /^@expo\//, /^@react-native\//, /^react$/, /^react-dom$/, /^react-native$/];
@@ -36,6 +42,65 @@ export function sharedDepMismatches(boPkg, shPkg, boDir, shDir, sdkNames = new S
     .sort()
     .filter((name) => !(name in sh) || normalize(bo[name], boDir) !== normalize(sh[name], shDir))
     .map((name) => ({ name, becomingone: bo[name], shanks: sh[name] ?? null }));
+}
+
+const OWN_SEARCH_PATHS = ['./node_modules'];
+
+/** null when Shanks' autolinking searches only its own node_modules, else the problem. */
+export function autolinkingSearchPathsIssue(shPkg) {
+  const searchPaths = shPkg.expo?.autolinking?.searchPaths;
+  if (JSON.stringify(searchPaths) === JSON.stringify(OWN_SEARCH_PATHS)) return null;
+  return `package.json expo.autolinking.searchPaths must be ${JSON.stringify(OWN_SEARCH_PATHS)}, found ${JSON.stringify(searchPaths ?? null)}`;
+}
+
+function collectAbsolutePaths(value) {
+  if (typeof value === 'string') return value.startsWith(sep) ? [value] : [];
+  if (value && typeof value === 'object') return Object.values(value).flatMap(collectAbsolutePaths);
+  return [];
+}
+
+/**
+ * Paths in autolinking output that come from a node_modules other than the app's own. file:
+ * packages (no node_modules segment) are the app's declared dependencies and pass.
+ */
+export function foreignNativeModulePaths(resolved, appDir) {
+  const own = `${join(appDir, 'node_modules')}${sep}`;
+  const paths = collectAbsolutePaths(resolved).filter(
+    (path) => path.includes(`${sep}node_modules${sep}`) && !path.startsWith(own),
+  );
+  return [...new Set(paths)].sort();
+}
+
+/** Autolinking output for each platform, or null when Shanks is not installed. */
+function resolvedNativeModules(shDir) {
+  const cli = join(shDir, 'node_modules/expo-modules-autolinking/bin/expo-modules-autolinking.js');
+  if (!existsSync(cli)) return null;
+  const run = (args) =>
+    JSON.parse(execFileSync(process.execPath, [cli, ...args, '--json'], { cwd: shDir, encoding: 'utf8' }));
+  return [
+    run(['resolve', '--platform', 'apple']),
+    run(['resolve', '--platform', 'android']),
+    run(['react-native-config', '--platform', 'ios']),
+    run(['react-native-config', '--platform', 'android']),
+  ];
+}
+
+/** null when the live check can run as required, else why it cannot. */
+export function liveCheckRequirementIssue({ required, shanksInstalled, becomingoneInstalled }) {
+  if (!required) return null;
+  const missing = [
+    ...(shanksInstalled ? [] : ['apps/shanks-awareness']),
+    ...(becomingoneInstalled ? [] : ['apps/becomingone']),
+  ];
+  if (missing.length === 0) return null;
+  return `--require-live needs both apps installed; run \`npm ci --legacy-peer-deps\` in ${missing.join(' and ')}`;
+}
+
+function autolinkingProblems(shPkg, shDir) {
+  const configIssue = autolinkingSearchPathsIssue(shPkg);
+  const resolved = resolvedNativeModules(shDir);
+  const foreign = resolved === null ? [] : foreignNativeModulePaths(resolved, shDir);
+  return { configIssue, foreign, checkedLive: resolved !== null };
 }
 
 function readJson(path) {
@@ -66,13 +131,28 @@ function main() {
     process.exitCode = 2;
     return;
   }
+  const shPkg = readJson(join(shDir, 'package.json'));
   const mismatches = sharedDepMismatches(
     readJson(join(boDir, 'package.json')),
-    readJson(join(shDir, 'package.json')),
+    shPkg,
     boDir,
     shDir,
     sdkNames,
   );
+  const autolinking = autolinkingProblems(shPkg, shDir);
+  const liveIssue = liveCheckRequirementIssue({
+    required: process.argv.includes('--require-live'),
+    shanksInstalled: autolinking.checkedLive,
+    becomingoneInstalled: existsSync(join(boDir, 'node_modules')),
+  });
+  reportMismatches(mismatches);
+  reportAutolinking(autolinking);
+  if (liveIssue) console.error(`Shanks autolinking: ${liveIssue}.`);
+  const failed = mismatches.length > 0 || autolinking.configIssue || autolinking.foreign.length > 0 || liveIssue;
+  if (failed) process.exitCode = 1;
+}
+
+function reportMismatches(mismatches) {
   if (mismatches.length === 0) {
     console.log('Shanks and BecomingOne declare their shared runtime dependencies identically.');
     return;
@@ -82,7 +162,17 @@ function main() {
     console.error(`  ${name}: becomingone ${becomingone}, shanks-awareness ${shanks ?? 'missing'}`);
   }
   console.error('Declare the same range in both apps/*/package.json and reinstall both.');
-  process.exitCode = 1;
+}
+
+function reportAutolinking({ configIssue, foreign, checkedLive }) {
+  if (configIssue) console.error(`Shanks autolinking: ${configIssue}.`);
+  if (foreign.length > 0) {
+    console.error('Shanks autolinks native code from another node_modules, which EAS never installs:');
+    for (const path of foreign) console.error(`  ${path}`);
+  }
+  if (configIssue || foreign.length > 0) return;
+  const scope = checkedLive ? 'and every autolinked native module resolves from it' : '(not installed, so not resolved)';
+  console.log(`Shanks autolinking searches only its own node_modules ${scope}.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

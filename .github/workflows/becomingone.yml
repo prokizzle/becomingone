@@ -110,10 +110,23 @@ jobs:
       # Shanks bundles BecomingOne source against its own node_modules, so the runtime
       # dependencies both apps declare must match (GOO-795). Needs the install above: the
       # guard reads expo's bundledNativeModules.json to skip SDK-owned packages.
+      # On the Shanks leg it also installs BecomingOne, the topology that broke EAS build 55,
+      # so the live autolinking check (--require-live) can see a native module resolved from
+      # ../becomingone/node_modules. It removes that install afterwards: later steps keep the
+      # Shanks-only tree that EAS builds from.
       - name: Shared dependency guard
         if: steps.changes.outputs.run != 'false'
+        env:
+          APP: ${{ matrix.app }}
         run: |
           node --test ../../scripts/check-meditation-shared-deps.test.mjs
+          if [[ "$APP" == "shanks-awareness" ]]; then
+            (cd ../becomingone && npm ci --legacy-peer-deps)
+            status=0
+            node ../../scripts/check-meditation-shared-deps.mjs --require-live || status=$?
+            rm -rf ../becomingone/node_modules
+            exit "$status"
+          fi
           node ../../scripts/check-meditation-shared-deps.mjs
 
       - name: Typecheck
