@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-10-08 — iOS pod install: react-native-firebase resolves Firebase through CocoaPods
+
+- EAS production iOS builds failed at Install pods with "[react-native-firebase] SPM + static
+  linkage is not supported (target(s): Pods-BecomingOne)". Since RNFB 26.1.0, Firebase resolves
+  through Swift Package Manager by default on React Native 0.75+, and RNFB 26.x refuses
+  `pod install` when SPM meets `use_frameworks! :linkage => :static`. Dependabot's #372
+  (2026-09-14) moved RNFB from 24.0.0, which had no SPM path, to 26.4.0. `useFrameworks:
+  "static"`, Expo 56.0.12 and React Native 0.85.3 are unchanged since build #28.
+- `app.json` passes `ios.disableSPM: true` to the `@react-native-firebase/app` plugin, the
+  documented Expo opt-out. Prebuild writes `$RNFirebaseDisableSPM = true` just after
+  `prepare_react_native_project!`, and Firebase 12.18.0 installs from CocoaPods as it did under RNFB 24.
+  Static frameworks stay on. No `forceStaticLinking` entry is needed: Expo's precompiled-modules
+  step already links every React-Core-dependent pod, the RNFB pods included, statically.
+- `plugins/withRnFirebaseCocoaPods.js` writes the same Podfile block for Shanks Awareness, which
+  links these pods but cannot run the RNFB app plugin because it has no GoogleService-Info.plist.
+  Its test checks the output byte for byte against RNFB's own `setAppPodfileDisableSPM`.
+- Runtime version: the iOS fingerprint moved `8d5ec594…` → `cffdb7d2…` and Android
+  `e6c00020…` → `2c95b623…` (186/185 sources; only `expoConfig` changed; project-pinned
+  @expo/fingerprint 0.19.4). This needs a store build. The fingerprint-policy runtime has not shipped yet, so no install loses OTA updates.
+- Firebase publishes no new CocoaPods releases after October 2026 (the pod install warns
+  about it). When RNFB needs a newer Firebase SDK, move to SPM with dynamic linkage.
+
 ## 2026-10-08 — Shanks sessions bind to app=shanks (GOO-1009)
 
 - `src/supabase/sessionBind.ts` mirrors GoodParts' bind (#902). `bindMintedSession` calls the
