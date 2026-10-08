@@ -65,6 +65,19 @@ function millisOf(r: ReflectionRecord): number {
   return typeof c?.toMillis === 'function' ? c.toMillis() : 0;
 }
 
+let channelSeq = 0;
+
+/**
+ * A topic no earlier subscription used (BOI-33). removeChannel only starts the leave; until the
+ * server acks it, supabase-js' `channel(topic)` hands back that LEAVING channel for the same topic,
+ * whose subscribe() never joins, so a re-subscribe straight after a teardown (an account switch
+ * changes the uid in one step) would wait forever. A fresh topic always gets a fresh channel.
+ */
+export function uniqueChannelTopic(name: string): string {
+  channelSeq += 1;
+  return `${name}:${channelSeq}`;
+}
+
 /**
  * Live set of lessonIds the user reflected on. Subscribes FIRST, then seeds
  * with a one-shot select, so an INSERT landing in the seed window is not lost
@@ -78,7 +91,7 @@ export async function subscribePlayedLessons(
   const played = new Set<string>();
   // Subscribe FIRST so no INSERT is lost in the seed window.
   const channel = supabase
-    .channel(`${TABLES.reflections}:played`)
+    .channel(uniqueChannelTopic(`${TABLES.reflections}:played`))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: TABLES.reflections }, (payload) => {
       const lessonId = (payload.new as { lesson_id?: string }).lesson_id;
       if (lessonId) { played.add(lessonId); onChange(new Set(played)); }
@@ -104,7 +117,7 @@ export async function subscribeRecentReflections(
   await ensureSupabaseAuth();
   let records: ReflectionRecord[] = [];
   const channel = supabase
-    .channel(`${TABLES.reflections}:recent`)
+    .channel(uniqueChannelTopic(`${TABLES.reflections}:recent`))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: TABLES.reflections }, (payload) => {
       records = mergeRecentReflections(records, [rowToReflectionRecord(payload.new as ReflectionRow)], limit);
       onChange(records);

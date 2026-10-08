@@ -1,6 +1,5 @@
 import { fakeAccessToken } from './fakeAccessToken.testutil';
 import {
-  BIND_APP,
   BIND_SESSION_FUNCTION,
   createSessionBinder,
   type BindClient,
@@ -35,6 +34,8 @@ function makeDeps(overrides: Partial<SessionBinderDeps> = {}) {
     exception: jest.fn(),
   };
   const deps: SessionBinderDeps = {
+    app: 'shanks',
+    platform: 'ios',
     client,
     reporter,
     isSignInActive: () => false,
@@ -60,7 +61,6 @@ describe('bindMintedSession', () => {
   it('posts an asserted bind for an anonymous session with the minted token', async () => {
     const { client, binder } = makeDeps();
     await expect(binder.bindMintedSession(minted, null, 'anonymousSignIn')).resolves.toBe('done');
-    expect(BIND_APP).toBe('shanks');
     expect(client.invoke).toHaveBeenCalledWith(BIND_SESSION_FUNCTION, {
       body: { app: 'shanks' },
       headers: { Authorization: `Bearer ${minted.access_token}` },
@@ -95,8 +95,8 @@ describe('bindMintedSession', () => {
     expect(client.invoke.mock.calls[0][1].body).toEqual({ app: 'shanks', provider: 'apple', id_token: ID_TOKEN });
   });
 
-  it('skips a Google token without posting: bind-session maps no Shanks Google client', async () => {
-    const { client, reporter, binder } = makeDeps();
+  it.each(['ios', 'android'])('skips a %s Google token without posting: bind-session maps no Shanks Google client', async (platform) => {
+    const { client, reporter, binder } = makeDeps({ platform });
     const outcome = await binder.bindMintedSession(minted, { provider: 'google', idToken: ID_TOKEN }, 'linkIdentity');
     expect(outcome).toBe('skipped');
     expect(client.invoke).not.toHaveBeenCalled();
@@ -407,5 +407,76 @@ describe('bindAndRefresh', () => {
     await expect(binder.bindAndRefresh(minted, null, 'launch')).resolves.toBe('done');
     await flush();
     expect(reporter.breadcrumb).toHaveBeenCalledWith('bind-session refresh failed', { site: 'launch' }, 'warning');
+  });
+});
+
+describe('BecomingOne binds (BOI-24)', () => {
+  const becomingOne = (overrides: Partial<SessionBinderDeps> = {}) => makeDeps({ app: 'becomingone', ...overrides });
+
+  it('posts an asserted app=becomingone bind for an anonymous session', async () => {
+    const { client, binder } = becomingOne();
+    await expect(binder.bindMintedSession(minted, null, 'anonymousSignIn')).resolves.toBe('done');
+    expect(client.invoke).toHaveBeenCalledWith(BIND_SESSION_FUNCTION, {
+      body: { app: 'becomingone' },
+      headers: { Authorization: `Bearer ${minted.access_token}` },
+      signal: expect.any(Object),
+    });
+  });
+
+  it.each(['linkIdentity', 'signInWithIdToken'] as const)('posts the Apple id_token and raw nonce after %s', async (site) => {
+    const { client, binder } = becomingOne();
+    const evidence = { provider: 'apple' as const, idToken: ID_TOKEN, nonce: RAW_NONCE };
+    await expect(binder.bindMintedSession(minted, evidence, site)).resolves.toBe('done');
+    expect(client.invoke.mock.calls[0][1].body).toEqual({
+      app: 'becomingone',
+      provider: 'apple',
+      id_token: ID_TOKEN,
+      nonce: RAW_NONCE,
+    });
+  });
+
+  it.each(['linkIdentity', 'signInWithIdToken'] as const)('posts an iOS Google id_token after %s', async (site) => {
+    const { client, binder } = becomingOne();
+    await expect(binder.bindMintedSession(minted, { provider: 'google', idToken: ID_TOKEN }, site)).resolves.toBe('done');
+    expect(client.invoke.mock.calls[0][1].body).toEqual({ app: 'becomingone', provider: 'google', id_token: ID_TOKEN });
+  });
+
+  it('skips an Android Google token without posting: bind-session maps no BecomingOne Android client', async () => {
+    const { client, reporter, binder } = becomingOne({ platform: 'android' });
+    const outcome = await binder.bindMintedSession(minted, { provider: 'google', idToken: ID_TOKEN }, 'linkIdentity');
+    expect(outcome).toBe('skipped');
+    expect(client.invoke).not.toHaveBeenCalled();
+    expect(reporter.breadcrumb).toHaveBeenCalledWith(
+      'bind-session skipped: provider not bindable',
+      { site: 'linkIdentity', provider: 'google' },
+      'info',
+    );
+    expect(reported(reporter)).not.toMatch(/SECRET/);
+  });
+
+  it('settles a 403 token_wrong_azp as refused: one warning, no retry, no throw, no secret', async () => {
+    const { client, reporter, binder } = becomingOne();
+    client.invoke.mockResolvedValue({ error: httpError(403, { error: 'token_wrong_azp' }) });
+    const outcome = await binder.bindAndRefresh(minted, { provider: 'google', idToken: ID_TOKEN }, 'signInWithIdToken');
+    expect(outcome).toBe('refused');
+    expect(client.invoke).toHaveBeenCalledTimes(1);
+    expect(client.refreshSession).not.toHaveBeenCalled();
+    expect(reporter.exception).not.toHaveBeenCalled();
+    expect(reporter.message).toHaveBeenCalledWith('bind-session refused', 'warning', {
+      flow: 'bindSession',
+      site: 'signInWithIdToken',
+      provider: 'google',
+      status: '403',
+      code: 'token_wrong_azp',
+    });
+    expect(reported(reporter)).not.toMatch(/SECRET/);
+  });
+
+  it('retries a 503 once, as Shanks does', async () => {
+    const { client, binder } = becomingOne();
+    client.invoke.mockResolvedValueOnce({ error: httpError(503, { error: 'provider_keys_unavailable' }) });
+    const evidence = { provider: 'apple' as const, idToken: ID_TOKEN, nonce: RAW_NONCE };
+    await expect(binder.bindMintedSession(minted, evidence, 'linkIdentity')).resolves.toBe('done');
+    expect(client.invoke).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,4 +1,4 @@
-// Settings + Profile top-nav row at the top of the Home / Today tab.
+// Settings + Account top-nav row at the top of the Home / Today tab.
 
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -14,7 +14,7 @@ export function HomeTopNav({ onOpenSettings, onOpenProfile }: HomeTopNavProps) {
     <View style={styles.nav}>
       <NavBtn name="gear" onPress={onOpenSettings} accessibilityLabel="Settings" />
       <View style={{ flex: 1 }} />
-      <NavBtn name="person" onPress={onOpenProfile} accessibilityLabel="Profile" />
+      <NavBtn name="person" onPress={onOpenProfile} accessibilityLabel="Account" />
     </View>
   );
 }

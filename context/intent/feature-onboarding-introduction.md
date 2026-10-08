@@ -34,9 +34,9 @@ invites the person to commit to a small, regular practice.
       person's account.
 - [x] Every step ends at the sign-in screen, which can be left for the main app without
       signing in.
-- [x] The introduction does not stand in front of the main app: launching the app opens
-      the main tabs, with the introduction behind them, and nothing records whether a
-      person has finished it.
+- [x] A fresh install opens the introduction before the main app. Finishing it, by signing
+      in or exploring first, is recorded on the device, so later launches open the main tabs.
+      A person already signed in with Apple or Google goes straight to the tabs (BOI-33).
 
 ## Related
 

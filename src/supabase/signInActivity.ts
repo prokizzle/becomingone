@@ -1,5 +1,5 @@
 /**
- * Whether a native Apple/Google sign-in is running (GOO-1009). The Shanks launch bind and the
+ * Whether a native Apple/Google sign-in is running (GOO-1009). The launch bind and the
  * refresh after an anonymous bind stand aside while one is: the sign-in is about to upgrade or
  * replace the session, and binds the session it mints itself.
  *

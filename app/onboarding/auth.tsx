@@ -1,33 +1,23 @@
-import * as Sentry from '@sentry/react-native';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import { Auth } from '../../src/screens/onboarding/Auth';
 import { signInWithApple, signInWithGoogle } from '../../src/firebase/auth';
-
-// Codes that mean "the user backed out" — benign, no report, no navigation.
-const CANCEL_CODES = new Set([
-  'ERR_REQUEST_CANCELED', // expo-apple-authentication
-  'SIGN_IN_CANCELLED', // @react-native-google-signin
-  '-5', // google-signin native cancel
-  '1001', // apple native cancel
-]);
+import { markOnboardingComplete } from '../../src/navigation/onboardingGateInstance';
+import { attemptSignIn } from '../../src/navigation/signInErrors';
+import { signInFeedback } from '../../src/navigation/signInFeedback';
 
 export default function AuthRoute() {
-  const enterApp = () => router.replace('/(tabs)');
+  // Onboarding ends here, by signing in or by exploring first; the flag keeps later launches out of
+  // it (BOI-33). markOnboardingComplete never throws, and this launch remembers it regardless.
+  const enterApp = async () => {
+    await markOnboardingComplete();
+    router.replace('/(tabs)');
+  };
 
-  const handle =
-    (signIn: () => Promise<unknown>, provider: string) => async () => {
-      try {
-        await signIn();
-        enterApp();
-      } catch (err) {
-        const code = (err as { code?: string }).code;
-        if (code && CANCEL_CODES.has(String(code))) return; // user backed out
-        Sentry.captureException(err, { tags: { area: 'auth', provider } });
-        // Tell the user — otherwise a failed sign-in silently leaves them here.
-        Alert.alert('Sign-in failed', 'Something went wrong signing you in. Please try again.');
-      }
-    };
+  // A cancel stays here silently; a failure is reported and the user is told (signInErrors.ts).
+  const handle = (signIn: () => Promise<unknown>, provider: string) => async () => {
+    if ((await attemptSignIn(signIn, provider, signInFeedback(Alert))) === 'signed-in') await enterApp();
+  };
 
   return (
     <Auth

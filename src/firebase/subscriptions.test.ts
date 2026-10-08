@@ -40,13 +40,15 @@ it.each([usePlayedLessonIds, useRecentReflections, useNextUnplayedMeditation])(
     }
     const callback = receive as (snapshot: unknown) => void;
     callback({ docs: [{ id: 'reflection-id', data: () => ({ lessonId: 'lesson' }) }] });
-    expect(update).toHaveBeenLastCalledWith({ status: 'ready', data:
+    // The account-keyed hooks store each result with the key it was read for (BOI-33); none here.
+    const stored = (result: unknown) => (hook === useNextUnplayedMeditation ? result : { key: undefined, result });
+    expect(update).toHaveBeenLastCalledWith(stored({ status: 'ready', data:
       hook === usePlayedLessonIds ? new Set(['lesson']) :
       hook === useRecentReflections ? [{ id: 'reflection-id', lessonId: 'lesson' }] : undefined,
-    });
+    }));
     const error = new Error('permission denied');
     (fail as unknown as (error: Error) => void)(error);
-    expect(update).toHaveBeenLastCalledWith({ status: 'error', error });
+    expect(update).toHaveBeenLastCalledWith(stored({ status: 'error', error }));
     if (typeof cleanup === 'function') cleanup();
     expect(unsubscribe).toHaveBeenCalledTimes(1);
     update.mockClear();

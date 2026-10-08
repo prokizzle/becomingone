@@ -4,14 +4,18 @@
 // pattern: anonymous sign-in on first launch, uid persists across
 // relaunches via the SDK's keychain-backed token storage.
 
-import { useEffect, useState } from 'react';
-import { getAuth, signInAnonymously, onAuthStateChanged, linkWithCredential,
-  signInWithCredential, AppleAuthProvider, GoogleAuthProvider } from '@react-native-firebase/auth';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getAuth, signInAnonymously, onAuthStateChanged, onIdTokenChanged, linkWithCredential,
+  signInWithCredential, signOut, AppleAuthProvider, GoogleAuthProvider } from '@react-native-firebase/auth';
+import { NO_SESSION, describeFirebaseUser, describeSupabaseUser, type AccountState } from '../account/accountState';
+import { revokeGoogleSignIn } from '../account/googleSignOut';
+import { signOutToAnonymous, type SignOutResult } from '../account/signOut';
 import { USE_SUPABASE, supabase } from '../supabase/config';
 import {
   ensureSupabaseAuth,
   signInWithAppleSupabase,
   signInWithGoogleSupabase,
+  signOutSupabase,
 } from '../supabase/auth';
 
 type User = NonNullable<ReturnType<typeof getAuth>['currentUser']>;
@@ -114,6 +118,150 @@ export function useAuthUser(): User | null {
   }, []);
 
   return user;
+}
+
+/**
+ * True when the live session belongs to an Apple or Google account rather than an anonymous one
+ * (BOI-33: such a user is never forced through onboarding). Reads local state only; no network.
+ */
+export async function hasPermanentAccount(): Promise<boolean> {
+  if (USE_SUPABASE) {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    return data.session?.user.is_anonymous === false;
+  }
+  const current = getAuth().currentUser;
+  return current != null && !current.isAnonymous;
+}
+
+// ── Account state and sign-out (BOI-33) ─────────────────────────────────────
+
+/** The anonymous bootstrap useAccountState mounts share, and the mount that started it. */
+let accountBootstrap: { promise: Promise<unknown>; startedBy: number } | null = null;
+let accountMounts = 0;
+
+/**
+ * Joins the bootstrap in flight, or starts one owned by `mount`. A settled bootstrap is forgotten,
+ * so a rejected one is never handed to a later mount.
+ */
+function joinAccountBootstrap(mount: number): { promise: Promise<unknown>; owned: boolean } {
+  if (!accountBootstrap) {
+    const promise = ensureAnonymousAuth().finally(() => {
+      if (accountBootstrap?.promise === promise) accountBootstrap = null;
+    });
+    accountBootstrap = { promise, startedBy: mount };
+  }
+  return { promise: accountBootstrap.promise, owned: accountBootstrap.startedBy === mount };
+}
+
+/**
+ * The account screen's state: loading, no-session, anonymous, or linked to Apple/Google. Follows
+ * auth changes (Supabase's onAuthStateChange; Firebase's onIdTokenChanged, which also fires when a
+ * credential is linked). `refresh` re-reads it, for right after a sign-in. `retry` starts an
+ * anonymous session when there is none (ensureAnonymousAuth): while starting one keeps failing the
+ * state is no-session, never an endless loading. Mounting tries once, which covers a launch whose
+ * anonymous sign-in failed. Never calls Supabase from inside its auth callback.
+ */
+export function useAccountState(): { account: AccountState; refresh: () => void; retry: () => Promise<void> } {
+  const [account, setAccount] = useState<AccountState>(() =>
+    USE_SUPABASE ? describeSupabaseUser(null) : describeFirebaseUser(getAuth().currentUser),
+  );
+  // Starting a session failed and no user has arrived since. Only ever shown in place of loading.
+  const [noSession, setNoSession] = useState(false);
+  const mounted = useRef(true);
+
+  const show = useCallback((next: AccountState) => {
+    if (!mounted.current) return;
+    setAccount(next);
+    if (next.kind !== 'loading') setNoSession(false);
+  }, []);
+
+  const refresh = useCallback(() => {
+    if (!USE_SUPABASE) {
+      show(describeFirebaseUser(getAuth().currentUser));
+      return;
+    }
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        // auth-js can resolve a failed read with an error and no session: that is not "signed out".
+        if (error) return;
+        show(describeSupabaseUser(data.session?.user));
+      })
+      .catch(() => {
+        // Keep the last state: the auth listener below still delivers the next change.
+      });
+  }, [show]);
+
+  const retry = useCallback(async () => {
+    setNoSession(false);
+    try {
+      await ensureAnonymousAuth();
+    } catch {
+      if (mounted.current) setNoSession(true);
+      return;
+    }
+    refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    mounted.current = true;
+    // Scoped to this mount: a failure lands only while it is mounted, and only as no-session when this
+    // mount started the attempt. One it merely joined (an earlier mount's, still in flight across a
+    // remount) is retried with an attempt of its own instead.
+    const mount = ++accountMounts;
+    let active = true;
+    const bootstrap = () => {
+      const { promise, owned } = joinAccountBootstrap(mount);
+      promise.catch(() => {
+        if (!active) return;
+        if (owned) setNoSession(true);
+        else bootstrap();
+      });
+    };
+    bootstrap();
+    const stop = () => {
+      active = false;
+      mounted.current = false;
+    };
+    if (USE_SUPABASE) {
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        show(describeSupabaseUser(session?.user));
+      });
+      return () => {
+        stop();
+        subscription.unsubscribe();
+      };
+    }
+    const unsubscribe = onIdTokenChanged(getAuth(), (next) => show(describeFirebaseUser(next)));
+    return () => {
+      stop();
+      unsubscribe();
+    };
+  }, [show]);
+
+  return { account: noSession && account.kind === 'loading' ? NO_SESSION : account, refresh, retry };
+}
+
+/**
+ * Signs out of the linked account and starts a fresh anonymous one, on either backend
+ * (src/account/signOut.ts). Throws if the sign-out itself fails. `report` receives a failure to
+ * start the new anonymous session, which the next launch retries.
+ */
+export function signOutAccount(report: (error: unknown) => void): Promise<SignOutResult> {
+  if (USE_SUPABASE) return signOutSupabase(report);
+  return signOutToAnonymous({
+    revokeProvider: revokeGoogleSignIn,
+    signOut: async () => {
+      await signOut(getAuth());
+      // The cached bootstrap promise holds the signed-out user; the next ensure must sign in afresh.
+      signInPromise = null;
+    },
+    startAnonymousSession: () => ensureAnonymousAuth(),
+    report,
+  });
 }
 
 // ── Real sign-in (Apple + Google), upgrading the anonymous account ──────────

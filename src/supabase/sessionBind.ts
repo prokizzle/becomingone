@@ -1,18 +1,24 @@
 import { accessTokenClaims } from './jwtClaims';
 
 /**
- * Binds a session that was just minted to Shanks Awareness Training (GOO-1009; a port of GoodParts'
- * GOO-855 sessionBind, #902). Pure: the Supabase client, Sentry and the sign-in predicate are
- * injected (wiring in shanksSessionBind.ts), so this module imports neither config.ts nor auth.ts.
+ * Binds a session that was just minted to the app this build is: Shanks Awareness Training
+ * (GOO-1009; a port of GoodParts' GOO-855 sessionBind, #902) or BecomingOne (BOI-24). Pure: the app,
+ * the platform, the Supabase client, Sentry and the sign-in predicate are injected (wiring in
+ * appSessionBind.ts), so this module imports neither config.ts, auth.ts nor react-native.
  *
- * Contract (backend/supabase/functions/bind-session/handler.ts):
+ * Contract (backend/supabase/functions/bind-session/handler.ts and verify.ts):
  *   POST functions/v1/bind-session, Authorization: Bearer <the MINTED session's access token>.
- *   Body: {app:'shanks'} for an anonymous session (asserted evidence), or
- *         {app:'shanks', provider:'apple', id_token, nonce?} after an Apple sign-in. `nonce` is the
- *         RAW nonce the sign-in hashed into the token: Apple tokens carry a nonce claim, and
- *         bind-session refuses one without the raw value that hashes to it (D3).
- *   bind-session maps no Shanks Google client (Shanks ships no Google config), so a Google token is
- *   never posted: it could only be refused.
+ *   Body: {app} for an anonymous session (asserted evidence), or
+ *         {app, provider, id_token, nonce?} after a sign-in. `nonce` is the RAW nonce the sign-in
+ *         hashed into an Apple token: Apple tokens carry a nonce claim, and bind-session refuses one
+ *         without the raw value that hashes to it (D3). Google's nonce is ignored, so none is sent.
+ *   Which tokens can bind, by app (verify.ts reads the app from the token, and refuses any that
+ *   names another app as app_mismatch):
+ *     shanks       Apple only (aud com.feelingmindful.awareness). Shanks has no Google client.
+ *     becomingone  Apple (aud com.feelingmindful.becomingone), and Google on iOS only: the azp must
+ *                  be BecomingOne's iOS client id. BecomingOne's google-services.json lists no
+ *                  Android client, so an Android Google token is refused as 403 token_wrong_azp.
+ *   A token that could only be refused is never posted: the bind is skipped with a breadcrumb.
  *
  * The token is the minted session's, passed in, never a re-read of global auth state: a re-read could
  * name whichever account is live by the time this runs.
@@ -20,12 +26,14 @@ import { accessTokenClaims } from './jwtClaims';
  * Failure policy. Nothing here throws and nothing fails a sign-in; only status, a fixed-vocabulary
  * error code, the call site and the provider are ever reported. Never a token, an id_token, a nonce,
  * an email or a response body.
- *   200          'done'. bindAndRefresh then starts one refresh so the hook stamps app=shanks.
+ *   200          'done'. bindAndRefresh then starts one refresh so the hook stamps the app claim.
  *   409          the session's first app was another one: settled as 'done', warning breadcrumb.
  *   404          the function is not deployed: breadcrumb, 'absent'. Not an exception.
  *   401, 403 not_anonymous   the session ended or was upgraded since the mint: breadcrumb, 'skipped'.
- *   other 4xx    a refusal message (error level for 400/405, a contract bug; warning otherwise).
- *                No retry: the id_token is single-use and would be refused as replayed or too old.
+ *   other 4xx    'refused': a refusal message (error level for 400/405, a contract bug; warning
+ *                otherwise, e.g. 403 token_wrong_azp or app_mismatch). No retry: the id_token is
+ *                single-use and would be refused as replayed or too old. The launch bind stores no
+ *                marker for it, so the next launch tries again.
  *   5xx, network one retry after `retryDelayMs`; then one exception tagged with the last answer.
  *                bind-session answers 503 provider_keys_unavailable / auth_unavailable for outages
  *                that clear on their own, and the id_token was never consumed.
@@ -53,6 +61,9 @@ export interface BindEvidence {
 
 export type BindSite = 'anonymousSignIn' | 'linkIdentity' | 'signInWithIdToken' | 'launch';
 
+/** The apps this client binds to; the strings are bind-session's `app` values. */
+export type BindApp = 'shanks' | 'becomingone';
+
 /** 'done' (200 or 409) is the only settled outcome, and the only one that owes a refresh. */
 export type BindOutcome = 'done' | 'absent' | 'skipped' | 'refused' | 'failed';
 
@@ -75,6 +86,10 @@ export interface BindReporter {
 }
 
 export interface SessionBinderDeps {
+  /** The app every request names. */
+  app: BindApp;
+  /** react-native's Platform.OS: which Google client minted a Google token. */
+  platform: string;
   client: BindClient;
   reporter: BindReporter;
   isSignInActive: () => boolean;
@@ -97,13 +112,18 @@ export interface SessionBinder {
 }
 
 export const BIND_SESSION_FUNCTION = 'bind-session';
-export const BIND_APP = 'shanks';
 /** Bound on the POST and its retry. Sign-ins await it, so it stays well under a user's patience. */
 export const BIND_TIMEOUT_MS = 10_000;
 export const BIND_RETRY_DELAY_MS = 1000;
 
-/** Providers bind-session maps to Shanks. Google is absent: Shanks has no Google client ID. */
-const BINDABLE_PROVIDERS: ReadonlySet<BindProvider> = new Set(['apple']);
+/**
+ * Whether bind-session can accept this provider's token for this app on this platform (verify.ts):
+ * Apple for both apps; Google only for BecomingOne on iOS, the one Google client id it maps.
+ */
+export function isBindableProvider(app: BindApp, provider: BindProvider, platform: string): boolean {
+  if (provider === 'apple') return true;
+  return app === 'becomingone' && platform === 'ios';
+}
 /**
  * The sites that ARE the sign-in: their refresh runs although that sign-in still counts as active.
  * Launch and anonymous binds defer to any sign-in, which mints and binds its own session.
@@ -150,6 +170,7 @@ const TIMED_OUT = Symbol('timed out');
 
 /** What every step of a bind reads: the injected client and reporter, and the retry delay. */
 interface BindContext {
+  readonly app: BindApp;
   readonly client: BindClient;
   readonly report: BindReporter;
   readonly isSignInActive: () => boolean;
@@ -168,6 +189,7 @@ interface BindAttempt {
 export function createSessionBinder(deps: SessionBinderDeps): SessionBinder {
   const timeoutMs = deps.timeoutMs ?? BIND_TIMEOUT_MS;
   const context: BindContext = {
+    app: deps.app,
     client: deps.client,
     report: safeReporter(deps.reporter),
     isSignInActive: deps.isSignInActive,
@@ -180,7 +202,7 @@ export function createSessionBinder(deps: SessionBinderDeps): SessionBinder {
       report.breadcrumb('bind-session skipped: no session', { site }, 'info');
       return 'skipped';
     }
-    if (evidence && !BINDABLE_PROVIDERS.has(evidence.provider)) {
+    if (evidence && !isBindableProvider(deps.app, evidence.provider, deps.platform)) {
       report.breadcrumb('bind-session skipped: provider not bindable', { site, provider: evidence.provider }, 'info');
       return 'skipped';
     }
@@ -240,24 +262,24 @@ async function postWithRetry(
   attempt: BindAttempt,
 ): Promise<Answer> {
   const { signal } = attempt;
-  const first = await post(context.client, accessToken, evidence, signal);
+  const first = await post(context, accessToken, evidence, signal);
   if (signal.aborted || !isOutage(first)) return first;
   attempt.onOutage(first);
   context.report.breadcrumb('bind-session retry', { site, ...outageData(first) }, 'warning');
   await abortableDelay(context.retryDelayMs, signal);
   if (signal.aborted) return first;
-  return post(context.client, accessToken, evidence, signal);
+  return post(context, accessToken, evidence, signal);
 }
 
 async function post(
-  client: BindClient,
+  context: BindContext,
   accessToken: string,
   evidence: BindEvidence | null,
   signal: AbortSignal,
 ): Promise<Answer> {
   try {
-    const { error } = await client.invoke(BIND_SESSION_FUNCTION, {
-      body: requestBody(evidence),
+    const { error } = await context.client.invoke(BIND_SESSION_FUNCTION, {
+      body: requestBody(context.app, evidence),
       headers: { Authorization: `Bearer ${accessToken}` },
       signal,
     });
@@ -328,9 +350,9 @@ async function refreshIfStillLive(context: BindContext, minted: BindableSession,
   }
 }
 
-function requestBody(evidence: BindEvidence | null): Record<string, string> {
-  if (!evidence) return { app: BIND_APP };
-  const body: Record<string, string> = { app: BIND_APP, provider: evidence.provider, id_token: evidence.idToken };
+function requestBody(app: BindApp, evidence: BindEvidence | null): Record<string, string> {
+  if (!evidence) return { app };
+  const body: Record<string, string> = { app, provider: evidence.provider, id_token: evidence.idToken };
   return evidence.nonce ? { ...body, nonce: evidence.nonce } : body;
 }
 

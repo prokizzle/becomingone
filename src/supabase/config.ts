@@ -12,7 +12,7 @@ const SUPABASE_ANON_KEY =
 /** Flag-gated cutover: the app stays on Firebase until this is "true". */
 const catalog = Constants.expoConfig?.extra?.meditationCatalog;
 export const TABLES = catalogTables(catalog);
-/** Shanks Awareness Training's catalog: always Supabase, and its sessions bind to app=shanks (GOO-1009). */
+/** Shanks Awareness Training's catalog: always Supabase. Its sessions bind to app=shanks (GOO-1009). */
 export const IS_SHANKS_CATALOG = catalog === 'shanks';
 export const USE_SUPABASE = IS_SHANKS_CATALOG || process.env.EXPO_PUBLIC_USE_SUPABASE === 'true';
 
@@ -50,8 +50,8 @@ let anonymousSessionListener: AnonymousSessionListener | null = null;
 
 /**
  * Registers the one listener told about each anonymous session ensureSupabaseAuth mints, after
- * signInAnonymously has resolved (so never inside an onAuthStateChange callback). Shanks' session
- * bind registers here (shanksSessionBind.ts, GOO-1009); a listener rather than an import keeps
+ * signInAnonymously has resolved (so never inside an onAuthStateChange callback). The session bind
+ * registers here (appSessionBind.ts; GOO-1009, BOI-24); a listener rather than an import keeps
  * config.ts free of that module's Sentry import and of an import cycle.
  */
 export function onAnonymousSessionMinted(listener: AnonymousSessionListener): void {

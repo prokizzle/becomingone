@@ -15,7 +15,7 @@ import {
   buildSentryIntegrations,
 } from '../src/observability/sentry';
 import { BO } from '../src/theme/tokens';
-import { PlayedLessonIdsProvider } from '../src/firebase';
+import { AccountPlayedLessonIdsProvider } from '../src/firebase';
 
 Sentry.init({
   dsn: 'https://0bcea4f7a903c27a2261a5524ffeadd2@o4510173636919296.ingest.us.sentry.io/4511543041130496',
@@ -53,6 +53,9 @@ export {
   ErrorBoundary,
 } from 'expo-router';
 
+// Places onboarding beneath the matched route in the Stack history. It does NOT decide where launch
+// goes: `/` matches (tabs)/index, and the onboarding gate in app/(tabs)/_layout.tsx redirects a
+// fresh install to onboarding (BOI-33).
 export const unstable_settings = {
   initialRouteName: 'onboarding',
 };
@@ -104,7 +107,8 @@ function RootLayout() {
   return (
     <Sentry.TouchEventBoundary>
       <SafeAreaProvider>
-        <PlayedLessonIdsProvider>
+        {/* The played set follows the signed-in account: sign-in, sign-out, merge (BOI-33). */}
+        <AccountPlayedLessonIdsProvider>
         <ThemeProvider value={WarmTheme}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: BO.bg } }}>
             <Stack.Screen name="onboarding" />
@@ -120,10 +124,11 @@ function RootLayout() {
               }}
             />
             <Stack.Screen name="dialogue/[partId]" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="account" options={{ presentation: 'modal' }} />
             <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
           </Stack>
         </ThemeProvider>
-        </PlayedLessonIdsProvider>
+        </AccountPlayedLessonIdsProvider>
       </SafeAreaProvider>
     </Sentry.TouchEventBoundary>
   );

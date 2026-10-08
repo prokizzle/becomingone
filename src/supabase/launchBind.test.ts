@@ -7,6 +7,7 @@ const anonymous = { access_token: fakeAccessToken({ session_id: 'sid-1', is_anon
 function makeDeps(overrides: Partial<LaunchBindDeps> = {}) {
   const markers = new Set<string>();
   const deps: jest.Mocked<LaunchBindDeps> = {
+    app: 'shanks',
     getSession: jest.fn(async () => anonymous),
     isSignInActive: jest.fn(() => false),
     readMarker: jest.fn(async (key: string) => markers.has(key)),
@@ -25,8 +26,8 @@ describe('createLaunchBinder', () => {
     const { deps, markers, ensureBound } = makeDeps();
     await expect(ensureBound()).resolves.toBe('done');
     expect(deps.bind).toHaveBeenCalledWith(anonymous, 'launch');
-    expect(markers).toEqual(new Set([boundMarkerKey('sid-1')]));
-    expect(boundMarkerKey('sid-1')).toBe('shanks:bound:sid-1');
+    expect(markers).toEqual(new Set([boundMarkerKey('shanks', 'sid-1')]));
+    expect(boundMarkerKey('shanks', 'sid-1')).toBe('shanks:bound:sid-1');
     await expect(ensureBound()).resolves.toBe('attempted');
     expect(deps.bind).toHaveBeenCalledTimes(1);
   });
@@ -41,7 +42,7 @@ describe('createLaunchBinder', () => {
 
   it('skips a session whose marker an earlier launch stored', async () => {
     const { deps, markers } = makeDeps();
-    markers.add(boundMarkerKey('sid-1'));
+    markers.add(boundMarkerKey('shanks', 'sid-1'));
     // A fresh binder is a fresh launch: only the stored marker remembers.
     await expect(createLaunchBinder(deps)()).resolves.toBe('marked');
     expect(deps.bind).not.toHaveBeenCalled();
@@ -133,5 +134,24 @@ describe('createLaunchBinder', () => {
     });
     deps.getSession.mockRejectedValueOnce(new Error('storage'));
     await expect(ensureBound()).resolves.toBe('error');
+  });
+});
+
+describe('createLaunchBinder for BecomingOne (BOI-24)', () => {
+  it('keys its marker by app, so a BecomingOne bind never reads as a Shanks one', async () => {
+    const { deps, markers } = makeDeps({ app: 'becomingone' });
+    markers.add(boundMarkerKey('shanks', 'sid-1'));
+    await expect(createLaunchBinder(deps)()).resolves.toBe('done');
+    expect(boundMarkerKey('becomingone', 'sid-1')).toBe('becomingone:bound:sid-1');
+    expect(markers.has('becomingone:bound:sid-1')).toBe(true);
+  });
+
+  it('stores no marker after a refusal (a 403), and tries once per launch', async () => {
+    const { deps, markers, ensureBound } = makeDeps({ app: 'becomingone' });
+    deps.bind.mockResolvedValue('refused');
+    await expect(ensureBound()).resolves.toBe('refused');
+    await expect(ensureBound()).resolves.toBe('attempted');
+    expect(markers.size).toBe(0);
+    expect(deps.bind).toHaveBeenCalledTimes(1);
   });
 });

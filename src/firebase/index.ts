@@ -28,6 +28,8 @@ export type { MeditationDetail } from './useMeditationDetail';
 export { useNextUnplayedMeditation } from './useNextUnplayedMeditation';
 export { usePlayedLessonIds } from './usePlayedLessonIds';
 export { PlayedLessonIdsProvider, usePlayedLessonIdsCtx } from './PlayedLessonIdsContext';
+export { AccountPlayedLessonIdsProvider } from './AccountPlayedLessonIdsProvider';
+export { useAccountKey } from './useAccountKey';
 export { useRecentReflections } from './useRecentReflections';
 export { useSingleMeditations } from './useSingleMeditations';
 

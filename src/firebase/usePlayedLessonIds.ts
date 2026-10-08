@@ -5,19 +5,31 @@
 // onSnapshot subscription so the moment a reflection write lands every
 // surface re-renders without a tab remount.
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { collection, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
 import { ensureAnonymousAuth } from './auth';
 import { failed, loading, ready, type Async } from './asyncResult';
+import { useAccountKeyedResult } from './useAccountKeyedResult';
 import { USE_SUPABASE } from '../supabase/config';
 import { subscribePlayedLessons } from '../supabase/reflections';
 
-export function usePlayedLessonIds(): Async<ReadonlySet<string>> {
-  const [result, setResult] = useState<Async<ReadonlySet<string>>>(loading);
+/**
+ * `accountKey` (BOI-33): the signed-in uid. When it changes (a sign-in that switches accounts, a
+ * sign-out) the subscription is rebuilt for the new account instead of serving the old one's set;
+ * while it is null (between accounts) the set stays loading. Omitted, the hook subscribes once.
+ * The first render with a new key already returns loading, never the old account's set
+ * (useAccountKeyedResult).
+ */
+export function usePlayedLessonIds(accountKey?: string | null): Async<ReadonlySet<string>> {
+  const [result, setKeyed] = useAccountKeyedResult<ReadonlySet<string>>(accountKey);
 
   useEffect(() => {
     let cancelled = false;
     let unsubscribe: (() => void) | null = null;
+    // Every result this effect delivers is stored with the key it subscribed for.
+    const setResult = (result: Async<ReadonlySet<string>>) => setKeyed({ key: accountKey, result });
+    setResult(loading());
+    if (accountKey === null) return;
 
     (async () => {
       try {
@@ -65,7 +77,7 @@ export function usePlayedLessonIds(): Async<ReadonlySet<string>> {
       cancelled = true;
       if (unsubscribe) unsubscribe();
     };
-  }, []);
+  }, [accountKey]);
 
   return result;
 }

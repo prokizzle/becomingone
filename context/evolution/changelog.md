@@ -1,5 +1,202 @@
 # Changelog
 
+## 2026-10-08 — Sign-out refuses, not drops, an unnamed claim when no session is read (BOI-33)
+
+- **No session proves nothing about whose claim it is.** `settlePendingClaimBeforeSignOut` used to
+  treat a `null` session like an anonymous one and drop an unattributed claim, then let the sign-out
+  go ahead. A switch whose attribution save failed and whose redeem deferred, followed by a cleared
+  local session, lost the token and the anonymous history it covered. It now rejects with
+  `ClaimSettlementError` (reported at stage `sessionUser`) and changes nothing, so "Sign-out paused"
+  shows. It drops a claim only when that is shown to be safe: the live session is anonymous, or the
+  live permanent account is the claim's own source.
+- JS only, no `package.json`, `app.json` or native change.
+
+## 2026-10-08 — The account screen's sign-in copy matches each backend (BOI-33)
+
+- **No promise Firebase cannot keep.** The anonymous account screen's text now comes from
+  `anonymousSignInPrompt(USE_SUPABASE)` (`src/account/signInPrompt.ts`). On Supabase it still says
+  signing in keeps your reflections and progress: `linkOrSwitch` merges them into an existing
+  account or refuses. On Firebase, where `linkOrSignIn` signs in to an existing account without
+  transferring anything, it says a new Apple or Google account keeps them and an existing one
+  leaves them behind. No help page quotes this copy; the screen and route tests assert it.
+
+## 2026-10-08 — No render shows one account's reflections under the next (BOI-33)
+
+- **Results carry their account key.** `usePlayedLessonIds` and `useRecentReflections` store each
+  result with the account key their effect subscribed for (`useAccountKeyedResult`), and return
+  `loading` synchronously on any render whose key differs. Before, the first render after a
+  sign-in switch or a sign-out still returned the previous account's played set and private
+  reflections, until the passive effect reset them. Subscription setup and cleanup are unchanged.
+
+## 2026-10-08 — The account screen keeps a known account through failed reads and remounts (BOI-33)
+
+- **A resolved read error is not a sign-out.** `useAccountState`'s `refresh` ignores a
+  `getSession()` result that carries an `error`, as it already ignored a rejection. Before, auth-js
+  resolving `{ session: null, error }` flipped a known account to loading ("Checking your account…").
+- **A failed bootstrap belongs to the mount that started it.** The mounts share one anonymous
+  bootstrap (`joinAccountBootstrap`), forgotten once it settles, so a rejected one is never handed
+  on. A failure shows no-session only on a mount that started that attempt and is still mounted; a
+  mount that merely joined an earlier mount's attempt (a quick unmount and remount) starts its own
+  instead (Sentry 17627795).
+
+## 2026-10-08 — A lesson finishing mid sign-out is not recorded under the next account (BOI-33)
+
+- **Playback is held for the whole account change.** The account route now signs out through
+  `signOutHoldingPlayback` (`src/account/playbackHold.ts`, under the 100% `src/account/` bar): it
+  suspends completion handling, pauses audio that is playing, runs the sign-out, then stops and
+  clears the old session before completion handling returns. `useSessionLifecycle` ignores a
+  natural finish while completion is suspended: no `recordSession`, no `onFinished`, no reflection
+  sheet. Before, a lesson finishing between `signOut` and the fresh anonymous session could be
+  recorded with the new anonymous account's session.
+- **A failed sign-out gives the session back.** Completion is restored and audio that was playing
+  resumes; nothing is stopped or cleared.
+
+## 2026-10-08 — Merge claims: refuse rather than strand, settle before sign-out, one queue (BOI-33)
+
+- **An unreadable session no longer switches blind.** When `linkIdentity` finds the identity owns
+  another account and the session user cannot be read, `prepareClaim` now refuses the switch with
+  `AnonymousHistoryAtRiskError` (the calm "Sign-in paused" alert) unless `hasAnonymousData()`
+  positively answers `false`. Before, it switched without a claim and could strand the history.
+- **Sign-out settles durably or does not happen.** `settlePendingClaimBeforeSignOut` rejects with
+  `ClaimSettlementError` (code `claim_settlement_failed`), changing nothing, when the claims or the
+  session cannot be read or the settled list cannot be written. It no longer clears the store on a
+  read failure (that lost recovery tokens) or drops claims it failed to name. `signOutSupabase`
+  settles before the Google revoke, so a refusal signs nothing out; the account screen says
+  "Sign-out paused" and the person stays signed in.
+- **A claim with no `targetUid` is never redeemed.** Not at launch and not by a later sign-in:
+  the live account cannot be proven to be its switch's. The next sign-out names it.
+- **One queue for the claim list.** `ClaimStore.exclusive` runs every read-modify-write
+  (`putClaim`, `removeClaim`, sign-out settlement) one at a time; `accountLinkClient.ts` holds the
+  device's single `createSerialQueue()` (`serialQueue.ts`, held to 100%). A launch redemption still
+  in flight can no longer write back a list older than a new sign-in's claim (interleaving test).
+
+## 2026-10-08 — BecomingOne sessions bind to app=becomingone (BOI-24, BOI-33)
+
+- **BecomingOne now binds, as Shanks does.** bind-session v4 (#931) accepts `app: 'becomingone'`,
+  so the documented no-op is gone. Every Supabase session BecomingOne mints is bound: the
+  anonymous session at first launch and after a sign-out (asserted, no token), the session an
+  Apple or Google `linkIdentity` or its `signInWithIdToken` switch mints (with that sign-in's
+  id_token, and an Apple sign-in's raw nonce), and, on launch, a live anonymous session with no
+  `app` claim and no stored `becomingone:bound:<session_id>` marker. The launch guard is Shanks'
+  own: once per session per launch, never while a sign-in runs, marker stored after 200 or 409
+  only, refresh outside the auth listener, never blocking.
+- **One binder for both apps.** `sessionBind.ts` takes the app and `Platform.OS`;
+  `launchBind.ts` keys its marker by app (`shanks:bound:` is unchanged).
+  `shanksSessionBind.ts` became `appSessionBind.ts` (`ensureAppSessionBound`, `bindAppSignIn`).
+  `catalogBind.ts`'s `bindAppFor` picks the app from the build's catalog. Tests still assert
+  `app=shanks` for the Shanks catalog.
+- **Android Google is not posted.** bind-session's `verify.ts` maps only BecomingOne's iOS Google
+  client (azp `…jivjkmb1…`); BecomingOne ships no Android client id, so an Android Google token
+  could only come back 403 `token_wrong_azp`. The bind skips it with an info breadcrumb. Apple
+  and iOS Google are posted. A 401, or a 403 `not_anonymous`, means the session ended or was
+  upgraded since the mint: it resolves `skipped` with an info breadcrumb and no Sentry message.
+  Any other 403 (`token_wrong_azp`, `app_mismatch`, `identity_mismatch`, `replayed`…) resolves
+  `refused`: one warning-level Sentry message with fixed tags (flow, site, provider, status,
+  code). Neither is retried or refreshed, neither stores a marker, and the sign-in still
+  succeeds. 5xx and network
+  failures get one retry within the 10 s bind deadline, as in Shanks.
+- **One-line rollback.** `BECOMINGONE_BIND_ENABLED` in `src/supabase/catalogBind.ts` is `true`. If
+  bind-session is rolled back to a version without `becomingone`, set it to `false`: BecomingOne
+  then sends nothing, registers no mint listener, and its sessions carry no `app` claim (still
+  admitted until GOO-857). Tests cover both values.
+- The Firebase path (`USE_SUPABASE` off) binds nothing and never touches supabase-js.
+- JS only, no `package.json`, `app.json` or native change. The coverage threshold that named
+  `shanksSessionBind.ts` now names `appSessionBind.ts`.
+
+## 2026-10-08 — A waiting merge claim is no longer overwritten by the next sign-in (BOI-33)
+
+- **One slot meant a second claim destroyed the first.** A claim whose redeem failed after the
+  switch waits for its own account (`targetUid`). If the user then signed out, got a fresh
+  anonymous session and signed in to that same account again, `prepareClaim` minted a new claim
+  and saved it over the waiting one, so the first anonymous account's history was never merged.
+  Claims are now stored as a list keyed by token (`ClaimStore.load()` returns every claim, `save`
+  replaces the list; same AsyncStorage key, now a JSON array). A new claim is added beside the
+  others; if the list cannot be read, a sign-in with history at stake is refused rather than
+  overwrite it.
+- After a switch, `linkOrSwitch` settles the new claim and every older claim that belongs to the
+  account it landed in (or names none); a claim for another account stays stored. Launch does the
+  same for all stored claims. Several outcomes combine as merged, then deferred, then dropped.
+- Sign-out attributes each unattributed claim to the account being left. It drops one whose
+  source is that account (its switch failed, then a new identity linked that anonymous account in
+  place) and keeps the claims that already name an account, even when a write fails.
+- Tests: a claim stored for account A, then a conflicting sign-in from a new anonymous session to
+  A, redeems both tokens. The whole path, from a failed redeem through sign-out and a fresh
+  anonymous session to signing back in, merges both histories. A test now drives the "its own
+  source" case at sign-out; removing that guard fails it.
+- JS only, no `package.json`, `app.json` or native change.
+
+## 2026-10-08 — Sign-in review fixes: claim target, realtime re-subscribe, no-session state (BOI-33)
+
+- **A deferred merge claim could land in the wrong account.** The stored claim held only its
+  source, and the launch retry redeemed it into whichever permanent account was live. After a
+  sign-out and a sign-in to another identity within 24 hours, that was someone else's account.
+  `linkOrSwitch` now records `targetUid` on the claim once the switch lands, and
+  `redeemPendingClaim` redeems only into that account (otherwise it waits, and the TTL drops it).
+  Sign-out first calls `settlePendingClaimBeforeSignOut`: a claim still missing its target is
+  attributed to the account being left, or dropped if it cannot be.
+- **Re-subscribing on an account switch could hang at loading.** `removeChannel` only starts the
+  leave, and supabase-js hands back that leaving channel for the same topic, which never joins.
+  `subscribePlayedLessons` and `subscribeRecentReflections` now use a fresh topic per
+  subscription (`uniqueChannelTopic`). Shanks shares both.
+- **Merged history appeared only after a relaunch.** The merge moves rows by UPDATE after the new
+  account's lists have seeded, and the channels hear INSERTs only. A successful redeem bumps
+  `src/account/accountDataVersion.ts`. `useAccountKey()` (uid plus that version) keys the played
+  set (`AccountPlayedLessonIdsProvider` in the root layout) and the You tab's reflections, so both
+  re-seed.
+- **No session meant "Checking your account…" forever.** When starting an anonymous session fails
+  (offline at launch, or after a sign-out), `useAccountState` reports `no-session`. The account
+  screen then offers Try again and the sign-in buttons. A sign-out that returns `signed-out`
+  retries once straight away.
+- Tests: Home's buttons are pressed through the real `Home` and the Today route. New route tests
+  check that the root layout wraps the Stack in the account-keyed provider and that the You tab
+  passes the account key. A hook test covers a uid-to-uid switch. The claim tests cover deferred
+  claim, then sign-out, then a different permanent account.
+- JS only, no `package.json`, `app.json` or native change.
+
+## 2026-10-08 — Sign in from anywhere: onboarding on first launch, account screen, merge claim (BOI-33, BOI-21)
+
+- **Onboarding was skipped on every launch, not only after a reinstall.** `/` matches
+  `app/(tabs)/index.tsx` (route groups add nothing to the URL), and
+  `unstable_settings.initialRouteName = 'onboarding'` only places onboarding beneath the matched
+  route in the Stack history. Nothing redirected to onboarding, and nothing recorded finishing it.
+  No Keychain state was involved: the Supabase session lives in AsyncStorage, which uninstall
+  deletes, and SecureStore is unused.
+- `src/state/onboardingGate.ts` and `src/navigation/OnboardingGate.tsx`: the tabs layout asks the
+  gate first and redirects a fresh install to `/onboarding`. Finishing onboarding (signing in or
+  "explore first") writes `becomingone.onboarding-complete.v1` to AsyncStorage. A permanent account
+  with no flag counts as onboarded, so a returning signed-in user is not sent through it. Build-30
+  testers without the flag see onboarding once. The redirect sits in `(tabs)/_layout.tsx`,
+  not a root `app/index.tsx`, which competes with `(tabs)/index` for `/`.
+- **Account screen** (`app/account.tsx`, modal; `src/screens/Account.tsx`). Home's account button
+  (now labelled "Account") and a new Settings "Account" row open it. Home's gear, also a no-op
+  before, now opens Settings. Anonymous: Continue with Apple (iOS) / Continue with Google.
+  Signed in: the provider, and Sign out behind a confirmation.
+- **Sign-out** (`src/account/signOut.ts`, both backends): end the native Google session (best
+  effort), sign out (Supabase `scope: 'local'`), then start a fresh anonymous session. Playback is
+  stopped and cleared. Nothing local is wiped; the account's history stays on the server and
+  returns with the next sign-in.
+- **Merge claim (BOI-21).** Signing in with an identity that already owns an account used to drop
+  the anonymous account's reflections and sessions. `src/supabase/accountLink.ts` follows
+  GoodParts' pattern. `create_merge_claim()` runs while still anonymous, and the claim is stored
+  in AsyncStorage before the switch. `signInWithIdToken` follows, then `claim_anonymous_data`
+  with `x-goodparts-expected-uid`. With history at stake, a claim that cannot be minted or stored
+  refuses the sign-in. With none, the sign-in is never blocked. `startLaunchAuth` retries an
+  unredeemed claim. Firebase keeps its old behaviour.
+- **One bind hook per catalog** (`src/supabase/catalogBind.ts`, `signInBind.ts`). Every Apple and
+  Google sign-in calls it. Shanks binds to `app=shanks` as before (GOO-1009). BecomingOne's hook
+  is a documented no-op that sends nothing until bind-session accepts `app=becomingone` (BOI-24).
+- The played set and the You tab's reflections follow the signed-in uid. Before, they kept the
+  previous account's data after an account switch or sign-out.
+- Tests: Jest has a `components` project (jest-expo iOS preset) for `*.test.tsx`. It renders with
+  react-test-renderer, already a devDependency, through `src/testing/render.testutil.tsx`.
+  RNTL v14 is not used because its `test-renderer` peer is not in the lockfile. Route tests live
+  in `src/routes/`, because a test under `app/` would become a route. Coverage now counts `.tsx`
+  files with no test, at 0%, so the "All files" figure dropped from about 82% to about 52%. No
+  covered code lost coverage, and every threshold passes.
+- JS only. Fingerprints measured in place with the project-pinned @expo/fingerprint, base
+  783a39dc and head equal: BecomingOne iOS `b04b3f10…`, Android `5b311643…`; Shanks iOS
+  `76051d38…`, Android `9f52c2a2…`.
+
 ## 2026-10-08 — iOS pod install: react-native-firebase resolves Firebase through CocoaPods
 
 - EAS production iOS builds failed at Install pods with "[react-native-firebase] SPM + static

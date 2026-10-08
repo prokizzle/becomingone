@@ -1,34 +1,36 @@
-// Guards the Apple sign-in bind call sites in auth.ts (GOO-1009). auth.ts is excluded from coverage
-// (native glue), so these tests, not a threshold, are what fails if a call site loses its bind or
-// stops passing the raw nonce bind-session needs (403 nonce_mismatch without it).
+// Guards the Apple/Google sign-in call sites in auth.ts. auth.ts is excluded from coverage (native
+// glue), so these tests, not a threshold, fail if a call site stops passing the raw nonce that
+// Supabase and bind-session need (GOO-1009), or stops going through linkOrSwitch, which owns the
+// merge claim (BOI-21) and the catalog's one bind hook (BOI-33). accountLink.test.ts holds those.
 
 import type * as Auth from './auth';
 
-const MOCK_RAW_NONCE_BYTES = new Uint8Array([0x0a, 0xff, 0x01]);
+const MOCK_RAW_NONCE_BYTES = new Uint8Array([0x0A, 0xFF, 0x01]);
 const RAW_NONCE = '0aff01';
 const MOCK_HASHED_NONCE = 'hashed-nonce';
 const MOCK_ID_TOKEN = 'apple-id-token';
 
-const linkedSession = { access_token: 'linked-access' };
-const signedInSession = { access_token: 'signed-in-access' };
-
-const mockSupabase = {
-  auth: {
-    linkIdentity: jest.fn(),
-    signInWithIdToken: jest.fn(),
-  },
+const mockSignOut = jest.fn(async (..._args: unknown[]) => ({ error: null as unknown }));
+const mockConfig = {
+  USE_SUPABASE: true,
+  ensureSupabaseAuth: jest.fn(async () => 'anon-uid'),
+  supabase: { auth: { signOut: (...args: unknown[]) => mockSignOut(...args) } },
 };
-const mockEnsureSupabaseAuth = jest.fn(async () => 'anon-uid');
-const mockBindShanksSignIn = jest.fn(async (..._args: unknown[]) => 'bound');
+const mockGoogleSignOut = jest.fn(async () => undefined);
+const mockLinkOrSwitch = jest.fn(async (..._args: unknown[]) => ({ kind: 'linked' }));
+const mockRedeemPendingClaim = jest.fn(async (..._args: unknown[]) => 'none');
+const mockSettlePendingClaim = jest.fn(async (..._args: unknown[]) => undefined);
+const mockDeps = { marker: 'accountLinkDeps' };
+const mockGoogleSignIn = jest.fn();
 
-jest.mock('./config', () => ({
-  supabase: mockSupabase,
-  ensureSupabaseAuth: mockEnsureSupabaseAuth,
+jest.mock('./config', () => mockConfig);
+jest.mock('./accountLink', () => ({
+  linkOrSwitch: (...args: unknown[]) => mockLinkOrSwitch(...args),
+  redeemPendingClaim: (...args: unknown[]) => mockRedeemPendingClaim(...args),
+  settlePendingClaimBeforeSignOut: (...args: unknown[]) => mockSettlePendingClaim(...args),
 }));
-jest.mock('./shanksSessionBind', () => ({
-  bindShanksSignIn: mockBindShanksSignIn,
-  ensureShanksSessionBound: jest.fn(),
-}));
+jest.mock('./accountLinkClient', () => ({ accountLinkDeps: mockDeps }));
+jest.mock('./appSessionBind', () => ({ ensureAppSessionBound: jest.fn() }));
 jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
   signInAsync: jest.fn(async () => ({ identityToken: MOCK_ID_TOKEN })),
@@ -38,75 +40,108 @@ jest.mock('expo-crypto', () => ({
   getRandomBytesAsync: jest.fn(async () => MOCK_RAW_NONCE_BYTES),
   digestStringAsync: jest.fn(async () => MOCK_HASHED_NONCE),
 }));
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { extra: { googleWebClientId: 'web-client' } } },
+}));
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: {
+    configure: jest.fn(),
+    hasPlayServices: jest.fn(async () => true),
+    signIn: (...args: unknown[]) => mockGoogleSignIn(...args),
+    signOut: () => mockGoogleSignOut(),
+  },
+}));
 
 // Required after the mock objects above exist: a hoisted import would run the mock factories first.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { signInWithAppleSupabase } = require('./auth') as typeof Auth;
-
-const appleEvidence = { provider: 'apple', idToken: MOCK_ID_TOKEN, nonce: RAW_NONCE };
+const { signInWithAppleSupabase, signInWithGoogleSupabase, redeemPendingMergeClaim, signOutSupabase } =
+  jest.requireActual<typeof Auth>('./auth');
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockConfig.USE_SUPABASE = true;
 });
 
-describe('signInWithAppleSupabase bind call sites (GOO-1009)', () => {
-  it('binds the session linkIdentity minted, with the id_token and raw nonce', async () => {
-    mockSupabase.auth.linkIdentity.mockResolvedValue({
-      data: { user: { id: 'anon-uid' }, session: linkedSession },
-      error: null,
-    });
-
-    await signInWithAppleSupabase();
-
-    expect(mockSupabase.auth.linkIdentity).toHaveBeenCalledWith({
+describe('Supabase sign-in call sites', () => {
+  it('Apple: ensures the anonymous session, then links with the id_token and RAW nonce', async () => {
+    await expect(signInWithAppleSupabase()).resolves.toEqual({ kind: 'linked' });
+    expect(mockConfig.ensureSupabaseAuth).toHaveBeenCalledTimes(1);
+    expect(mockLinkOrSwitch).toHaveBeenCalledWith(mockDeps, {
       provider: 'apple',
-      token: MOCK_ID_TOKEN,
+      idToken: MOCK_ID_TOKEN,
       nonce: RAW_NONCE,
     });
-    expect(mockSupabase.auth.signInWithIdToken).not.toHaveBeenCalled();
-    expect(mockBindShanksSignIn).toHaveBeenCalledTimes(1);
-    expect(mockBindShanksSignIn).toHaveBeenCalledWith(linkedSession, appleEvidence, 'linkIdentity');
   });
 
-  it('on identity_already_exists, signs in with the raw nonce and binds that session', async () => {
-    mockSupabase.auth.linkIdentity.mockResolvedValue({
-      data: null,
-      error: { code: 'identity_already_exists', message: 'Identity is already linked' },
-    });
-    mockSupabase.auth.signInWithIdToken.mockResolvedValue({
-      data: { user: { id: 'other-uid' }, session: signedInSession },
-      error: null,
-    });
-
-    await signInWithAppleSupabase();
-
-    expect(mockSupabase.auth.signInWithIdToken).toHaveBeenCalledWith({
-      provider: 'apple',
-      token: MOCK_ID_TOKEN,
-      nonce: RAW_NONCE,
-    });
-    expect(mockBindShanksSignIn).toHaveBeenCalledTimes(1);
-    expect(mockBindShanksSignIn).toHaveBeenCalledWith(signedInSession, appleEvidence, 'signInWithIdToken');
+  it('Google: links with the id_token and no nonce', async () => {
+    mockGoogleSignIn.mockResolvedValueOnce({ data: { idToken: 'google-id-token' } });
+    mockLinkOrSwitch.mockResolvedValueOnce({ kind: 'switched', merge: 'merged' } as never);
+    await expect(signInWithGoogleSupabase()).resolves.toEqual({ kind: 'switched', merge: 'merged' });
+    expect(mockLinkOrSwitch).toHaveBeenCalledWith(mockDeps, { provider: 'google', idToken: 'google-id-token' });
   });
 
-  it('throws a fallback sign-in error and binds nothing', async () => {
-    const signInError = { code: 'invalid_credentials', message: 'nope' };
-    mockSupabase.auth.linkIdentity.mockResolvedValue({
-      data: null,
-      error: { code: 'identity_already_exists', message: 'Identity is already linked' },
-    });
-    mockSupabase.auth.signInWithIdToken.mockResolvedValue({ data: { session: null }, error: signInError });
-
-    await expect(signInWithAppleSupabase()).rejects.toBe(signInError);
-    expect(mockBindShanksSignIn).not.toHaveBeenCalled();
+  it('Google: a dismissed sheet is a benign cancel and links nothing', async () => {
+    mockGoogleSignIn.mockResolvedValueOnce({ type: 'cancelled' });
+    await expect(signInWithGoogleSupabase()).rejects.toMatchObject({ code: 'SIGN_IN_CANCELLED' });
+    expect(mockLinkOrSwitch).not.toHaveBeenCalled();
   });
 
-  it('throws any other linkIdentity error unchanged and binds nothing', async () => {
-    const linkError = { code: 'unexpected_failure', message: 'boom' };
-    mockSupabase.auth.linkIdentity.mockResolvedValue({ data: null, error: linkError });
+  it('passes a link failure through unchanged', async () => {
+    const failure = { code: 'unexpected_failure', message: 'boom' };
+    mockLinkOrSwitch.mockRejectedValueOnce(failure);
+    await expect(signInWithAppleSupabase()).rejects.toBe(failure);
+  });
+});
 
-    await expect(signInWithAppleSupabase()).rejects.toBe(linkError);
-    expect(mockSupabase.auth.signInWithIdToken).not.toHaveBeenCalled();
-    expect(mockBindShanksSignIn).not.toHaveBeenCalled();
+describe('redeemPendingMergeClaim (BOI-21)', () => {
+  it('retries a stored claim on Supabase', async () => {
+    mockRedeemPendingClaim.mockResolvedValueOnce('merged');
+    await expect(redeemPendingMergeClaim()).resolves.toBe('merged');
+    expect(mockRedeemPendingClaim).toHaveBeenCalledWith(mockDeps);
+  });
+
+  it('does nothing on the Firebase path', async () => {
+    mockConfig.USE_SUPABASE = false;
+    await expect(redeemPendingMergeClaim()).resolves.toBe('none');
+    expect(mockRedeemPendingClaim).not.toHaveBeenCalled();
+  });
+});
+
+describe('signOutSupabase (BOI-33)', () => {
+  it('ends Google, signs this device out, then starts a fresh anonymous session', async () => {
+    await expect(signOutSupabase(jest.fn())).resolves.toBe('anonymous');
+    expect(mockGoogleSignOut).toHaveBeenCalled();
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(mockConfig.ensureSupabaseAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles a pending merge claim to the account being left before signing out', async () => {
+    const order: string[] = [];
+    mockSettlePendingClaim.mockImplementationOnce(async () => {
+      order.push('settle');
+    });
+    mockSignOut.mockImplementationOnce(async () => {
+      order.push('signOut');
+      return { error: null };
+    });
+    await signOutSupabase(jest.fn());
+    expect(mockSettlePendingClaim).toHaveBeenCalledWith(mockDeps);
+    expect(order).toEqual(['settle', 'signOut']);
+  });
+
+  it('signs nothing out, not even Google, when the claim cannot be settled first', async () => {
+    const failure = new Error('claim settlement failed');
+    mockSettlePendingClaim.mockRejectedValueOnce(failure);
+    await expect(signOutSupabase(jest.fn())).rejects.toBe(failure);
+    expect(mockGoogleSignOut).not.toHaveBeenCalled();
+    expect(mockSignOut).not.toHaveBeenCalled();
+    expect(mockConfig.ensureSupabaseAuth).not.toHaveBeenCalled();
+  });
+
+  it('throws a sign-out error and starts no new session', async () => {
+    const failure = { message: 'offline' };
+    mockSignOut.mockResolvedValueOnce({ error: failure });
+    await expect(signOutSupabase(jest.fn())).rejects.toBe(failure);
+    expect(mockConfig.ensureSupabaseAuth).not.toHaveBeenCalled();
   });
 });

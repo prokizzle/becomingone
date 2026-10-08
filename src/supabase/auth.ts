@@ -12,13 +12,22 @@
 // throws under Jest, which would break every test that transitively imports this
 // file (src/firebase/auth.ts imports it for the flag-branch).
 
-import { supabase, ensureSupabaseAuth } from './config';
-import { isIdentityAlreadyLinkedElsewhere } from './identityConflict';
-import { bindShanksSignIn } from './shanksSessionBind';
+import {
+  linkOrSwitch,
+  redeemPendingClaim,
+  settlePendingClaimBeforeSignOut,
+  type LinkResult,
+  type MergeOutcome,
+} from './accountLink';
+import { accountLinkDeps } from './accountLinkClient';
+import { revokeGoogleSignIn } from '../account/googleSignOut';
+import { signOutToAnonymous, type SignOutResult } from '../account/signOut';
+import { USE_SUPABASE, ensureSupabaseAuth, supabase } from './config';
 import { trackSignIn } from './signInActivity';
 
 export { ensureSupabaseAuth } from './config';
-export { ensureShanksSessionBound } from './shanksSessionBind';
+export { ensureAppSessionBound } from './appSessionBind';
+export type { LinkResult, MergeOutcome } from './accountLink';
 
 // ── Apple ───────────────────────────────────────────────────────────────────
 
@@ -33,12 +42,12 @@ export { ensureShanksSessionBound } from './shanksSessionBind';
  * `ERR_REQUEST_CANCELED`, which the route (app/onboarding/auth.tsx) treats as a
  * benign cancel.
  */
-export function signInWithAppleSupabase(): Promise<void> {
-  // Tracked so the Shanks launch bind and anonymous refresh stand aside while it runs (GOO-1009).
+export function signInWithAppleSupabase(): Promise<LinkResult> {
+  // Tracked so the launch bind and anonymous refresh stand aside while it runs (GOO-1009, BOI-24).
   return trackSignIn(signInWithAppleSupabaseUntracked);
 }
 
-async function signInWithAppleSupabaseUntracked(): Promise<void> {
+async function signInWithAppleSupabaseUntracked(): Promise<LinkResult> {
   // Ensure an anonymous session exists BEFORE the upgrade attempt — the whole
   // point of the link is to carry the anonymous user's data forward.
   await ensureSupabaseAuth();
@@ -64,7 +73,7 @@ async function signInWithAppleSupabaseUntracked(): Promise<void> {
   if (!identityToken) throw new Error('Apple sign-in returned no identity token');
 
   // Supabase verifies the token's hashed nonce against the raw nonce we pass.
-  await upgradeAnonymousWithIdToken('apple', identityToken, rawNonce);
+  return upgradeAnonymousWithIdToken('apple', identityToken, rawNonce);
 }
 
 // ── Google ────────────────────────────────────────────────────────────────────
@@ -94,11 +103,11 @@ async function ensureGoogleConfigured() {
  * Throws on failure. A user dismiss surfaces with code `SIGN_IN_CANCELLED`,
  * which the route treats as a benign cancel.
  */
-export function signInWithGoogleSupabase(): Promise<void> {
+export function signInWithGoogleSupabase(): Promise<LinkResult> {
   return trackSignIn(signInWithGoogleSupabaseUntracked);
 }
 
-async function signInWithGoogleSupabaseUntracked(): Promise<void> {
+async function signInWithGoogleSupabaseUntracked(): Promise<LinkResult> {
   // Ensure an anonymous session exists before the upgrade attempt.
   await ensureSupabaseAuth();
 
@@ -116,78 +125,60 @@ async function signInWithGoogleSupabaseUntracked(): Promise<void> {
     (response as { idToken?: string | null }).idToken;
   if (!idToken) throw new Error('Google sign-in returned no idToken');
 
-  await upgradeAnonymousWithIdToken('google', idToken);
+  return upgradeAnonymousWithIdToken('google', idToken);
 }
 
 // ── Anonymous-upgrade / link (the single gated extension point) ───────────────
 
 /**
- * Attach a provider identity (Apple/Google) to the CURRENT anonymous Supabase
- * user via the native OIDC id-token flow — preserving that user's reflections
- * and sessions, the same goal as the Firebase `linkOrSignIn`.
+ * Attach a provider identity (Apple/Google) to the CURRENT anonymous Supabase user via the native
+ * OIDC id-token flow, or, when that identity already owns an account, switch to it and carry the
+ * anonymous history over with a merge claim (BOI-21). The rules live in accountLink.ts.
  *
- * The installed @supabase/auth-js (verified in GoTrueClient.d.ts) exposes a
- * token-based `linkIdentity` overload:
- *
- *   linkIdentity(credentials: SignInWithIdTokenCredentials): Promise<AuthTokenResponse>
- *
- * Its runtime (GoTrueClient.js → linkIdentityIdToken) POSTs to
- * `/token?grant_type=id_token` with the CURRENT session's access_token as the
- * JWT and `link_identity: true`, which is exactly the anon→permanent upgrade we
- * want. So we use `linkIdentity` (NOT `signInWithIdToken`, which would mint a
- * fresh user and orphan the anonymous data) as the primary path.
- *
- * If the identity is already attached to ANOTHER account, auth-js reports the
- * documented `identity_already_exists` code and this falls back to
- * `signInWithIdToken` for that account, as the Firebase path does.
- *
- * VERIFY ON DEVICE (Task 6.3) before the flag flips: that linkIdentity LINKS
- * to the current anonymous user rather than replacing the session, and that
- * the id-token link path really reports `identity_already_exists`.
+ * `linkIdentity` (the token overload: POST /token?grant_type=id_token with the current session's
+ * JWT and `link_identity: true`) is the anon→permanent upgrade, NOT `signInWithIdToken`, which would
+ * mint a fresh user. Every session either path mints goes through the catalog's one bind hook
+ * (signInBind.ts), with this sign-in's id_token and an Apple sign-in's RAW nonce: app=shanks in
+ * the Shanks catalog (GOO-1009), app=becomingone in BecomingOne's (BOI-24). A refused bind never
+ * fails the sign-in.
  */
-async function upgradeAnonymousWithIdToken(
+function upgradeAnonymousWithIdToken(
   provider: 'apple' | 'google',
   idToken: string,
   rawNonce?: string,
-): Promise<void> {
-  const { data: linked, error } = await supabase.auth.linkIdentity({
-    provider,
-    token: idToken,
-    // Apple ID tokens carry a `nonce` claim; Supabase hashes this raw value and
-    // compares it to the token. Google tokens from the native SDK do not, so
-    // `nonce` stays undefined there.
-    ...(rawNonce ? { nonce: rawNonce } : {}),
+): Promise<LinkResult> {
+  return linkOrSwitch(accountLinkDeps, { provider, idToken, ...(rawNonce ? { nonce: rawNonce } : {}) });
+}
+
+/**
+ * At launch: redeems a merge claim a sign-in stored but could not redeem (BOI-21). Never throws.
+ * No-op on the Firebase path.
+ */
+export function redeemPendingMergeClaim(): Promise<MergeOutcome> {
+  if (!USE_SUPABASE) return Promise.resolve('none');
+  return redeemPendingClaim(accountLinkDeps);
+}
+
+// ── Sign-out (BOI-33) ─────────────────────────────────────────────────────────
+
+/**
+ * Signs out of the linked account on this device and starts a fresh anonymous session, so the app
+ * keeps working (src/account/signOut.ts). `scope: 'local'` ends only this device's session; the
+ * account stays signed in elsewhere. The new anonymous session is bound to this build's app by the
+ * mint listener (appSessionBind.ts), as on first launch.
+ */
+export async function signOutSupabase(report: (error: unknown) => void): Promise<SignOutResult> {
+  // A merge claim still waiting must stay with the account being left, never follow the device to
+  // the next account it signs in to (accountLink.ts). Settled durably first, before even the Google
+  // revoke: if it cannot be, this throws ClaimSettlementError and nothing is signed out.
+  await settlePendingClaimBeforeSignOut(accountLinkDeps);
+  return signOutToAnonymous({
+    revokeProvider: revokeGoogleSignIn,
+    signOut: async () => {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+    },
+    startAnonymousSession: () => ensureSupabaseAuth(),
+    report,
   });
-
-  // linkIdentityIdToken returns { data: { user, session } | null, error }
-  // rather than throwing on a server error, so surface it explicitly.
-  //
-  // Shanks only (no-op otherwise): bind the session the link minted to app=shanks with this
-  // sign-in's id_token and RAW nonce, then refresh so the hook stamps the claim (GOO-1009). Never
-  // throws, so a bind failure never fails the sign-in. Not from an auth listener.
-  const evidence = { provider, idToken, ...(rawNonce ? { nonce: rawNonce } : {}) };
-  if (!error) {
-    await bindShanksSignIn(linked?.session, evidence, 'linkIdentity');
-    return;
-  }
-
-  // The identity already belongs to another account (the "I already have an
-  // account" path). Sign into that account instead, mirroring the Firebase
-  // `linkOrSignIn` fallback. Anonymous-only data is not carried over, as there.
-  //
-  // Keyed on auth-js's documented `identity_already_exists` ErrorCode rather
-  // than a message match. STILL VERIFY ON DEVICE (Task 6.3) that the id-token
-  // link path reports that code; any other error is thrown unchanged, so a
-  // different shape fails loudly instead of silently picking the wrong account.
-  if (isIdentityAlreadyLinkedElsewhere(error)) {
-    const { data: signedIn, error: signInError } = await supabase.auth.signInWithIdToken({
-      provider,
-      token: idToken,
-      ...(rawNonce ? { nonce: rawNonce } : {}),
-    });
-    if (signInError) throw signInError;
-    await bindShanksSignIn(signedIn.session, evidence, 'signInWithIdToken');
-    return;
-  }
-  throw error;
 }

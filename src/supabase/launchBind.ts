@@ -1,9 +1,9 @@
 import { accessTokenClaims } from './jwtClaims';
-import type { BindableSession, BindOutcome, BindSite } from './sessionBind';
+import type { BindableSession, BindApp, BindOutcome, BindSite } from './sessionBind';
 
 /**
- * Ensure-bound for Shanks' anonymous sessions (GOO-1009; port of GoodParts' sessionBindLaunch,
- * #902). Called after an anonymous sign-in with the minted session, and on launch without one (it
+ * Ensure-bound for anonymous sessions, in Shanks (GOO-1009; port of GoodParts' sessionBindLaunch,
+ * #902) and BecomingOne (BOI-24). Called after an anonymous sign-in with the minted session, and on launch without one (it
  * then reads the live session), so a session minted before this build, or whose first bind failed,
  * still gets bound. Sign-ins bind their own permanent session; this covers only anonymous ones.
  *
@@ -19,13 +19,15 @@ import type { BindableSession, BindOutcome, BindSite } from './sessionBind';
  *
  * Never throws.
  */
-export const BOUND_MARKER_PREFIX = 'shanks:bound:';
 
-export function boundMarkerKey(sessionId: string): string {
-  return `${BOUND_MARKER_PREFIX}${sessionId}`;
+/** `<app>:bound:<session_id>`. Shanks' keys ('shanks:bound:…') are the ones GOO-1009 shipped. */
+export function boundMarkerKey(app: BindApp, sessionId: string): string {
+  return `${app}:bound:${sessionId}`;
 }
 
 export interface LaunchBindDeps {
+  /** The app the markers are kept for. */
+  app: BindApp;
   getSession: () => Promise<BindableSession | null>;
   isSignInActive: () => boolean;
   /** Whether the marker is stored. Expected not to throw; an unreadable store reads as false. */
@@ -68,7 +70,7 @@ export function createLaunchBinder(deps: LaunchBindDeps): EnsureBound {
     sessionId: string,
     site: LaunchBindSite,
   ): Promise<LaunchBindResult> => {
-    const key = boundMarkerKey(sessionId);
+    const key = boundMarkerKey(deps.app, sessionId);
     if (await deps.readMarker(key)) return 'marked';
     if (deps.isSignInActive()) {
       // Not an attempt: give the session back so a later call this launch can try.

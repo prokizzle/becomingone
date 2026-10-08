@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { You, type Reflection } from '../../src/screens/You';
-import { useRecentReflections } from '../../src/firebase';
+import { useAccountKey, useRecentReflections } from '../../src/firebase';
 import type { ReflectionRecord } from '../../src/firebase';
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -28,7 +28,9 @@ function recordToDisplay(record: ReflectionRecord): Reflection {
 }
 
 export default function YouRoute() {
-  const reflectionsResult = useRecentReflections(5);
+  // Follows the signed-in account across a sign-in that switches accounts, a sign-out, or a merge
+  // that moves history into it (BOI-33).
+  const reflectionsResult = useRecentReflections(5, useAccountKey());
 
   const reflections = useMemo<readonly Reflection[] | undefined>(() => {
     if (reflectionsResult.status !== 'ready') return undefined;

@@ -20,8 +20,6 @@ import {
 import type { Meditation } from '../../src/firebase';
 import { coverKindForTheme } from '../../src/theme/coverFromTheme';
 
-const noop = () => {};
-
 export default function TodayRoute() {
   const router = useRouter();
   const openPlayer = (lessonId: string) => router.push(`/player/${lessonId}`);
@@ -116,8 +114,9 @@ export default function TodayRoute() {
 
   return (
     <Home
-      onOpenSettings={noop}
-      onOpenProfile={noop}
+      onOpenSettings={() => router.push('/settings')}
+      // The account button opens the account surface (BOI-33).
+      onOpenProfile={() => router.push('/account')}
       todayPractice={todayPractice}
       continueLesson={continueLesson}
       miniPlayerVisible={miniPlayerVisible}

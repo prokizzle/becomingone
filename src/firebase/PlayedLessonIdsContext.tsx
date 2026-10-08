@@ -19,6 +19,12 @@ const PlayedLessonIdsContext = createContext<PlayedCtx | null>(null);
 
 interface PlayedLessonIdsProviderProps {
   children: React.ReactNode;
+  /**
+   * useAccountKey(): the signed-in uid plus the merge version, so the set follows an account
+   * switch, a sign-out or a merge (BOI-33). Both apps pass it; Shanks also remounts the provider
+   * per account (key={accountId}).
+   */
+  accountKey?: string | null;
 }
 
 /**
@@ -26,8 +32,8 @@ interface PlayedLessonIdsProviderProps {
  * onSnapshot listener and makes the result available to all descendants
  * via usePlayedLessonIdsCtx().
  */
-export function PlayedLessonIdsProvider({ children }: PlayedLessonIdsProviderProps) {
-  const value = usePlayedLessonIds();
+export function PlayedLessonIdsProvider({ children, accountKey }: PlayedLessonIdsProviderProps) {
+  const value = usePlayedLessonIds(accountKey);
   return (
     <PlayedLessonIdsContext.Provider value={value}>
       {children}

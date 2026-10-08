@@ -1,8 +1,9 @@
 import * as Sentry from '@sentry/react-native';
 import { useEffect, useRef } from 'react';
 import { router, usePathname } from 'expo-router';
+import { runSessionCompletion } from '../account/playbackHold';
 import { playbackManager } from '../playback/manager';
-import { usePlaybackStore } from '../playback/store';
+import { usePlaybackStore, type NowPlayingSnapshot } from '../playback/store';
 import { USE_SUPABASE } from '../supabase/config';
 import { recordSession } from '../supabase/reflections';
 import { startLaunchAuth } from './launchAuth';
@@ -34,37 +35,49 @@ export function useSessionLifecycle(onFinished?: (lessonId: string) => void) {
   // started the session.
   useEffect(() => {
     return playbackManager.addFinishedListener((lessonId) => {
-      if (lessonId) finishedRef.current?.(lessonId);
-      // Record the completed session — independent of the reflection-nav
-      // claim so it fires whether or not the reflection sheet opens. The
-      // clientSessionId comes from the persisted snapshot (minted once at
-      // load), so a re-fired finish callback collapses on the unique key.
-      if (USE_SUPABASE && lessonId) {
-        const snap = usePlaybackStore.getState().nowPlaying;
-        // Skip a pre-v5 rehydrated session (clientSessionId backfilled to '')—
-        // sending '' would collide distinct sessions on (user_id, '') and is
-        // worse than dropping the at-most-one in-flight session per upgrade.
-        if (snap && snap.lessonId === lessonId && snap.clientSessionId) {
-          // Fire-and-forget; idempotent on (user_id, client_session_id).
-          void recordSession({
-            lessonId,
-            durationSeconds: snap.totalSeconds,
-            clientSessionId: snap.clientSessionId,
-          }).catch((err) => {
-            // Durable cross-modal signal — surface failures (repo convention:
-            // no silent catches on durable writes, cf. manager.ts Sentry usage).
-            Sentry.captureException(err, { tags: { area: 'supabase', stage: 'recordSession' } });
-          });
-        }
-      }
-      if (lessonId && claimReflectionNavigation()) {
-        const shouldPopPlayer = pathnameRef.current.startsWith('/player/');
-        router.push({
-          pathname: '/reflection/[lessonId]',
-          params: { lessonId, popPlayer: shouldPopPlayer ? 'true' : 'false' },
-        });
-      }
+      // Captured now: a finish held across an account change must replay this same session.
+      const snap = usePlaybackStore.getState().nowPlaying;
+      // Mid account change (a sign-out, BOI-33) the finish is held: dropped if the account changes
+      // (it belonged to the account that left), delivered here if the change fails.
+      runSessionCompletion(() =>
+        completeSession(lessonId, snap, finishedRef.current, pathnameRef.current),
+      );
     });
   }, []);
+}
 
+/** Records a naturally finished session for the live account and opens its reflection. */
+function completeSession(
+  lessonId: string | null,
+  snap: NowPlayingSnapshot | null,
+  onFinished: ((lessonId: string) => void) | undefined,
+  pathname: string,
+) {
+  if (!lessonId) return;
+  onFinished?.(lessonId);
+  // Record the completed session — independent of the reflection-nav
+  // claim so it fires whether or not the reflection sheet opens. The
+  // clientSessionId comes from the persisted snapshot (minted once at
+  // load), so a re-fired finish callback collapses on the unique key.
+  // Skip a pre-v5 rehydrated session (clientSessionId backfilled to '')—
+  // sending '' would collide distinct sessions on (user_id, '') and is
+  // worse than dropping the at-most-one in-flight session per upgrade.
+  if (USE_SUPABASE && snap && snap.lessonId === lessonId && snap.clientSessionId) {
+    // Fire-and-forget; idempotent on (user_id, client_session_id).
+    void recordSession({
+      lessonId,
+      durationSeconds: snap.totalSeconds,
+      clientSessionId: snap.clientSessionId,
+    }).catch((err) => {
+      // Durable cross-modal signal — surface failures (repo convention:
+      // no silent catches on durable writes, cf. manager.ts Sentry usage).
+      Sentry.captureException(err, { tags: { area: 'supabase', stage: 'recordSession' } });
+    });
+  }
+  if (claimReflectionNavigation()) {
+    router.push({
+      pathname: '/reflection/[lessonId]',
+      params: { lessonId, popPlayer: pathname.startsWith('/player/') ? 'true' : 'false' },
+    });
+  }
 }

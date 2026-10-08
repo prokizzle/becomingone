@@ -25,15 +25,19 @@ loses what they have already written by deciding to sign in.
 - [x] Signing in with Apple or Google attaches that identity to the existing account, so
       earlier reflections and progress stay with the person.
 - [x] If the Apple or Google identity already belongs to another account, the person is
-      signed into that account instead; history from the unsigned account is not carried
-      over in that case.
+      signed into that account instead. On Supabase, history from the unsigned account is
+      carried over with a merge claim (BOI-21). On Firebase it is not.
 - [x] Backing out of the Apple or Google prompt returns to the sign-in screen with no error
       message.
 - [x] A sign-in that fails for any other reason tells the person it failed and asks them to
       try again.
 - [x] A successful sign-in, or choosing to explore first, takes the person into the main
       app.
-- [x] There is no email and password sign-in and no sign-out control.
+- [x] Sign-in is also available after onboarding, from the account screen. Home's account
+      button and the Settings Account row open it (BOI-33).
+- [x] A signed-in person sees which provider they used and can sign out. Signing out leaves
+      them on a fresh private account on this device (BOI-33).
+- [x] There is no email and password sign-in.
 
 ## Related
 
