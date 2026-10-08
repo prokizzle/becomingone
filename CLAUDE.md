@@ -12,6 +12,7 @@ BecomingOne — an IFS-based meditation app. Expo SDK 56, React Native 0.85 (New
 npm run typecheck          # tsc --noEmit
 npm test                   # Jest unit tests
 npm run test:coverage      # Jest with coverage gates
+npm run lint               # eslint . (not run in CI)
 npx expo start             # dev server
 npx expo run:ios           # build + run on simulator
 npx expo run:ios --device  # build + run on physical device
@@ -70,7 +71,7 @@ courses/{id}             # Ordered meditation groupings (meditationIds[], descri
 users/{uid}/reflections/{autoId}  # Post-session journal entries (lessonId, body, moods, createdAt)
 ```
 
-Firebase Auth is anonymous-only. `ensureAnonymousAuth()` caches the in-flight sign-in promise per session.
+Firebase Auth starts anonymous; `ensureAnonymousAuth()` caches the in-flight sign-in promise per session. Apple/Google sign-in (`src/firebase/auth.ts`, onboarding `auth` step) upgrades that account via `linkWithCredential`, with Supabase equivalents when `USE_SUPABASE`.
 
 ### Theme
 
@@ -99,3 +100,9 @@ module implementations. The shared player controller lives in `src/playback/Play
 and accepts a presentational `PlayerView` and fallback app name. The root lifecycle hook is
 `src/navigation/useSessionLifecycle.ts`. Catalog selection is explicit in `src/supabase/catalog.ts`;
 legacy BecomingOne names and behavior remain the default.
+Every non-SDK runtime dependency here must also be in Shanks' `dependencies` with the same range;
+`file:` links match when they resolve to the same directory. CI's shared dependency guard
+(`node ../../scripts/check-meditation-shared-deps.mjs`, GOO-795) fails otherwise, because Shanks
+bundles this source against its own `node_modules`. SDK-owned packages (expo's
+`bundledNativeModules.json`, `expo`, `expo-*`, `@expo/*`, `@react-native/*`, `react`,
+`react-dom`, `react-native`) are exempt: `npx expo install --check` governs them per app.
