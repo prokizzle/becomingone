@@ -14,8 +14,11 @@
 
 import { supabase, ensureSupabaseAuth } from './config';
 import { isIdentityAlreadyLinkedElsewhere } from './identityConflict';
+import { bindShanksSignIn } from './shanksSessionBind';
+import { trackSignIn } from './signInActivity';
 
-export { ensureSupabaseAuth };
+export { ensureSupabaseAuth } from './config';
+export { ensureShanksSessionBound } from './shanksSessionBind';
 
 // ── Apple ───────────────────────────────────────────────────────────────────
 
@@ -30,7 +33,12 @@ export { ensureSupabaseAuth };
  * `ERR_REQUEST_CANCELED`, which the route (app/onboarding/auth.tsx) treats as a
  * benign cancel.
  */
-export async function signInWithAppleSupabase(): Promise<void> {
+export function signInWithAppleSupabase(): Promise<void> {
+  // Tracked so the Shanks launch bind and anonymous refresh stand aside while it runs (GOO-1009).
+  return trackSignIn(signInWithAppleSupabaseUntracked);
+}
+
+async function signInWithAppleSupabaseUntracked(): Promise<void> {
   // Ensure an anonymous session exists BEFORE the upgrade attempt — the whole
   // point of the link is to carry the anonymous user's data forward.
   await ensureSupabaseAuth();
@@ -86,7 +94,11 @@ async function ensureGoogleConfigured() {
  * Throws on failure. A user dismiss surfaces with code `SIGN_IN_CANCELLED`,
  * which the route treats as a benign cancel.
  */
-export async function signInWithGoogleSupabase(): Promise<void> {
+export function signInWithGoogleSupabase(): Promise<void> {
+  return trackSignIn(signInWithGoogleSupabaseUntracked);
+}
+
+async function signInWithGoogleSupabaseUntracked(): Promise<void> {
   // Ensure an anonymous session exists before the upgrade attempt.
   await ensureSupabaseAuth();
 
@@ -138,7 +150,7 @@ async function upgradeAnonymousWithIdToken(
   idToken: string,
   rawNonce?: string,
 ): Promise<void> {
-  const { error } = await supabase.auth.linkIdentity({
+  const { data: linked, error } = await supabase.auth.linkIdentity({
     provider,
     token: idToken,
     // Apple ID tokens carry a `nonce` claim; Supabase hashes this raw value and
@@ -149,7 +161,15 @@ async function upgradeAnonymousWithIdToken(
 
   // linkIdentityIdToken returns { data: { user, session } | null, error }
   // rather than throwing on a server error, so surface it explicitly.
-  if (!error) return;
+  //
+  // Shanks only (no-op otherwise): bind the session the link minted to app=shanks with this
+  // sign-in's id_token and RAW nonce, then refresh so the hook stamps the claim (GOO-1009). Never
+  // throws, so a bind failure never fails the sign-in. Not from an auth listener.
+  const evidence = { provider, idToken, ...(rawNonce ? { nonce: rawNonce } : {}) };
+  if (!error) {
+    await bindShanksSignIn(linked?.session, evidence, 'linkIdentity');
+    return;
+  }
 
   // The identity already belongs to another account (the "I already have an
   // account" path). Sign into that account instead, mirroring the Firebase
@@ -160,12 +180,13 @@ async function upgradeAnonymousWithIdToken(
   // link path reports that code; any other error is thrown unchanged, so a
   // different shape fails loudly instead of silently picking the wrong account.
   if (isIdentityAlreadyLinkedElsewhere(error)) {
-    const { error: signInError } = await supabase.auth.signInWithIdToken({
+    const { data: signedIn, error: signInError } = await supabase.auth.signInWithIdToken({
       provider,
       token: idToken,
       ...(rawNonce ? { nonce: rawNonce } : {}),
     });
     if (signInError) throw signInError;
+    await bindShanksSignIn(signedIn.session, evidence, 'signInWithIdToken');
     return;
   }
   throw error;

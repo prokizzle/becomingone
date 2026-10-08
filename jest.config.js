@@ -33,6 +33,13 @@ module.exports = {
       functions: 11,
       lines: 13,
     },
+    // The Shanks session bind (GOO-1009): pure modules, held to 100% like GoodParts' copies.
+    './src/navigation/launchAuth.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
+    './src/supabase/jwtClaims.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
+    './src/supabase/launchBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
+    './src/supabase/sessionBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
+    './src/supabase/shanksSessionBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
+    './src/supabase/signInActivity.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
     // The Sentry content scrubber and its wiring (BOI-25), held to 100% like the GoodParts copy.
     './src/observability/': {
       statements: 100,

@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { catalogTables } from './catalog';
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type Session } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 // Accept either name for the anon (publishable) key.
@@ -12,7 +12,9 @@ const SUPABASE_ANON_KEY =
 /** Flag-gated cutover: the app stays on Firebase until this is "true". */
 const catalog = Constants.expoConfig?.extra?.meditationCatalog;
 export const TABLES = catalogTables(catalog);
-export const USE_SUPABASE = catalog === 'shanks' || process.env.EXPO_PUBLIC_USE_SUPABASE === 'true';
+/** Shanks Awareness Training's catalog: always Supabase, and its sessions bind to app=shanks (GOO-1009). */
+export const IS_SHANKS_CATALOG = catalog === 'shanks';
+export const USE_SUPABASE = IS_SHANKS_CATALOG || process.env.EXPO_PUBLIC_USE_SUPABASE === 'true';
 
 if (USE_SUPABASE && (!SUPABASE_URL || !SUPABASE_ANON_KEY)) {
   throw new Error(
@@ -43,6 +45,29 @@ export const supabase = createClient(
 
 let signInInFlight: Promise<string> | null = null;
 
+type AnonymousSessionListener = (session: Session) => void;
+let anonymousSessionListener: AnonymousSessionListener | null = null;
+
+/**
+ * Registers the one listener told about each anonymous session ensureSupabaseAuth mints, after
+ * signInAnonymously has resolved (so never inside an onAuthStateChange callback). Shanks' session
+ * bind registers here (shanksSessionBind.ts, GOO-1009); a listener rather than an import keeps
+ * config.ts free of that module's Sentry import and of an import cycle.
+ */
+export function onAnonymousSessionMinted(listener: AnonymousSessionListener): void {
+  anonymousSessionListener = listener;
+}
+
+function notifyAnonymousSessionMinted(session: Session | null): void {
+  if (!session || !anonymousSessionListener) return;
+  try {
+    anonymousSessionListener(session);
+  } catch {
+    // The listener is fire-and-forget and never throws by contract; a bug in it must not fail the
+    // sign-in. The launch bind retries an unbound anonymous session on the next launch.
+  }
+}
+
 /** Reuse the persisted anonymous session, or create one. Returns the user id. */
 export async function ensureSupabaseAuth(): Promise<string> {
   if (!USE_SUPABASE) {
@@ -62,6 +87,7 @@ export async function ensureSupabaseAuth(): Promise<string> {
     try {
       const { data, error } = await supabase.auth.signInAnonymously();
       if (error || !data.user) throw error ?? new Error('Supabase anonymous sign-in failed');
+      notifyAnonymousSessionMinted(data.session);
       return data.user.id;
     } finally {
       signInInFlight = null;

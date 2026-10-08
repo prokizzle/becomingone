@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-10-08 — Shanks sessions bind to app=shanks (GOO-1009)
+
+- `src/supabase/sessionBind.ts` mirrors GoodParts' bind (#902). `bindMintedSession` calls the
+  bind-session edge function and never throws. It retries a 503 once, records a 404 as a
+  breadcrumb rather than an exception, and never sends the id_token to Sentry. It refreshes the
+  session outside `onAuthStateChange`.
+- Only when `catalog === 'shanks'`: after `ensureSupabaseAuth`'s anonymous sign-in (asserted), after
+  `upgradeAnonymousWithIdToken`'s `linkIdentity`, and after its `identity_already_exists`
+  `signInWithIdToken` fallback (Apple id_token and raw nonce). A launch check binds an anonymous
+  session whose token has no `app` claim, at most once per session per install, skipped while a
+  sign-in is in progress. BecomingOne's own catalog does not bind.
+- Each call site has a test that fails if the call is removed, even though `auth.ts` and
+  `config.ts` stay outside coverage. `auth.test.ts` covers both Apple bind sites and the raw nonce
+  each one sends. `config.test.ts` covers the anonymous-mint notification. The launch chain moved
+  into `src/navigation/launchAuth.ts`, which has a 100% coverage threshold.
+
 ## 2026-10-03 — Sentry scrubber preserves untouched event arrays
 
 - `src/observability/sentryScrub.ts` takes the GoodParts authority's internal array mapper, as its

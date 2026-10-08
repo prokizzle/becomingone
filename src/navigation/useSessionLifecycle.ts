@@ -1,11 +1,11 @@
 import * as Sentry from '@sentry/react-native';
 import { useEffect, useRef } from 'react';
 import { router, usePathname } from 'expo-router';
-import { ensureAnonymousAuth } from '../firebase/auth';
 import { playbackManager } from '../playback/manager';
 import { usePlaybackStore } from '../playback/store';
 import { USE_SUPABASE } from '../supabase/config';
 import { recordSession } from '../supabase/reflections';
+import { startLaunchAuth } from './launchAuth';
 import { claimReflectionNavigation, resetReflectionNavigation } from './reflectionGuard';
 
 /** Mounted once at either app's root; owns auth and natural-finish navigation. */
@@ -19,13 +19,11 @@ export function useSessionLifecycle(onFinished?: (lessonId: string) => void) {
     resetReflectionNavigation(pathname);
   }, [pathname]);
 
-  // Anonymous sign-in on first launch. Awaited only by reads that need a
-  // uid — UI does not block on it so the cream background paints immediately.
+  // Anonymous sign-in on first launch, then the Shanks ensure-bound (GOO-1009;
+  // see launchAuth.ts). Awaited only by reads that need a uid — UI does not
+  // block on it so the cream background paints immediately. Never rejects.
   useEffect(() => {
-    ensureAnonymousAuth().catch(() => {
-      // Surfaces as a signed-out state; Firestore reads will fail with
-      // permission-denied and callers handle the error.
-    });
+    void startLaunchAuth();
   }, []);
 
   // Natural session completion → push Reflection. The manager lives
