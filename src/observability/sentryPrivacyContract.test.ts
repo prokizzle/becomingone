@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 /**
@@ -11,6 +11,15 @@ import path from 'node:path';
  */
 const LAYOUT = path.join(__dirname, '../../app/_layout.tsx');
 const SENTRY_SERVICE = path.join(__dirname, 'sentry.ts');
+
+/** Every .ts/.tsx file under `dir`, tests excluded. */
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === 'node_modules' || entry.name === '__tests__' ? [] : sourceFiles(full);
+    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
+  });
+}
 
 describe('Sentry privacy wiring', () => {
   const layout = readFileSync(LAYOUT, 'utf8');
@@ -48,6 +57,33 @@ describe('Sentry privacy wiring', () => {
     expect(layout).toContain('attachScreenshot: false');
     expect(layout).toContain('attachViewHierarchy: false');
     expect(layout).toContain('sendDefaultPii: false');
+  });
+
+  it('never sets a Sentry user anywhere in the app, so no account id is attached (GOO-1016)', () => {
+    // Every app shares one sign-in, so a uid on Sentry events would join one person's reports
+    // across apps. BecomingOne sets no user at all; beforeSendEvent drops any that appears.
+    const roots = [path.join(__dirname, '..'), path.join(__dirname, '../../app')];
+    // Sentry's own forms only (a React state setter named setUser is fine): Sentry.setUser, a
+    // scope's setUser (getCurrentScope(), withScope's scope, ...), or setUser imported from Sentry.
+    const sentryUser = [
+      /\bSentry\.setUser\s*\(/,
+      /(?:\bscope|Scope\(\))\s*\.\s*setUser\s*\(/,
+      /import\s*\{[^}]*\bsetUser\b[^}]*\}\s*from\s*['"]@sentry\//,
+    ];
+    const offenders = roots
+      .flatMap((root) => sourceFiles(root))
+      .filter((file) => sentryUser.some((pattern) => pattern.test(readFileSync(file, 'utf8'))));
+    expect(offenders).toEqual([]);
+    // The patterns bite: each form below would be refused.
+    for (const sample of [
+      'Sentry.setUser({ id })',
+      'Sentry.getCurrentScope().setUser({ id })',
+      "Sentry.withScope((scope) => scope.setUser({ id }))",
+      "import { captureException, setUser } from '@sentry/react-native';",
+    ]) {
+      expect(sentryUser.some((pattern) => pattern.test(sample))).toBe(true);
+    }
+    expect(sentryUser.some((pattern) => pattern.test('if (!cancelled) setUser(next);'))).toBe(false);
   });
 
   it('initialises Sentry exactly once', () => {

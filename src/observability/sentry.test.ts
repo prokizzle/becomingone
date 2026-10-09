@@ -149,6 +149,41 @@ describe('beforeSendEvent and beforeSendTransactionEvent', () => {
   });
 });
 
+describe('the user on a JS event (GOO-1016)', () => {
+  // A synthetic uid in the Supabase shape. The app never sets a Sentry user; this proves that a
+  // user put on an event some other way (the native scope, a future setUser) never leaves.
+  const UID = '0a1016b0-0000-4000-8000-00000000000a';
+
+  it('drops the whole user from an event and from a transaction, whatever it holds', () => {
+    const event: Event = { user: { id: UID, email: 'me@example.com', ip_address: '10.0.0.1' }, extra: { lessonId: 'l' } };
+    const transaction: Event = { type: 'transaction', user: { id: UID } };
+
+    expect(beforeSendEvent(event)).toEqual({ extra: { lessonId: 'l' } });
+    expect(beforeSendTransactionEvent(transaction)).toEqual({ type: 'transaction' });
+  });
+
+  it('drops the native installation id a JS event gains from the DeviceContext integration', () => {
+    // @sentry/react-native 7.11.0, dist/js/integrations/devicecontext.js:38-40: when an event has
+    // no user, DeviceContext copies the native scope's user onto it. With no user set natively,
+    // that is Sentry's per-install installation id (an uppercase UUID on iOS, 32 hex digits on
+    // Android). Integration processEvent hooks run while the event is prepared, before
+    // beforeSend, so this is exactly the event beforeSendEvent receives.
+    for (const installationId of ['A1B2C3D4-0000-4000-8000-000000001016', '0123456789abcdef0123456789abcdef']) {
+      expect(beforeSendEvent({ user: { id: installationId }, contexts: { device: { family: 'iOS' } } })).toEqual({
+        contexts: { device: { family: 'iOS' } },
+      });
+    }
+  });
+
+  it('leaves the input event as it was', () => {
+    const event: Event = { user: { id: UID } };
+
+    beforeSendEvent(event);
+
+    expect(event.user).toEqual({ id: UID });
+  });
+});
+
 describe('buildSentryIntegrations', () => {
   const named = (name: string): Integration => ({ name }) as Integration;
 

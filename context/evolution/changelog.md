@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-10-08 — No account id reaches Sentry, and tests hold it (GOO-1016)
+
+- BecomingOne already sent Sentry no Supabase uid: `sendDefaultPii` is false and nothing calls
+  `Sentry.setUser` (Sentry's last 30 days held only installation-id-shaped user ids). This pins
+  it: `sentryPrivacyContract.test.ts` fails if any non-test source file sets a Sentry user, and
+  `beforeSendEvent` / `beforeSendTransactionEvent` now drop `user` from every JS event, including
+  the native installation id `DeviceContext` copies onto one. Native crash reports and
+  release-health sessions still carry Sentry's per-install installation id (random, this app
+  only, shared by every account on the device); decision 015 lists exactly what reaches Sentry.
+  Existing issues are not re-keyed. JS only (`src/`), so OTA-safe; Shanks Awareness runs the
+  same `src/observability` hooks but does not initialise Sentry.
+
 ## 2026-10-08 — Sign-out refuses, not drops, an unnamed claim when no session is read (BOI-33)
 
 - **No session proves nothing about whose claim it is.** `settlePendingClaimBeforeSignOut` used to

@@ -79,12 +79,32 @@ export function beforeBreadcrumb(breadcrumb: Breadcrumb, _hint?: BreadcrumbHint)
  * rather than sent as it is or lost.
  */
 export function beforeSendEvent<E extends Event>(event: E): E | null {
-  return scrubEventSafely(event);
+  return withoutUser(scrubEventSafely(event));
 }
 
 /** `beforeSendTransaction`. Transactions skip `beforeSend`, so they need their own scrub. */
 export function beforeSendTransactionEvent<E extends Event>(event: E): E | null {
-  return scrubEventSafely(event);
+  return withoutUser(scrubEventSafely(event));
+}
+
+/**
+ * No JS event leaves with a `user` (GOO-1016). Every app shares one sign-in, so an account id on
+ * Sentry events would let one person's reports be joined across apps. BecomingOne never sets a
+ * Sentry user (sentryPrivacyContract.test.ts holds that); this drops any user that reaches an
+ * event some other way, the whole object, so neither an id nor an email or IP address goes.
+ * App-only, like the breadcrumb filter above, so the shared scrubber copies stay identical.
+ *
+ * What this cannot reach: the native SDKs enrich and send their own reports without passing
+ * through beforeSend. Native crash reports carry Sentry's per-install installation id as the user
+ * id when no user is set (always, here), and release-health sessions carry it as `did`. That id
+ * is random and made by Sentry for this app on this device, never the account id, but every
+ * account on the device shares it. A JS event can also gain it during native enrichment, after
+ * this runs. decisions/015-sentry-observability.md and the privacy copy list exactly these.
+ */
+function withoutUser<E extends Event>(event: E | null): E | null {
+  if (event === null || event.user === undefined) return event;
+  const { user: _dropped, ...rest } = event;
+  return rest as E;
 }
 
 /**

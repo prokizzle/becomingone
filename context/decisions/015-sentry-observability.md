@@ -27,6 +27,23 @@ report is stripped of tokens and private text before it leaves the device.
   breadcrumbs are dropped from release builds, and token and signature query parameters are
   filtered from HTTP breadcrumb URLs. Native crashes bypass it; the Sentry project's server-side
   scrubbers cover those.
+- **No account id reaches Sentry (GOO-1016).** Every Feeling Mindful app shares one sign-in, so
+  a Supabase uid on Sentry events would let one person's reports be joined across apps.
+  BecomingOne never sets a Sentry user, and `sendDefaultPii` is false;
+  `sentryPrivacyContract.test.ts` scans every non-test `.ts`/`.tsx` file under `src/` and `app/`
+  for `Sentry.setUser`, a scope's `setUser` or `setUser` imported from Sentry. `beforeSendEvent`
+  and `beforeSendTransactionEvent` then drop `user` from every JS event, whatever it holds. That
+  includes the native installation id the SDK's `DeviceContext` integration copies onto a JS
+  event that has no user (`@sentry/react-native` 7.11.0 `devicecontext.js:38-40`; integration
+  hooks run while the event is prepared, before `beforeSend`, `@sentry/core` `client.js:800-812`).
+  So JS events reach Sentry with no user. What still carries an id, the exact list:
+  - native crash reports carry Sentry's per-install installation id as the user id, since no user
+    is ever set (iOS `SentryInstallation`, Android `Installation.id`);
+  - release-health sessions carry that installation id as `did`.
+  That id is random and created by Sentry for this app on this device, never the account id, but
+  every account used on the device shares it. Native reports bypass `beforeSend`, so this cannot
+  be scrubbed in JS. Existing Sentry issues are not re-keyed. Sentry's data for the last 30 days
+  held only installation-id-shaped user ids, no uid.
 - `metro.config.js` builds with `getSentryExpoConfig` so JS stack frames can be symbolicated;
   automatic source-map upload is disabled in `app.json` and in the store build profiles.
 - `playbackLog()` (`src/playback/log.ts`) writes a Sentry breadcrumb for every playback step
