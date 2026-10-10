@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-10-09 — Signed catalog audio for Shanks (SAT-126 PR 2)
+
+- `resolveChunkUrl` signs `storage://<bucket>/<key>` values through `supabase/catalogAudio.ts`
+  (one batch per session, six-hour URLs reused while an hour is left). Only the Shanks catalog
+  stores such values; BecomingOne's URLs resolve as before.
+- A failed session of signed audio re-signs and prepares once more (`useResignOnFailure`) before
+  the error shows. The screen state moved to `playback/playerStatus.ts`.
+- The retry is once per opened lesson and resets when the lesson changes. A re-sign that resolves
+  after the reader moved to another lesson is dropped (a generation guard), so it cannot replace
+  that lesson's chunks. "Loading" holds until the new session leaves `failed`; only a rejected
+  re-sign shows the error at once.
+
 ## 2026-10-09 — The Shanks catalog reads its draft status (SAT-126)
 
 - `catalogColumns()` adds `status` to the meditation and course selects for the Shanks catalog

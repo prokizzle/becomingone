@@ -18,3 +18,7 @@ describe('isPlayableWithoutSigning', () => {
     expect(isPlayableWithoutSigning('meditations/chunks/a.mp3', true)).toBe(false);
   });
 });
+
+test('private catalog audio is never played unsigned (SAT-126)', () => {
+  expect(isPlayableWithoutSigning('storage://shanks-content/shanks/a.mp3', true)).toBe(false);
+});
