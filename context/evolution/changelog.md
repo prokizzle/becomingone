@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-09 — The Shanks catalog reads its draft status (SAT-126)
+
+- `catalogColumns()` adds `status` to the meditation and course selects for the Shanks catalog
+  only; the BecomingOne tables have no such column. The mappers set `isDraft: true` on a draft row
+  and leave published rows unchanged. BecomingOne's own queries and models are unchanged.
+- `content.ts` passes the row type to `select`, since the column list is no longer a literal.
+- A Shanks read that asks for `status` from a database without the column yet (42703 naming it)
+  retries once without it, so the app tolerates a server behind it (`selectWithStatusFallback`).
+
 ## 2026-10-08 — No account id reaches Sentry, and tests hold it (GOO-1016)
 
 - BecomingOne already sent Sentry no Supabase uid: `sendDefaultPii` is false and nothing calls

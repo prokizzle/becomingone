@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { catalogTables } from './catalog';
+import { catalogColumns, catalogTables } from './catalog';
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type Session } from '@supabase/supabase-js';
@@ -12,6 +12,7 @@ const SUPABASE_ANON_KEY =
 /** Flag-gated cutover: the app stays on Firebase until this is "true". */
 const catalog = Constants.expoConfig?.extra?.meditationCatalog;
 export const TABLES = catalogTables(catalog);
+export const COLUMNS = catalogColumns(catalog);
 /** Shanks Awareness Training's catalog: always Supabase. Its sessions bind to app=shanks (GOO-1009). */
 export const IS_SHANKS_CATALOG = catalog === 'shanks';
 export const USE_SUPABASE = IS_SHANKS_CATALOG || process.env.EXPO_PUBLIC_USE_SUPABASE === 'true';
