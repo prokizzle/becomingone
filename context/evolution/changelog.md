@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-10-09 — The player honours a chosen session length (SAT-124)
+
+- `PlayerRoute` reads an optional `minutes` route param (`playback/sessionLength.ts`, 1–180) and
+  sets the native target to the chosen length, never below the recording. Without the param, as
+  for every BecomingOne route, the session plays as recorded.
+
 ## 2026-10-09 — Signed catalog audio for Shanks (SAT-126 PR 2)
 
 - `resolveChunkUrl` signs `storage://<bucket>/<key>` values through `supabase/catalogAudio.ts`
