@@ -25,6 +25,12 @@ describe('Sentry privacy wiring', () => {
   const layout = readFileSync(LAYOUT, 'utf8');
   const service = readFileSync(SENTRY_SERVICE, 'utf8');
 
+  // BOI-36: the one-shot "app-launch" wiring check sent an event on every launch. The privacy
+  // policies disclose Sentry's default session record; no app-start event of our own may return.
+  it('sends no event of its own at startup', () => {
+    expect(layout).not.toMatch(/Sentry\.capture[A-Za-z]*\(/);
+  });
+
   it('scrubs every event through beforeSendEvent', () => {
     expect(layout).toMatch(/beforeSend\(event\) \{\s*return beforeSendEvent\(event\);/);
   });

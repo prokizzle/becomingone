@@ -15,7 +15,8 @@ report is stripped of tokens and private text before it leaves the device.
 - `app/_layout.tsx` initialises Sentry with `enabled: !__DEV__` and the sample rates in
   `src/observability/sentry.ts` (`SENTRY_SAMPLE_RATES`: traces 5%, profiling off, session replay
   and replay on error both 0), wraps the root in `Sentry.wrap` and `Sentry.TouchEventBoundary`,
-  and sends an `app-launch` info message. No screenshot, view hierarchy or default PII is
+  and sends no event of its own at startup (the one-shot `app-launch` check was removed in BOI-36;
+  Sentry's default session tracking still sends a session record per launch). No screenshot, view hierarchy or default PII is
   attached, and `buildSentryIntegrations` filters the SDK's `MobileReplay` integration out of the
   defaults (BOI-25; replay on error had been at 1 under `_experiments`, which the SDK honours).
 - Every breadcrumb, event and transaction passes the content scrubber

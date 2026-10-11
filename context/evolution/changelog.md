@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-11 — No app-launch Sentry event (BOI-36, part 1)
+
+- `app/_layout.tsx` no longer sends the one-shot `Sentry.captureMessage('app-launch')` wiring
+  check on every launch. Sentry's default session tracking still sends one session record per
+  launch, which the Becoming One privacy and consumer-health policies disclose (BOI-35).
+- `sentryPrivacyContract.test.ts` fails on any `Sentry.capture*` call in the root layout.
+  Removing the Health read permission and string (part 2) waits for the next store build.
+
 ## 2026-10-09 — The player honours a chosen session length (SAT-124)
 
 - `PlayerRoute` reads an optional `minutes` route param (`playback/sessionLength.ts`, 1–180) and
