@@ -67,7 +67,7 @@ export function Auth({ onApple, onGoogle, onExplore, onBack }: AuthProps) {
           ) : null}
 
           <Text style={styles.terms}>
-            By continuing you agree to our Terms & Privacy Policy.
+            By continuing you agree to our Terms. Our Privacy Policy explains how we use your data.
           </Text>
         </View>
       </View>

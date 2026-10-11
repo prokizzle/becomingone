@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-11 — The sign-in line no longer asks for agreement to the Privacy Policy (BOI-39)
+
+- The onboarding sign-in screen (`screens/onboarding/Auth.tsx`) now reads "By continuing you
+  agree to our Terms. Our Privacy Policy explains how we use your data." Nick approved it
+  verbatim. The old "agree to our Terms & Privacy Policy" contradicted the published policy,
+  which says using the app is not consent (BOI-35).
+- `Auth.test.tsx` pins the new line and fails if the old one returns. JS only, so it ships as an
+  OTA.
+
 ## 2026-10-11 — No app-launch Sentry event (BOI-36, part 1)
 
 - `app/_layout.tsx` no longer sends the one-shot `Sentry.captureMessage('app-launch')` wiring
