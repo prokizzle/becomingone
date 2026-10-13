@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-10-13 — Shared code for Shanks course sessions (SAT-130 client)
+
+- `catalogTables`/`catalogColumns` name `shanks_talks` and `shanks_course_sessions` for the Shanks
+  catalog only; BecomingOne gets `null` and never queries them. `listCourseSessions` and `getTalk`
+  (`supabase/content.ts`) read them, treating a missing table (`isMissingTableError`: `PGRST205`,
+  `42P01`) as none. `useCourseDetail` adds an optional `sessions`; `useTalkDetail` and
+  `talkAsMeditation` present a talk as a whole-audio meditation.
+- `PlayerRoute` takes `useDetail` (default `useMeditationDetail`) and `kind`. With `kind="talk"` it
+  ignores the session length, hides the reflection action, sends `writeHealthKit: false`
+  (`sessionMetadataFor`, so a talk is not logged as mindful minutes) and marks the snapshot `kind: 'talk'`,
+  which `migrateNowPlaying` keeps. `useSessionLifecycle` takes `onTalkFinished`: a finished talk is
+  recorded, but skips `onFinished` and the reflection.
+- The manager hands each finish the finished session's own snapshot (`FinishedListener`), kept
+  beside `currentLessonId`. The store's `nowPlaying` is replaced as soon as the next load starts,
+  before the outgoing session stops, so a talk finishing in that window was read as the incoming
+  meditation and recorded under its `clientSessionId` (Copilot on #1034).
+  `manager.finish.test.ts` reproduces it.
+- `assembleCourseSessions` leaves out a talk without a positive duration: `sessionChunks` cannot
+  play one, so its session plays the meditation alone.
+- BecomingOne passes neither, so its behaviour is unchanged. Fingerprints unchanged (iOS
+  `9e091c78…`, Android `45d9bcc7…`).
+
 ## 2026-10-13 — Practice-log switch for Shanks (SAT-135)
 
 - `src/supabase/config.ts` exports `PRACTICE_STORE` (`practiceStoreFor` in `catalog.ts`):

@@ -3,13 +3,17 @@ export function catalogTables(catalog: unknown) {
   if (catalog !== undefined && catalog !== 'becomingone' && catalog !== 'shanks') {
     throw new Error('Unknown meditation catalog');
   }
-  const prefix = catalog === 'shanks' ? 'shanks_' : '';
+  const shanks = catalog === 'shanks';
+  const prefix = shanks ? 'shanks_' : '';
   return {
     meditations: `${prefix}meditations`,
     chunks: `${prefix}chunks`,
     courses: `${prefix}courses`,
     reflections: `${prefix}reflections`,
     sessions: `${prefix}meditation_sessions`,
+    // Course sessions and their talks exist only in the Shanks catalog (SAT-130).
+    talks: shanks ? 'shanks_talks' : null,
+    courseSessions: shanks ? 'shanks_course_sessions' : null,
   };
 }
 
@@ -25,6 +29,9 @@ export function practiceStoreFor(catalog: unknown): PracticeStoreKind {
 const MEDITATION_COLUMNS = 'id,title,theme,has_chunks,duration,audio_url,cover_asset,mantra,author,ambient_url,ambient_label';
 const CHUNK_COLUMNS = 'id,meditation_id,order_index,function,text,audio_url,duration';
 const COURSE_COLUMNS = 'id,title,meditation_ids,description,cover_asset,sort_order,published_at';
+const TALK_COLUMNS = 'id,title,author,duration,audio_url,cover_asset,status';
+const COURSE_SESSION_COLUMNS =
+  'id,course_id,order_index,title,description,talk_id,meditation_id,notice,cover_asset,status';
 
 /**
  * Columns each catalog read selects. Shanks content carries a draft status that only a content
@@ -38,7 +45,22 @@ export function catalogColumns(catalog: unknown) {
     meditations: withStatus(MEDITATION_COLUMNS),
     chunks: CHUNK_COLUMNS,
     courses: withStatus(COURSE_COLUMNS),
+    // Both tables came with the draft stage already in place, so status is always there.
+    talks: draftStage ? TALK_COLUMNS : null,
+    courseSessions: draftStage ? COURSE_SESSION_COLUMNS : null,
   };
+}
+
+/**
+ * True when a read names a table the server does not have yet: PostgREST's schema-cache miss
+ * (PGRST205) or Postgres' undefined table (42P01). An OTA can reach phones before the SAT-130
+ * migration applies, so the course-session reads treat that as "no sessions" and the course stays
+ * the flat course it was.
+ */
+export function isMissingTableError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { code } = error as { code?: unknown };
+  return code === 'PGRST205' || code === '42P01';
 }
 
 /**

@@ -3,18 +3,23 @@ import { useEffect, useRef } from 'react';
 import { router, usePathname } from 'expo-router';
 import { runSessionCompletion } from '../account/playbackHold';
 import { playbackManager } from '../playback/manager';
-import { usePlaybackStore, type NowPlayingSnapshot } from '../playback/store';
+import type { NowPlayingSnapshot } from '../playback/store';
 import { USE_SUPABASE } from '../supabase/config';
 import { recordSession } from '../practiceLog/router';
 import { startLaunchAuth } from './launchAuth';
 import { claimReflectionNavigation, resetReflectionNavigation } from './reflectionGuard';
 
+/** Called when a talk finishes (SAT-130, Shanks), with the pathname at that moment. */
+export type TalkFinished = (talkId: string, pathname: string) => void;
+
 /** Mounted once at either app's root; owns auth and natural-finish navigation. */
-export function useSessionLifecycle(onFinished?: (lessonId: string) => void) {
+export function useSessionLifecycle(onFinished?: (lessonId: string) => void, onTalkFinished?: TalkFinished) {
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
   const finishedRef = useRef(onFinished);
   finishedRef.current = onFinished;
+  const talkFinishedRef = useRef(onTalkFinished);
+  talkFinishedRef.current = onTalkFinished;
   useEffect(() => {
     pathnameRef.current = pathname;
     resetReflectionNavigation(pathname);
@@ -34,13 +39,14 @@ export function useSessionLifecycle(onFinished?: (lessonId: string) => void) {
   // the user lands back on the screen they were browsing before they
   // started the session.
   useEffect(() => {
-    return playbackManager.addFinishedListener((lessonId) => {
-      // Captured now: a finish held across an account change must replay this same session.
-      const snap = usePlaybackStore.getState().nowPlaying;
+    return playbackManager.addFinishedListener((lessonId, snap) => {
+      // The finished session's own snapshot, from the manager (SAT-130): the store's nowPlaying is
+      // replaced when the next load starts, before the outgoing session stops, so it could name the
+      // next session. Captured here, so a finish held across an account change replays this session.
       // Mid account change (a sign-out, BOI-33) the finish is held: dropped if the account changes
       // (it belonged to the account that left), delivered here if the change fails.
       runSessionCompletion(() =>
-        completeSession(lessonId, snap, finishedRef.current, pathnameRef.current),
+        completeSession(lessonId, snap, finishedRef.current, pathnameRef.current, talkFinishedRef.current),
       );
     });
   }, []);
@@ -52,9 +58,28 @@ function completeSession(
   snap: NowPlayingSnapshot | null,
   onFinished: ((lessonId: string) => void) | undefined,
   pathname: string,
+  onTalkFinished?: TalkFinished,
 ) {
   if (!lessonId) return;
-  onFinished?.(lessonId);
+  // A talk (SAT-130) is recorded like any session, but it is not the day's meditation and has no
+  // reflection: the session it opens continues with its meditation.
+  const isTalk = !!snap && snap.lessonId === lessonId && snap.kind === 'talk';
+  if (!isTalk) onFinished?.(lessonId);
+  recordFinishedSession(lessonId, snap);
+  if (isTalk) {
+    onTalkFinished?.(lessonId, pathname);
+    return;
+  }
+  if (claimReflectionNavigation()) {
+    router.push({
+      pathname: '/reflection/[lessonId]',
+      params: { lessonId, popPlayer: pathname.startsWith('/player/') ? 'true' : 'false' },
+    });
+  }
+}
+
+/** Records a finished session (meditation or talk) once per clientSessionId; failures reach Sentry. */
+function recordFinishedSession(lessonId: string, snap: NowPlayingSnapshot | null) {
   // Record the completed session — independent of the reflection-nav
   // claim so it fires whether or not the reflection sheet opens. The
   // clientSessionId comes from the persisted snapshot (minted once at
@@ -74,12 +99,6 @@ function completeSession(
       // Durable cross-modal signal — surface failures (repo convention:
       // no silent catches on durable writes, cf. manager.ts Sentry usage).
       Sentry.captureException(err, { tags: { area: 'supabase', stage: 'recordSession' } });
-    });
-  }
-  if (claimReflectionNavigation()) {
-    router.push({
-      pathname: '/reflection/[lessonId]',
-      params: { lessonId, popPlayer: pathname.startsWith('/player/') ? 'true' : 'false' },
     });
   }
 }

@@ -1,10 +1,13 @@
-import { catalogColumns, catalogTables, isMissingStatusColumnError, practiceStoreFor, selectWithStatusFallback } from './catalog';
+import {
+  catalogColumns, catalogTables, isMissingStatusColumnError, isMissingTableError, practiceStoreFor, selectWithStatusFallback,
+} from './catalog';
 
 test('catalog selection preserves legacy names and isolates every Shanks service', () => {
   expect(catalogTables(undefined)).toEqual(catalogTables('becomingone'));
   expect(catalogTables('shanks')).toEqual({
     meditations: 'shanks_meditations', chunks: 'shanks_chunks', courses: 'shanks_courses',
     reflections: 'shanks_reflections', sessions: 'shanks_meditation_sessions',
+    talks: 'shanks_talks', courseSessions: 'shanks_course_sessions',
   });
   expect(() => catalogTables('typo')).toThrow('Unknown meditation catalog');
 });
@@ -17,7 +20,7 @@ test('only Shanks keeps practice data on the device; BecomingOne stays on Supaba
 
 test('only the Shanks catalog reads the draft status its rows carry (SAT-126)', () => {
   // The BecomingOne tables have no status column: selecting it there would fail every read.
-  for (const cols of Object.values(catalogColumns(undefined))) expect(cols).not.toMatch(/\bstatus\b/);
+  for (const cols of Object.values(catalogColumns(undefined))) expect(cols ?? '').not.toMatch(/\bstatus\b/);
   const shanks = catalogColumns('shanks');
   expect(shanks.meditations.split(',')).toContain('status');
   expect(shanks.courses.split(',')).toContain('status');
@@ -56,4 +59,24 @@ describe('a client ahead of the draft-stage migration still reads the catalog (S
     expect(isMissingStatusColumnError({ code: '42501', message: 'status' })).toBe(false);
     expect(isMissingStatusColumnError(null)).toBe(false);
   });
+});
+
+test('only Shanks has course sessions and talks (SAT-130); BecomingOne never asks for them', () => {
+  expect(catalogTables('becomingone').talks).toBeNull();
+  expect(catalogTables(undefined).courseSessions).toBeNull();
+  expect(catalogColumns('becomingone').talks).toBeNull();
+  expect(catalogColumns('becomingone').courseSessions).toBeNull();
+  const shanks = catalogColumns('shanks');
+  expect(shanks.talks).toBe('id,title,author,duration,audio_url,cover_asset,status');
+  expect(shanks.courseSessions).toBe(
+    'id,course_id,order_index,title,description,talk_id,meditation_id,notice,cover_asset,status',
+  );
+});
+
+test('a client ahead of the course-sessions migration reads the missing table as empty (SAT-130)', () => {
+  expect(isMissingTableError({ code: 'PGRST205', message: "Could not find the table 'public.shanks_course_sessions' in the schema cache" })).toBe(true);
+  expect(isMissingTableError({ code: '42P01', message: 'relation "public.shanks_talks" does not exist' })).toBe(true);
+  expect(isMissingTableError({ code: '42501', message: 'permission denied for table shanks_talks' })).toBe(false);
+  expect(isMissingTableError('PGRST205')).toBe(false);
+  expect(isMissingTableError(null)).toBe(false);
 });

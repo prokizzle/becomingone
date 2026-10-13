@@ -8,17 +8,20 @@ import {
   getCourse,
   meditationsCollection,
   type Course,
+  type CourseSession,
   type Meditation,
 } from './firestore';
 import { failed, loading, ready, type Async } from './asyncResult';
 import { USE_SUPABASE } from '../supabase/config';
-import { getCourse as sbGetCourse, listMeditations } from '../supabase/content';
+import { getCourse as sbGetCourse, listCourseSessions, listMeditations } from '../supabase/content';
 
 export interface CourseDetail {
   course: Course;
   // Ordered to match `course.meditationIds`. Missing entries are
   // omitted (they signal a content-layer gap, not a runtime error).
   meditations: readonly Meditation[];
+  // A sessioned course's sessions, in order (SAT-130, Shanks). Absent or empty for a flat course.
+  sessions?: readonly CourseSession[];
 }
 
 /**
@@ -43,13 +46,13 @@ export function useCourseDetail(courseId: string | null | undefined): Async<Cour
           const course = await sbGetCourse(courseId);
           if (cancelled) return;
           if (!course) { setResult(failed(new Error(`Course not found: ${courseId}`))); return; }
-          const all = await listMeditations();
+          const [all, sessions] = await Promise.all([listMeditations(), listCourseSessions(courseId)]);
           if (cancelled) return;
           const byId = new Map(all.map((m) => [m.id, m]));
           const meditations = course.meditationIds
             .map((id) => byId.get(id))
             .filter((m): m is Meditation => m != null);
-          setResult(ready({ course, meditations }));
+          setResult(ready({ course, meditations, sessions }));
           return;
         }
         await ensureAnonymousAuth();

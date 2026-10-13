@@ -7,7 +7,7 @@ export {
   getMeditation,
   getChunksForMeditation,
 } from './firestore';
-export type { Meditation, Chunk, Course, ChunkFunction } from './firestore';
+export type { Meditation, Chunk, Course, ChunkFunction, CourseSession, Talk } from './firestore';
 export { getDownloadURL } from './storage';
 export { callable } from './functions';
 export { saveReflection } from './reflections';
@@ -21,6 +21,7 @@ export type { Async } from './asyncResult';
 // the internal layout.
 export { useCourses } from './useCourses';
 export { useCourseDetail } from './useCourseDetail';
+export { useTalkDetail } from './useTalkDetail';
 export type { CourseDetail } from './useCourseDetail';
 export { useMeditations } from './useMeditations';
 export { useMeditationDetail } from './useMeditationDetail';

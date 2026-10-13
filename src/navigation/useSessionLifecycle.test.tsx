@@ -5,7 +5,7 @@ import { Text } from 'react-native';
 
 import { render } from '../testing/render.testutil';
 
-let mockFinished: ((lessonId: string | null) => void) | null = null;
+let mockFinished: ((lessonId: string | null, session?: unknown) => void) | null = null;
 const mockRecordSession = jest.fn(async (_input: unknown) => undefined);
 const mockPush = jest.fn();
 
@@ -16,17 +16,18 @@ jest.mock('../supabase/reflections', () => ({ recordSession: (input: unknown) =>
 jest.mock('./launchAuth', () => ({ startLaunchAuth: jest.fn(async () => undefined) }));
 jest.mock('../playback/manager', () => ({
   playbackManager: {
-    addFinishedListener: (cb: (lessonId: string | null) => void) => {
-      mockFinished = cb;
+    // The manager delivers the finished session's own snapshot; by default the one now playing.
+    addFinishedListener: (cb: (lessonId: string | null, session: unknown) => void) => {
+      mockFinished = (lessonId, session = mockNowPlaying) => cb(lessonId, session);
       return () => undefined;
     },
   },
 }));
+const MEDITATION_SNAPSHOT = { lessonId: 'lesson-1', totalSeconds: 600, clientSessionId: 'client-session-1' };
+let mockNowPlaying: Record<string, unknown> = MEDITATION_SNAPSHOT;
 jest.mock('../playback/store', () => ({
   usePlaybackStore: {
-    getState: () => ({
-      nowPlaying: { lessonId: 'lesson-1', totalSeconds: 600, clientSessionId: 'client-session-1' },
-    }),
+    getState: () => ({ nowPlaying: mockNowPlaying }),
   },
 }));
 
@@ -42,13 +43,15 @@ const idlePlayback = () => ({
 });
 
 const onFinished = jest.fn();
+const onTalkFinished = jest.fn();
 function Probe() {
-  useSessionLifecycle(onFinished);
+  useSessionLifecycle(onFinished, onTalkFinished);
   return <Text>probe</Text>;
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockNowPlaying = MEDITATION_SNAPSHOT;
 });
 
 describe('useSessionLifecycle completion (BOI-33)', () => {
@@ -97,5 +100,53 @@ describe('useSessionLifecycle completion (BOI-33)', () => {
     expect(mockPush).toHaveBeenCalledTimes(1);
     // The lesson already finished: nothing to resume.
     expect(playback.resume).not.toHaveBeenCalled();
+  });
+});
+
+describe('a finished talk (SAT-130)', () => {
+  it('is recorded, but is not the day\'s meditation and opens no reflection', async () => {
+    mockNowPlaying = { lessonId: 'shanks-talk-1', totalSeconds: 612, clientSessionId: 'client-talk-1', kind: 'talk' };
+    await render(<Probe />);
+    mockFinished?.('shanks-talk-1');
+    expect(mockRecordSession).toHaveBeenCalledWith({
+      lessonId: 'shanks-talk-1',
+      durationSeconds: 612,
+      clientSessionId: 'client-talk-1',
+    });
+    expect(onFinished).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(onTalkFinished).toHaveBeenCalledWith('shanks-talk-1', '/player/lesson-1');
+  });
+
+  it('a meditation still finishes as before and never reaches the talk callback', async () => {
+    await render(<Probe />);
+    mockFinished?.('lesson-1');
+    expect(onFinished).toHaveBeenCalledWith('lesson-1');
+    expect(onTalkFinished).not.toHaveBeenCalled();
+  });
+});
+
+describe('the finished session, not the one loading next (SAT-130, #1034)', () => {
+  it('an outgoing talk finishing after the next meditation replaced nowPlaying is still a talk', async () => {
+    // loadSession already put the incoming meditation in the store...
+    mockNowPlaying = MEDITATION_SNAPSHOT;
+    await render(<Probe />);
+    // ...when the outgoing talk finishes; the manager delivers the talk's own snapshot.
+    mockFinished?.('shanks-talk-1', { lessonId: 'shanks-talk-1', totalSeconds: 612, clientSessionId: 'client-talk-1', kind: 'talk' });
+    expect(onFinished).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(onTalkFinished).toHaveBeenCalledWith('shanks-talk-1', '/player/lesson-1');
+    expect(mockRecordSession).toHaveBeenCalledWith({
+      lessonId: 'shanks-talk-1',
+      durationSeconds: 612,
+      clientSessionId: 'client-talk-1',
+    });
+  });
+
+  it('a finish with no session (the engine was stopped) records nothing', async () => {
+    await render(<Probe />);
+    mockFinished?.('lesson-1', null);
+    expect(mockRecordSession).not.toHaveBeenCalled();
+    expect(onFinished).toHaveBeenCalledWith('lesson-1');
   });
 });
