@@ -21,7 +21,6 @@ jest.mock('./config', () => ({
     },
   },
 }));
-jest.mock('./accountLinkClient', () => ({ EXPECTED_CALLER_HEADER: 'x-goodparts-expected-uid' }));
 jest.mock('../playback/manager', () => ({ playbackManager: { stop: () => mockStop() } }));
 const mockSetPlayback = jest.fn();
 jest.mock('../playback/store', () => ({

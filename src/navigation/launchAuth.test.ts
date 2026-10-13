@@ -2,14 +2,12 @@ import { startLaunchAuth } from './launchAuth';
 
 const mockEnsureAnonymousAuth = jest.fn();
 const mockEnsureAppSessionBound = jest.fn();
-const mockRedeemPendingMergeClaim = jest.fn(async () => 'none');
 
 jest.mock('../firebase/auth', () => ({
   ensureAnonymousAuth: (...args: unknown[]) => mockEnsureAnonymousAuth(...args),
 }));
 jest.mock('../supabase/auth', () => ({
   ensureAppSessionBound: (...args: unknown[]) => mockEnsureAppSessionBound(...args),
-  redeemPendingMergeClaim: () => mockRedeemPendingMergeClaim(),
 }));
 
 beforeEach(() => {
@@ -46,28 +44,12 @@ describe('startLaunchAuth (GOO-1009)', () => {
     expect(order).toEqual(['auth', 'bind']);
   });
 
-  it('retries a pending merge claim after the bind (BOI-21)', async () => {
-    const order: string[] = [];
-    mockEnsureAnonymousAuth.mockResolvedValue({ uid: 'anon-uid' });
-    mockEnsureAppSessionBound.mockImplementation(async () => {
-      order.push('bind');
-      return 'bound';
-    });
-    mockRedeemPendingMergeClaim.mockImplementation(async () => {
-      order.push('redeem');
-      return 'merged';
-    });
-    await startLaunchAuth();
-    expect(order).toEqual(['bind', 'redeem']);
-  });
-
   it('skips the bind and swallows the error when the anonymous sign-in fails', async () => {
     mockEnsureAnonymousAuth.mockRejectedValue(new Error('offline'));
 
     await expect(startLaunchAuth()).resolves.toBeUndefined();
 
     expect(mockEnsureAppSessionBound).not.toHaveBeenCalled();
-    expect(mockRedeemPendingMergeClaim).not.toHaveBeenCalled();
   });
 
   it('never rejects, even if the bind does', async () => {

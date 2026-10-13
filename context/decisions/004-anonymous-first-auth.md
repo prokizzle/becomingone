@@ -1,5 +1,9 @@
 # Decision: Anonymous-First Auth with Apple and Google Linking
 
+> **Superseded by [decision 020](020-anonymous-only-practice-on-device.md) (BOI-42, 2026-10-13).**
+> BecomingOne is anonymous-only: Apple and Google sign-in, linking and merge claims are removed.
+> The anonymous-first start stands. The reasoning below is history.
+
 ## Context
 
 Reflections and completion state belong to a user, so the app needs a user id before the

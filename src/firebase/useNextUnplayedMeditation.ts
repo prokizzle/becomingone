@@ -3,13 +3,12 @@
 // Walks courses in library order so the Home CTA always points at the
 // next playable lesson without leaking into a locked course.
 //
-// Reflections are read via onSnapshot so the answer stays live — after
-// the user finishes a lesson and writes a reflection, this hook
-// re-emits with the next unplayed id without a tab remount. The course
-// catalog is fetched once on mount (it doesn't change at runtime).
+// The played set comes from the practice log on this phone, as a subscription, so after the user
+// finishes a lesson and writes a reflection this hook re-emits with the next unplayed id without a
+// tab remount. The course catalog is fetched once on mount (it doesn't change at runtime).
 
 import { useEffect, useState } from 'react';
-import { collection, getFirestore, onSnapshot, getDocs } from '@react-native-firebase/firestore';
+import { getDocs } from '@react-native-firebase/firestore';
 import { ensureAnonymousAuth } from './auth';
 import { coursesCollection, type Course } from './firestore';
 import { courseFromDoc } from './courseFromDoc';
@@ -29,44 +28,23 @@ export function useNextUnplayedMeditation(): Async<string | undefined> {
 
     (async () => {
       try {
+        // The catalog comes from this build's backend; the played set from the practice log on this
+        // phone (SAT-135, BOI-42).
         if (USE_SUPABASE) {
-          const supaCourses = await listCourses();
-          if (cancelled) return;
-          courses = supaCourses;
-          const unsub = await subscribePlayedLessons((played) => {
-            if (!cancelled) setResult(ready(pickNextUnplayedLessonId(courses, played)));
-          });
-          if (cancelled) { unsub(); return; }
-          unsubscribe = unsub;
-          return;
+          courses = await listCourses();
+        } else {
+          await ensureAnonymousAuth();
+          const coursesSnap = await getDocs(coursesCollection());
+          courses = coursesSnap.docs
+            .map(courseFromDoc)
+            .filter((course): course is Course => course != null);
         }
-        const user = await ensureAnonymousAuth();
         if (cancelled) return;
-        const coursesSnap = await getDocs(coursesCollection());
-        if (cancelled) return;
-        courses = coursesSnap.docs
-          .map(courseFromDoc)
-          .filter((course): course is Course => course != null);
-
-        const reflections = collection(getFirestore(), 'users', user.uid, 'reflections');
-        unsubscribe = onSnapshot(reflections,
-          (snap) => {
-            if (cancelled) return;
-            const played = new Set<string>();
-            for (const doc of snap.docs) {
-              const lessonId = (doc.data() as { lessonId?: string }).lessonId;
-              if (typeof lessonId === 'string' && lessonId.length > 0) played.add(lessonId);
-            }
-            setResult(ready(pickNextUnplayedLessonId(courses, played)));
-          },
-          (err) => {
-            if (!cancelled) setResult(failed(err));
-          },
-        );
-        if (cancelled) {
-          unsubscribe();
-          unsubscribe = null;
-        }
+        const unsub = await subscribePlayedLessons((played) => {
+          if (!cancelled) setResult(ready(pickNextUnplayedLessonId(courses, played)));
+        });
+        if (cancelled) { unsub(); return; }
+        unsubscribe = unsub;
       } catch (err) {
         if (!cancelled) setResult(failed(err));
       }

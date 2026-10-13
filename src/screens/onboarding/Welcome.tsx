@@ -10,10 +10,9 @@ import { Cover, Screen, Serif } from '../../theme/primitives';
 
 interface WelcomeProps {
   onBegin: () => void;
-  onHaveAccount: () => void;
 }
 
-export function Welcome({ onBegin, onHaveAccount }: WelcomeProps) {
+export function Welcome({ onBegin }: WelcomeProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -56,9 +55,6 @@ export function Welcome({ onBegin, onHaveAccount }: WelcomeProps) {
             style={({ pressed }) => [styles.beginButton, { opacity: pressed ? 0.86 : 1 }]}
           >
             <Text style={styles.beginLabel}>Begin</Text>
-          </Pressable>
-          <Pressable accessibilityRole="link" onPress={onHaveAccount}>
-            <Text style={styles.haveAccount}>I already have an account</Text>
           </Pressable>
         </View>
       </View>
@@ -118,13 +114,5 @@ const styles = StyleSheet.create({
     fontFamily: BO.sans,
     fontSize: 16.5,
     fontWeight: '600',
-  },
-  haveAccount: {
-    textAlign: 'center',
-    paddingTop: 16,
-    fontFamily: BO.sans,
-    fontSize: 14,
-    fontWeight: '500',
-    color: 'rgba(246,233,214,0.8)',
   },
 });

@@ -23,3 +23,17 @@ describe('practice-log callers use the switch (SAT-135)', () => {
     expect(source).toMatch(/from '\.\.\/practiceLog\/router'/);
   });
 });
+
+// BOI-42: BecomingOne keeps practice data on the phone too, on either backend.
+describe('practice data stays on the phone in BecomingOne (BOI-42)', () => {
+  it.each(CALLERS)('%s writes nothing to Firestore', (file) => {
+    expect(read(file)).not.toMatch(/collection\(getFirestore\(\), 'users'/);
+  });
+
+  it('registers its device log before the root layout renders', () => {
+    const layout = readFileSync(path.join(SRC, '..', 'app', '_layout.tsx'), 'utf8');
+    const registration = layout.search(/^setPracticeLogStore\(becomingOnePracticeLog\);$/m);
+    expect(registration).toBeGreaterThan(-1);
+    expect(registration).toBeLessThan(layout.indexOf('function RootLayout'));
+  });
+});

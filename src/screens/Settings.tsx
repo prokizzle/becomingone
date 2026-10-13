@@ -1,5 +1,5 @@
-// Settings — the account entry and the open-source licenses (BOI-33 added the Account row).
-// Presentational: the route (app/settings.tsx) owns navigation.
+// Settings: Delete my data (BOI-42, with the Supabase backend) and the open-source licenses.
+// Presentational: the route (app/settings.tsx) owns navigation and the deletion dialogs.
 
 import React from 'react';
 import { ScrollView } from 'react-native';
@@ -8,11 +8,12 @@ import { NavBtn, OutlineButton, Screen, Serif } from '../theme/primitives';
 
 interface SettingsProps {
   onBack: () => void;
-  onOpenAccount: () => void;
   onOpenLicenses: () => void;
+  /** Delete my data; absent where it is not available (the Firebase backend, until BOI-20). */
+  deletion?: { label: string; onDelete: () => void; disabled?: boolean };
 }
 
-export function Settings({ onBack, onOpenAccount, onOpenLicenses }: SettingsProps) {
+export function Settings({ onBack, onOpenLicenses, deletion }: SettingsProps) {
   const insets = useSafeAreaInsets();
   return (
     <Screen>
@@ -21,7 +22,9 @@ export function Settings({ onBack, onOpenAccount, onOpenLicenses }: SettingsProp
       >
         <NavBtn name="chevron.left" accessibilityLabel="Back" onPress={onBack} />
         <Serif italic={false}>Settings</Serif>
-        <OutlineButton onPress={onOpenAccount}>Account</OutlineButton>
+        {deletion ? (
+          <OutlineButton onPress={deletion.disabled ? undefined : deletion.onDelete}>{deletion.label}</OutlineButton>
+        ) : null}
         <OutlineButton onPress={onOpenLicenses}>Open-source licenses</OutlineButton>
       </ScrollView>
     </Screen>

@@ -2,12 +2,11 @@
 
 ## What
 
-A short introduction flow for new listeners. A welcome screen offers "Begin" or "I already
-have an account". "Begin" leads through four steps: the premise that a person is made of
+A short introduction flow for new listeners. A welcome screen offers "Begin", which leads
+through four steps: the premise that a person is made of
 many parts, a primer on the roles those parts play around a calm centre, a choice of
 intentions for the practice, and a daily rhythm (time of day, reminder time and minutes per
-day). The last step is sign-in, where the person can also choose to explore without an
-account.
+day). The last step says the practice is ready, with nothing to sign up for (BOI-42).
 
 ## Why
 
@@ -17,8 +16,8 @@ invites the person to commit to a small, regular practice.
 
 ## Acceptance Criteria
 
-- [x] The welcome screen offers a way to begin and a way to go straight to sign-in for
-      people who already have an account.
+- [x] The welcome screen offers a way to begin. (Its "I already have an account" link went
+      with BOI-42.)
 - [x] The premise and primer screens explain parts and the roles they play, and each can
       be skipped.
 - [x] The intentions step offers six intentions; a person can select several or skip.
@@ -32,16 +31,19 @@ invites the person to commit to a small, regular practice.
       reminder is scheduled.
 - [x] Intentions and rhythm are kept only while the app is open; they are not saved to the
       person's account.
-- [x] Every step ends at the sign-in screen, which can be left for the main app without
-      signing in.
-- [x] A fresh install opens the introduction before the main app. Finishing it, by signing
-      in or exploring first, is recorded on the device, so later launches open the main tabs.
-      A person already signed in with Apple or Google goes straight to the tabs (BOI-33).
+- [x] Every step ends at "Your practice is ready", which says there is nothing to sign up
+      for and that reflections and progress stay on this phone, shows the 12-month note and
+      the Terms line, and offers one "Begin" (BOI-42).
+- [x] A fresh install opens the introduction before the main app. Finishing it is recorded
+      on the device, so later launches open the main tabs. A permanent account from an earlier
+      test build still goes straight to the tabs (BOI-33). Delete my data clears the record,
+      so the introduction runs again.
 
 ## Related
 
 - [Project Intent](project-intent.md)
-- [Feature: Account Sign-In](feature-account-sign-in.md)
+- [Feature: Account](feature-account-sign-in.md)
+- [Decision: Anonymous-Only, With Practice Data on the Phone](../decisions/020-anonymous-only-practice-on-device.md)
 - [Decision: Thin Routes and Presentational Screens](../decisions/016-thin-routes-presentational-screens.md)
 - [Decision: In-House Design Tokens and Primitives](../decisions/017-design-tokens-primitives.md)
 - [Pattern: Route Container and Presentational Screen](../knowledge/patterns/route-container-presentational-screen.md)

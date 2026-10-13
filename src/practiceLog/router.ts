@@ -4,9 +4,10 @@ import * as remote from '../supabase/reflections';
 import { practiceLogStore, type PracticeReflectionInput, type PracticeSessionInput } from './store';
 
 /**
- * The practice-log switch (SAT-135). Device mode (Shanks) sends every reflection and session read
- * and write to the registered device store; anything else (BecomingOne) makes the same Supabase
- * calls as before. Callers import from here, never from supabase/reflections directly.
+ * The practice-log switch (SAT-135). Device mode sends every reflection and session read and write
+ * to the registered device store. Both apps run in device mode (BOI-42: `practiceStoreFor` always
+ * returns 'device'), so the Supabase branch is unreachable. Callers import from here, never from
+ * supabase/reflections directly.
  */
 function onDevice(): boolean {
   return PRACTICE_STORE === 'device';

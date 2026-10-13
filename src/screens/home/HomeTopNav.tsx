@@ -6,15 +6,14 @@ import { NavBtn } from '../../theme/primitives';
 
 interface HomeTopNavProps {
   onOpenSettings?: () => void;
-  onOpenProfile?: () => void;
 }
 
-export function HomeTopNav({ onOpenSettings, onOpenProfile }: HomeTopNavProps) {
+/** Settings only: BecomingOne is anonymous-only (BOI-42), so there is no account screen to open. */
+export function HomeTopNav({ onOpenSettings }: HomeTopNavProps) {
   return (
     <View style={styles.nav}>
       <NavBtn name="gear" onPress={onOpenSettings} accessibilityLabel="Settings" />
       <View style={{ flex: 1 }} />
-      <NavBtn name="person" onPress={onOpenProfile} accessibilityLabel="Account" />
     </View>
   );
 }

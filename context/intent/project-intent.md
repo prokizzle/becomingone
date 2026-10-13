@@ -8,8 +8,9 @@ of courses and single meditations, listen to a session that keeps playing while 
 around the app, and write a short reflection when a session ends. The next lesson, course
 locks and completion marks all follow from those reflections.
 
-The app is iOS first and also builds for Android. It includes a short introduction, lets
-people sign in with Apple or Google or keep exploring without an account, and logs
+The app is iOS first and also builds for Android. It includes a short introduction, runs on
+an anonymous account with no sign-in, keeps reflections and session history on the phone
+(BOI-42, decision 020), and logs
 completed sessions as mindful minutes in the phone's health app when they allow it.
 
 ## Why
@@ -21,7 +22,7 @@ Listening needs nothing from the person beyond pressing play, so the app is a lo
 way to keep up inner work.
 
 The same engine also powers a second product. Shanks Awareness Training reuses
-BecomingOne's playback, sign-in, catalog and history services with its own content and
+BecomingOne's playback, anonymous account, catalog and practice-log services with its own content and
 screens, so improvements to the shared engine reach both apps.
 
 ## Current State
@@ -29,8 +30,9 @@ screens, so improvements to the shared engine reach both apps.
 - Configured to build with EAS Build and submit through EAS Submit to App Store Connect
   app `6761143468`, bundle `com.feelingmindful.becomingone`, under the `inner-loop-studios`
   Expo owner. Store listing text is kept in the repo and uploaded with fastlane.
-- Data runs on Firebase by default. A build flag, or the Shanks catalog, switches every
-  data and sign-in entry point to the shared Supabase project instead. The production EAS
+- The catalog and the anonymous account run on Firebase by default. A build flag, or the
+  Shanks catalog, switches them to the shared Supabase project instead. Practice data stays
+  on the phone either way. The production EAS
   profile does not set the flag, so production builds use Firebase.
 - The Today, Library, Course, Player, Reflection and mini player surfaces use live data.
   The Player shows a fixed example lesson while a lesson loads or when it cannot be loaded.
@@ -38,8 +40,9 @@ screens, so improvements to the shared engine reach both apps.
   Home note card still show fixed example content from the design handoff.
 - Two native modules live in this app's `packages/` folder. The Shanks app installs them
   from here, installs this app as a local package, and imports its source directly: the
-  playback manager and store, the shared player route, the session lifecycle hook, Apple
-  sign-in, the catalog and reflection hooks, and the Supabase client. BecomingOne's own
+  playback manager and store, the shared player route, the session lifecycle hook, the
+  device practice log, Delete my data, the catalog and reflection hooks, and the Supabase
+  client. BecomingOne's own
   names and behaviour stay the default. See
   [Shanks Awareness Training](../../../shanks-awareness/context/intent/project-intent.md)
   for the app that consumes them.
@@ -50,8 +53,8 @@ screens, so improvements to the shared engine reach both apps.
 
 - [Onboarding Introduction](feature-onboarding-introduction.md) — a short introductory tour
   of the IFS premise, intentions and a practice rhythm.
-- [Account Sign-In](feature-account-sign-in.md) — Apple or Google sign-in that keeps the
-  anonymous account's history, or explore without signing in.
+- [Account](feature-account-sign-in.md) — an anonymous account with no sign-in, and Delete my
+  data.
 - [Today's Practice](feature-todays-practice.md) — one suggested next lesson and a
   continue card on the home screen.
 - [Meditation Library](feature-meditation-library.md) — courses in order, single

@@ -18,12 +18,13 @@ export function catalogTables(catalog: unknown) {
 }
 
 /**
- * Where the catalog's practice log lives (SAT-135): Shanks keeps reflections and session history on
- * the phone; BecomingOne keeps them in its Supabase tables.
+ * Where the catalog's practice log lives: on the phone, for both apps (Shanks since SAT-135,
+ * BecomingOne since BOI-42). The Supabase practice log is kept behind the switch for its tests and
+ * history; no app selects it.
  */
 export type PracticeStoreKind = 'device' | 'supabase';
-export function practiceStoreFor(catalog: unknown): PracticeStoreKind {
-  return catalog === 'shanks' ? 'device' : 'supabase';
+export function practiceStoreFor(_catalog: unknown): PracticeStoreKind {
+  return 'device';
 }
 
 const MEDITATION_COLUMNS = 'id,title,theme,has_chunks,duration,audio_url,cover_asset,mantra,author,ambient_url,ambient_label';
@@ -87,13 +88,4 @@ export async function selectWithStatusFallback<T>(
   const first = await run(columns);
   if (!columns.endsWith(STATUS_SUFFIX) || !isMissingStatusColumnError(first.error)) return first;
   return run(columns.slice(0, -STATUS_SUFFIX.length));
-}
-
-/**
- * Whether the app signs users in to a permanent account (SAT-139). Shanks is anonymous-only: its
- * practice data stays on the phone (SAT-135), so it offers no Sign in with Apple and keeps no merge
- * claims. BecomingOne still links Apple and Google until BOI-42.
- */
-export function accountLinkingFor(catalog: unknown): boolean {
-  return catalog !== 'shanks';
 }

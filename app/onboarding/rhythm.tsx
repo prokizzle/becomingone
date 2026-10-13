@@ -10,13 +10,13 @@ export default function RhythmRoute() {
       initialRhythm={rhythm}
       onContinue={(next) => {
         setRhythm(next);
-        router.push('/onboarding/auth');
+        router.push('/onboarding/ready');
       }}
       onSkip={(next) => {
         // Persist current visible rhythm before leaving — back-nav-then-skip
         // should not revert to the prior store value.
         setRhythm(next);
-        router.push('/onboarding/auth');
+        router.push('/onboarding/ready');
       }}
     />
   );

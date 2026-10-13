@@ -115,8 +115,6 @@ export default function TodayRoute() {
   return (
     <Home
       onOpenSettings={() => router.push('/settings')}
-      // The account button opens the account surface (BOI-33).
-      onOpenProfile={() => router.push('/account')}
       todayPractice={todayPractice}
       continueLesson={continueLesson}
       miniPlayerVisible={miniPlayerVisible}

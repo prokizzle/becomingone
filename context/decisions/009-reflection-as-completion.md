@@ -1,5 +1,9 @@
 # Decision: Reflections as the Completion Signal
 
+> **Amended by [decision 020](020-anonymous-only-practice-on-device.md) (BOI-42, 2026-10-13).** A
+> reflection still marks a lesson done, but reflections now live in the practice log on the phone,
+> not in Firestore or Supabase.
+
 ## Context
 
 Several surfaces need to know which lessons a person has finished: the Today card picks the

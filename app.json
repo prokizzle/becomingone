@@ -18,12 +18,63 @@
       "infoPlist": {
         "NSHealthShareUsageDescription": "BecomingOne reads your mindful minutes so your practice shows up in the Health app and Apple Watch.",
         "NSHealthUpdateUsageDescription": "BecomingOne logs each completed session as a mindful minute so it shows up in the Health app.",
-        "UIBackgroundModes": ["audio"]
+        "UIBackgroundModes": [
+          "audio"
+        ]
       },
       "entitlements": {
         "com.apple.developer.healthkit": true,
-        "com.apple.developer.healthkit.access": [],
-        "com.apple.developer.applesignin": ["Default"]
+        "com.apple.developer.healthkit.access": []
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeUserID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCrashData",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePerformanceData",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
+        ]
       },
       "appleTeamId": "ABCDE12345"
     },
@@ -81,13 +132,6 @@
         }
       ],
       "@react-native-firebase/auth",
-      "expo-apple-authentication",
-      [
-        "@react-native-google-signin/google-signin",
-        {
-          "iosUrlScheme": "com.googleusercontent.apps.775330661162-jivjkmb1secj53cf1rkeuvnarce0nbig"
-        }
-      ],
       [
         "./plugins/withLegacyAppIcon",
         {
@@ -110,8 +154,7 @@
       "router": {},
       "eas": {
         "projectId": "31b0261c-4482-449a-ac9b-716fa4265dc5"
-      },
-      "googleWebClientId": "775330661162-r8a0o72ma7shefin0qs0c1mh4j5e0jtv.apps.googleusercontent.com"
+      }
     },
     "owner": "inner-loop-studios",
     "updates": {

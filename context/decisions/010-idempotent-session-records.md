@@ -1,5 +1,9 @@
 # Decision: Idempotent Session Records
 
+> **Amended by [decision 020](020-anonymous-only-practice-on-device.md) (BOI-42, 2026-10-13).**
+> Session records are still written once per clientSessionId, now to the practice log on the phone on
+> either backend, not to `meditation_sessions`.
+
 ## Context
 
 The shared Supabase backend wants a durable record of meditation time that can be joined

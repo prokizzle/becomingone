@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { accountLinkingFor, catalogColumns, catalogTables, practiceStoreFor, type PracticeStoreKind } from './catalog';
+import { catalogColumns, catalogTables, practiceStoreFor, type PracticeStoreKind } from './catalog';
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type Session } from '@supabase/supabase-js';
@@ -16,8 +16,6 @@ export const TABLES = catalogTables(catalog);
 export const COLUMNS = catalogColumns(catalog);
 /** Shanks Awareness Training's catalog: always Supabase. Its sessions bind to app=shanks (GOO-1009). */
 export const IS_SHANKS_CATALOG = catalog === 'shanks';
-/** False for an anonymous-only app (Shanks, SAT-139): no sign-in and no merge claims. */
-export const ACCOUNT_LINKING = accountLinkingFor(catalog);
 export const USE_SUPABASE = IS_SHANKS_CATALOG || process.env.EXPO_PUBLIC_USE_SUPABASE === 'true';
 /**
  * Where reflections and session history live (SAT-135): 'device' for Shanks, 'supabase' for

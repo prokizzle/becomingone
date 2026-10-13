@@ -1,11 +1,10 @@
-// Home's top-nav buttons navigate (BOI-33): the account button opens the account surface, and the
-// gear opens Settings. Both used to be no-ops.
+// Home's top nav (BOI-33): the gear opens Settings. The account button went with sign-in (BOI-42).
 import React from 'react';
 
 import TodayRoute from '../../app/(tabs)/index';
 import { Home } from '../screens/Home';
 import { HomeTopNav } from '../screens/home/HomeTopNav';
-import { getByLabel, press, render } from '../testing/render.testutil';
+import { getByLabel, press, queryAllByLabel, render } from '../testing/render.testutil';
 
 const mockPush = jest.fn();
 
@@ -33,12 +32,6 @@ beforeEach(() => {
 });
 
 describe('Today route top nav (BOI-33)', () => {
-  it('opens the account surface from the account button', async () => {
-    const screen = await render(<TodayRoute />);
-    await press(getByLabel(screen, 'Account'));
-    expect(mockPush).toHaveBeenCalledWith('/account');
-  });
-
   it('opens Settings from the gear', async () => {
     const screen = await render(<TodayRoute />);
     await press(getByLabel(screen, 'Settings'));
@@ -47,24 +40,19 @@ describe('Today route top nav (BOI-33)', () => {
 });
 
 describe('Home', () => {
-  it('passes its account and settings handlers to the top nav buttons', async () => {
-    const onOpenProfile = jest.fn();
+  it('passes its settings handler to the top nav, and shows no account button', async () => {
     const onOpenSettings = jest.fn();
-    const screen = await render(<Home onOpenProfile={onOpenProfile} onOpenSettings={onOpenSettings} />);
-    await press(getByLabel(screen, 'Account'));
-    expect(onOpenProfile).toHaveBeenCalledTimes(1);
+    const screen = await render(<Home onOpenSettings={onOpenSettings} />);
+    expect(queryAllByLabel(screen, 'Account')).toHaveLength(0);
     await press(getByLabel(screen, 'Settings'));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('HomeTopNav', () => {
-  it('calls the account and settings handlers from their buttons', async () => {
-    const onOpenProfile = jest.fn();
+  it('calls the settings handler from its button', async () => {
     const onOpenSettings = jest.fn();
-    const screen = await render(<HomeTopNav onOpenProfile={onOpenProfile} onOpenSettings={onOpenSettings} />);
-    await press(getByLabel(screen, 'Account'));
-    expect(onOpenProfile).toHaveBeenCalledTimes(1);
+    const screen = await render(<HomeTopNav onOpenSettings={onOpenSettings} />);
     await press(getByLabel(screen, 'Settings'));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });

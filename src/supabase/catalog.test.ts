@@ -1,5 +1,5 @@
 import {
-  accountLinkingFor, catalogColumns, catalogTables, isMissingStatusColumnError, isMissingTableError, practiceStoreFor, selectWithStatusFallback,
+  catalogColumns, catalogTables, isMissingStatusColumnError, isMissingTableError, practiceStoreFor, selectWithStatusFallback,
 } from './catalog';
 
 test('catalog selection preserves legacy names and isolates every Shanks service', () => {
@@ -12,10 +12,10 @@ test('catalog selection preserves legacy names and isolates every Shanks service
   expect(() => catalogTables('typo')).toThrow('Unknown meditation catalog');
 });
 
-test('only Shanks keeps practice data on the device; BecomingOne stays on Supabase (SAT-135)', () => {
+test('both apps keep practice data on the phone (SAT-135, BOI-42)', () => {
   expect(practiceStoreFor('shanks')).toBe('device');
-  expect(practiceStoreFor('becomingone')).toBe('supabase');
-  expect(practiceStoreFor(undefined)).toBe('supabase');
+  expect(practiceStoreFor('becomingone')).toBe('device');
+  expect(practiceStoreFor(undefined)).toBe('device');
 });
 
 test('only the Shanks catalog reads the draft status its rows carry (SAT-126)', () => {
@@ -79,10 +79,4 @@ test('a client ahead of the course-sessions migration reads the missing table as
   expect(isMissingTableError({ code: '42501', message: 'permission denied for table shanks_talks' })).toBe(false);
   expect(isMissingTableError('PGRST205')).toBe(false);
   expect(isMissingTableError(null)).toBe(false);
-});
-
-test('Shanks is anonymous-only: no sign-in, no merge claims (SAT-139); BecomingOne still links', () => {
-  expect(accountLinkingFor('shanks')).toBe(false);
-  expect(accountLinkingFor('becomingone')).toBe(true);
-  expect(accountLinkingFor(undefined)).toBe(true);
 });

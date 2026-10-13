@@ -16,6 +16,12 @@ import {
 } from '../src/observability/sentry';
 import { BO } from '../src/theme/tokens';
 import { AccountPlayedLessonIdsProvider } from '../src/firebase';
+import { setPracticeLogStore } from '../src/practiceLog/store';
+import { becomingOnePracticeLog } from '../src/practiceLog/becomingOneLog';
+
+// BOI-42: reflections and session history stay on this phone. Registered before any provider
+// mounts, so the played set, recent list and session record read and write it.
+setPracticeLogStore(becomingOnePracticeLog);
 
 Sentry.init({
   dsn: 'https://0bcea4f7a903c27a2261a5524ffeadd2@o4510173636919296.ingest.us.sentry.io/4511543041130496',
@@ -99,7 +105,7 @@ function RootLayout() {
   return (
     <Sentry.TouchEventBoundary>
       <SafeAreaProvider>
-        {/* The played set follows the signed-in account: sign-in, sign-out, merge (BOI-33). */}
+        {/* The played set follows the account: a new anonymous one after Delete my data (BOI-42). */}
         <AccountPlayedLessonIdsProvider>
         <ThemeProvider value={WarmTheme}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: BO.bg } }}>
@@ -116,7 +122,6 @@ function RootLayout() {
               }}
             />
             <Stack.Screen name="dialogue/[partId]" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="account" options={{ presentation: 'modal' }} />
             <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
           </Stack>
         </ThemeProvider>

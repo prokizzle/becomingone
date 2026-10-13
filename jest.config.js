@@ -64,23 +64,15 @@ module.exports = {
     './src/supabase/sessionBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
     './src/supabase/appSessionBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
     './src/supabase/signInActivity.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // Keeping anonymous history on sign-in to an existing account (BOI-21, BOI-33).
-    './src/supabase/accountLink.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/accountLinkClient.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/serialQueue.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The per-catalog sign-in bind hook (BOI-33).
+    // The per-catalog app bind (BOI-33).
     './src/supabase/catalogBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/signInBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The account surface: state, sign-out, sign-in feedback and the screens (BOI-33).
+    // The account folder: Delete my data and its dialogs (SAT-139, BOI-42), and the playback hold.
     './src/account/': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/navigation/signInErrors.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/navigation/signInFeedback.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/screens/Account.tsx': { statements: 100, branches: 100, functions: 100, lines: 100 },
     './src/screens/Settings.tsx': { statements: 100, branches: 100, functions: 100, lines: 100 },
     // The first-launch onboarding gate (BOI-33).
     './src/state/onboardingGate.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
     './src/navigation/OnboardingGate.tsx': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The practice-log switch: Shanks' reflections and sessions stay on the device (SAT-135).
+    // The practice-log switch and the device log: practice data stays on the phone (SAT-135, BOI-42).
     './src/practiceLog/': { statements: 100, branches: 100, functions: 100, lines: 100 },
     // The Sentry content scrubber and its wiring (BOI-25), held to 100% like the GoodParts copy.
     './src/observability/': {

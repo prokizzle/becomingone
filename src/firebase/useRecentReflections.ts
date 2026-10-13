@@ -1,12 +1,9 @@
 // Live feed of the current user's most recent reflections.
 
 import { useEffect } from 'react';
-import { collection, getFirestore, onSnapshot, query, orderBy, limit as queryLimit } from '@react-native-firebase/firestore';
-import { ensureAnonymousAuth } from './auth';
 import type { ReflectionRecord } from './reflections';
 import { failed, loading, ready, type Async } from './asyncResult';
 import { useAccountKeyedResult } from './useAccountKeyedResult';
-import { USE_SUPABASE } from '../supabase/config';
 import { subscribeRecentReflections } from '../practiceLog/router';
 
 /**
@@ -32,37 +29,13 @@ export function useRecentReflections(limit = 5, accountKey?: string | null): Asy
 
     (async () => {
       try {
-        if (USE_SUPABASE) {
-          const unsub = await subscribeRecentReflections(limit, (records) => {
-            if (!cancelled) setResult(ready(records));
-          });
-          // Cancelled while resolving → cleanup already saw a null
-          // unsubscribe; tear down the subscription we just created.
-          if (cancelled) { unsub(); return; }
-          unsubscribe = unsub;
-          return;
-        }
-        const user = await ensureAnonymousAuth();
-        if (cancelled) return;
-        const reflections = query(collection(getFirestore(), 'users', user.uid, 'reflections'),
-          orderBy('createdAt', 'desc'), queryLimit(limit));
-        unsubscribe = onSnapshot(reflections,
-          (snap) => {
-            if (cancelled) return;
-            const records = snap.docs.map((doc) => ({
-              ...(doc.data() as Omit<ReflectionRecord, 'id'>),
-              id: doc.id,
-            }));
-            setResult(ready(records));
-          },
-          (err) => {
-            if (!cancelled) setResult(failed(err));
-          },
-        );
-        if (cancelled) {
-          unsubscribe();
-          unsubscribe = null;
-        }
+        const unsub = await subscribeRecentReflections(limit, (records) => {
+          if (!cancelled) setResult(ready(records));
+        });
+        // Cancelled while resolving → cleanup already saw a null
+        // unsubscribe; tear down the subscription we just created.
+        if (cancelled) { unsub(); return; }
+        unsubscribe = unsub;
       } catch (err) {
         if (!cancelled) setResult(failed(err));
       }

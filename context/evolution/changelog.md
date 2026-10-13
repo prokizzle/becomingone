@@ -1,5 +1,42 @@
 # Changelog
 
+## 2026-10-13 — Anonymous-only, with practice data on the phone (BOI-42, decision 020)
+
+- Reflections and session history stay on the phone, on either backend.
+  - The device practice log moves from Shanks into `src/practiceLog/deviceLog.ts`, and BecomingOne
+    registers `becomingOneLog.ts` (`becomingone-log-v1:`).
+  - `practiceStoreFor` returns `device` for both catalogs.
+  - The save, the played set, the recent list, the next-lesson pick and the session record go
+    through the switch. Firestore keeps only the catalog read on the Firebase path.
+- Sign-in is removed from the shared code: Apple and Google sign-in, sign-out, account switching
+  and merge claims (`accountLink*`, `signInBind`, `serialQueue`), the account state, screen and
+  route, the sign-in error and feedback helpers, and `ACCOUNT_LINKING`.
+- Onboarding:
+  - The welcome screen loses "I already have an account".
+  - The last step is `Ready.tsx`, "Your practice is ready" with one "Begin" and the Terms line.
+  - Home loses its Account button.
+- Settings' Account row becomes "Delete my data" (Supabase builds; the Firebase build shows only
+  the licenses until BOI-20). It runs the shared deletion, clears the practice log and the
+  onboarding flag, and returns to onboarding. `WIPED_ON_PHONE` builds its confirm.
+- `app.json` drops the applesignin entitlement, both sign-in plugins and `googleWebClientId`. A new
+  privacy manifest declares the linked anonymous user ID and unlinked Sentry crash and performance
+  data, with no tracking.
+- `expo-apple-authentication` and `@react-native-google-signin/google-signin` are uninstalled.
+- The shared 12-month note uses the anonymous-only wording.
+- New copy, approved by Nick on 2026-10-13:
+  - Onboarding last step: "Your practice is ready." / "There’s nothing to sign up for. Your
+    reflections and progress stay on this phone." / "Begin".
+  - Settings: "Delete my data".
+  - Confirm: "Delete your data?" / "This deletes your BecomingOne account and everything saved
+    to it, and removes your reflections, session history and where you stopped in a meditation
+    from this phone. The app then starts fresh, as on the day you installed it. This can’t be
+    undone." / "Delete". The done and error messages are the shared ones Nick approved for
+    Shanks.
+  - Retention note: the wording approved for Shanks.
+- Fingerprints move (store build): iOS `9e091c7882d5ddefb96e0bb46838b422e43494d0` →
+  `81b17025a86e24b84e70bde9da103bee2cd47ea7`, Android `45d9bcc7d866be86b5f5f783c17bbfc3afb37037` →
+  `39be2d5aac4d1cda722e94a705f49f0f6e7c2be9`.
+
 ## 2026-10-13 — Shared pieces for anonymous-only Shanks (SAT-139)
 
 - `ACCOUNT_LINKING` (`accountLinkingFor` in `catalog.ts`, false for the Shanks catalog):

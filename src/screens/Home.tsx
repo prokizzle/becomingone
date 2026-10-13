@@ -52,7 +52,6 @@ interface HomeProps {
   // card isn't covered.
   miniPlayerVisible?: boolean;
   onOpenSettings?: () => void;
-  onOpenProfile?: () => void;
   onBeginSession?: () => void;
   onResumeContinue?: () => void;
 }
@@ -69,7 +68,6 @@ export function Home({
   continueLesson,
   miniPlayerVisible = false,
   onOpenSettings,
-  onOpenProfile,
   onBeginSession,
   onResumeContinue,
 }: HomeProps) {
@@ -83,7 +81,7 @@ export function Home({
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom }}
         showsVerticalScrollIndicator={false}
       >
-        <HomeTopNav onOpenSettings={onOpenSettings} onOpenProfile={onOpenProfile} />
+        <HomeTopNav onOpenSettings={onOpenSettings} />
         <HomeGreeting name={displayName} dayNumber={dayNumber} />
         <HomeTodayCard practice={todayPractice} onBeginSession={onBeginSession} />
         <HomeContinueRow lesson={continueLesson} onResume={onResumeContinue} />

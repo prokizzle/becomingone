@@ -4,7 +4,6 @@ import { router, usePathname } from 'expo-router';
 import { runSessionCompletion } from '../account/playbackHold';
 import { playbackManager } from '../playback/manager';
 import type { NowPlayingSnapshot } from '../playback/store';
-import { USE_SUPABASE } from '../supabase/config';
 import { recordSession } from '../practiceLog/router';
 import { startLaunchAuth } from './launchAuth';
 import { claimReflectionNavigation, resetReflectionNavigation } from './reflectionGuard';
@@ -87,7 +86,7 @@ function recordFinishedSession(lessonId: string, snap: NowPlayingSnapshot | null
   // Skip a pre-v5 rehydrated session (clientSessionId backfilled to '')—
   // sending '' would collide distinct sessions on (user_id, '') and is
   // worse than dropping the at-most-one in-flight session per upgrade.
-  if (USE_SUPABASE && snap && snap.lessonId === lessonId && snap.clientSessionId) {
+  if (snap && snap.lessonId === lessonId && snap.clientSessionId) {
     // Not awaited here, so the reflection opens at once. Idempotent on the clientSessionId: the
     // Supabase upsert ignores a duplicate (user_id, client_session_id), and the device store
     // (Shanks, SAT-135) awaits its write and keeps the first record for an id.

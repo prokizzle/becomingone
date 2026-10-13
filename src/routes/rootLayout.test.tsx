@@ -33,6 +33,7 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('../navigation/useSessionLifecycle', () => ({ useSessionLifecycle: jest.fn() }));
+jest.mock('../practiceLog/becomingOneLog', () => ({ becomingOnePracticeLog: { marker: 'device log' } }));
 jest.mock('../observability/sentry', () => ({
   SENTRY_SAMPLE_RATES: {},
   beforeBreadcrumb: jest.fn(),

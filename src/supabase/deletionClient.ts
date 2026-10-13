@@ -8,7 +8,7 @@ import * as Sentry from '@sentry/react-native';
 import { deleteAnonymousAccount, type DeletionResult } from '../account/deletion';
 import { playbackManager } from '../playback/manager';
 import { usePlaybackStore } from '../playback/store';
-import { EXPECTED_CALLER_HEADER } from './accountLinkClient';
+import { EXPECTED_CALLER_HEADER } from './expectedCaller';
 import { AUTH_STORAGE_KEY, ensureSupabaseAuth, supabase } from './config';
 
 /** The live user, re-checked with the server; null without a session or when it cannot be reached. */

@@ -5,7 +5,6 @@ export default function OnboardingIndex() {
   return (
     <Welcome
       onBegin={() => router.push('/onboarding/premise')}
-      onHaveAccount={() => router.push('/onboarding/auth')}
     />
   );
 }

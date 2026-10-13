@@ -1,24 +1,21 @@
-// 6 · Sign in — Continue with Apple / email + explore-first escape
-// Ported from bo-onboarding.jsx::OnbAuth.
+// 6 · Ready — the last onboarding step. BecomingOne is anonymous-only (BOI-42): nothing to sign up
+// for, one Begin. Ported from bo-onboarding.jsx::OnbAuth, which offered Apple and Google sign-in.
 
 import React from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BO } from '../../theme/tokens';
-import { OutlineButton, Sans, Screen, Serif } from '../../theme/primitives';
+import { PrimaryButton, Sans, Screen, Serif } from '../../theme/primitives';
 import { Icon } from '../../theme/Icon';
-import { AppleSignInButton } from '../account/AppleSignInButton';
 import { anonymousRetentionNote } from '../../privacy/anonymousRetention';
 import { USE_SUPABASE } from '../../supabase/config';
 
-interface AuthProps {
-  onApple: () => void;
-  onGoogle: () => void;
-  onExplore: () => void;
+interface ReadyProps {
+  onBegin: () => void;
   onBack: () => void;
 }
 
-export function Auth({ onApple, onGoogle, onExplore, onBack }: AuthProps) {
+export function Ready({ onBegin, onBack }: ReadyProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -41,28 +38,21 @@ export function Auth({ onApple, onGoogle, onExplore, onBack }: AuthProps) {
         <View style={styles.header}>
           <Image source={require('../../../assets/images/icon.png')} style={styles.icon} />
           <Serif size={27} weight="500" style={{ marginTop: 20, lineHeight: 33, textAlign: 'center' }}>
-            Keep your practice{'\n'}with you.
+            Your practice{'\n'}is ready.
           </Serif>
           <Sans size={14.5} color={BO.textSec} style={{ marginTop: 12, paddingHorizontal: 4, textAlign: 'center' }}>
-            Save your progress, reflections, and the parts you meet — across every device.
+            There’s nothing to sign up for. Your reflections and progress stay on this phone.
           </Sans>
         </View>
 
         <View style={{ flex: 1 }} />
 
         <View style={styles.ctas}>
-          {/* Sign in with Apple is iOS-only (expo-apple-authentication). */}
-          {Platform.OS === 'ios' ? <AppleSignInButton onPress={onApple} /> : null}
-
-          <OutlineButton onPress={onGoogle}>Continue with Google</OutlineButton>
-
-          <Pressable accessibilityRole="link" onPress={onExplore}>
-            <Text style={styles.explore}>Maybe later — explore first</Text>
-          </Pressable>
+          <PrimaryButton onPress={onBegin}>Begin</PrimaryButton>
 
           {anonymousRetentionNote(USE_SUPABASE) ? (
-            // BOI-32: "explore first" keeps an anonymous account, which the shared project's
-            // 12-month sweep covers only on Supabase.
+            // BOI-32: the account is anonymous, which the shared project's 12-month sweep covers
+            // only on Supabase.
             <Text style={styles.terms}>{anonymousRetentionNote(USE_SUPABASE)}</Text>
           ) : null}
 
@@ -90,14 +80,6 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   ctas: { paddingHorizontal: 22, gap: 11 },
-  explore: {
-    textAlign: 'center',
-    paddingTop: 10,
-    fontFamily: BO.sans,
-    fontSize: 14,
-    fontWeight: '500',
-    color: BO.textTer,
-  },
   terms: {
     textAlign: 'center',
     fontFamily: BO.sans,
