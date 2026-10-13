@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-10-13 — Native audio cache keys a signed URL without its token (SAT-128)
+
+- `packages/meditation-audio`: a new `AudioCacheKey` (Swift and Kotlin, same rule) names a cache
+  entry by its URL. It drops the query string of a Supabase signed URL
+  (`/storage/v1/object/sign/…`), so the six-hour re-signing reuses the entry instead of
+  downloading again and leaving an orphaned encrypted file. Other hosts keep the full URL, because
+  a Firebase download URL's token names the object. The chunk cache and the ambient cache use it
+  on both platforms.
+- iOS checks the HTTP status before caching. A 403 or 404 body is no longer encrypted into the
+  chunk cache or saved as an ambient file. The error names the status, never the URL. A cached
+  chunk that will not open as audio is deleted, so the next load downloads it again.
+- Tests: `AudioCacheKeyTests.swift` (Tuist, 80 tests pass) and `AudioCacheKeyTest.kt` (JVM
+  JUnit, 7 pass). Neither runs in CI.
+- Existing cache entries for signed URLs are orphaned once. Their next play downloads again.
+- Native change: the fingerprint moves, so it rides the next store build (BOI-41) with GOO-1080.
+  iOS `26eb72f26b9979739a8994822eabfceaa90f16a8` → `9e091c7882d5ddefb96e0bb46838b422e43494d0`,
+  Android `d0b4a6147e0f302859bacb5d0e363229877bf248` → `45d9bcc7d866be86b5f5f783c17bbfc3afb37037`.
+
 ## 2026-10-12 — @supabase/supabase-js 2.116.0 → 2.117.3 (GOO-1080)
 
 - Exact pin and lockfile move to 2.117.3 with every other home (root changelog). The fingerprint
