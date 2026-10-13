@@ -11,7 +11,7 @@ import { ensureAnonymousAuth } from './auth';
 import { failed, loading, ready, type Async } from './asyncResult';
 import { useAccountKeyedResult } from './useAccountKeyedResult';
 import { USE_SUPABASE } from '../supabase/config';
-import { subscribePlayedLessons } from '../supabase/reflections';
+import { subscribePlayedLessons } from '../practiceLog/router';
 
 /**
  * `accountKey` (BOI-33): the signed-in uid. When it changes (a sign-in that switches accounts, a

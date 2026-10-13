@@ -13,6 +13,15 @@ export function catalogTables(catalog: unknown) {
   };
 }
 
+/**
+ * Where the catalog's practice log lives (SAT-135): Shanks keeps reflections and session history on
+ * the phone; BecomingOne keeps them in its Supabase tables.
+ */
+export type PracticeStoreKind = 'device' | 'supabase';
+export function practiceStoreFor(catalog: unknown): PracticeStoreKind {
+  return catalog === 'shanks' ? 'device' : 'supabase';
+}
+
 const MEDITATION_COLUMNS = 'id,title,theme,has_chunks,duration,audio_url,cover_asset,mantra,author,ambient_url,ambient_label';
 const CHUNK_COLUMNS = 'id,meditation_id,order_index,function,text,audio_url,duration';
 const COURSE_COLUMNS = 'id,title,meditation_ids,description,cover_asset,sort_order,published_at';

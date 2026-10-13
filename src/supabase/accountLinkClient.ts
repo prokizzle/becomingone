@@ -4,7 +4,7 @@ import type { SignInWithIdTokenCredentials } from '@supabase/supabase-js';
 
 import { bumpAccountDataVersion } from '../account/accountDataVersion';
 import { parsePendingClaims, type AccountLinkDeps, type LinkStage } from './accountLink';
-import { supabase, TABLES } from './config';
+import { PRACTICE_STORE, supabase, TABLES } from './config';
 import { bindSignIn } from './signInBind';
 import { createSerialQueue } from './serialQueue';
 import { isSignInActive } from './signInActivity';
@@ -65,7 +65,10 @@ export const accountLinkDeps: AccountLinkDeps = {
         .setHeader(EXPECTED_CALLER_HEADER, expectedUid);
       if (error) throw error;
     },
+    // Device-mode practice data (Shanks, SAT-135) stays on the phone through any sign-in, so the
+    // server holds no anonymous history to carry.
     hasAnonymousData: async () =>
+      PRACTICE_STORE !== 'device' &&
       (await countOwnRows(TABLES.reflections)) + (await countOwnRows(TABLES.sessions)) > 0,
   },
   claims: {

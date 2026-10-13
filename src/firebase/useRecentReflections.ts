@@ -7,7 +7,7 @@ import type { ReflectionRecord } from './reflections';
 import { failed, loading, ready, type Async } from './asyncResult';
 import { useAccountKeyedResult } from './useAccountKeyedResult';
 import { USE_SUPABASE } from '../supabase/config';
-import { subscribeRecentReflections } from '../supabase/reflections';
+import { subscribeRecentReflections } from '../practiceLog/router';
 
 /**
  * Subscribes to the current user's most recent reflections, ordered

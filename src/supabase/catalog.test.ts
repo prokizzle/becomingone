@@ -1,4 +1,4 @@
-import { catalogColumns, catalogTables, isMissingStatusColumnError, selectWithStatusFallback } from './catalog';
+import { catalogColumns, catalogTables, isMissingStatusColumnError, practiceStoreFor, selectWithStatusFallback } from './catalog';
 
 test('catalog selection preserves legacy names and isolates every Shanks service', () => {
   expect(catalogTables(undefined)).toEqual(catalogTables('becomingone'));
@@ -7,6 +7,12 @@ test('catalog selection preserves legacy names and isolates every Shanks service
     reflections: 'shanks_reflections', sessions: 'shanks_meditation_sessions',
   });
   expect(() => catalogTables('typo')).toThrow('Unknown meditation catalog');
+});
+
+test('only Shanks keeps practice data on the device; BecomingOne stays on Supabase (SAT-135)', () => {
+  expect(practiceStoreFor('shanks')).toBe('device');
+  expect(practiceStoreFor('becomingone')).toBe('supabase');
+  expect(practiceStoreFor(undefined)).toBe('supabase');
 });
 
 test('only the Shanks catalog reads the draft status its rows carry (SAT-126)', () => {

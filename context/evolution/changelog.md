@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-10-13 — Practice-log switch for Shanks (SAT-135)
+
+- `src/supabase/config.ts` exports `PRACTICE_STORE` (`practiceStoreFor` in `catalog.ts`):
+  `'device'` for the Shanks catalog, `'supabase'` otherwise. It is separate from `USE_SUPABASE`.
+- New `src/practiceLog/`: a `PracticeLogStore` interface with `setPracticeLogStore`, and
+  `router.ts`, now the only caller of the Supabase reflection and session functions.
+  `firebase/reflections.ts`, `usePlayedLessonIds`, `useNextUnplayedMeditation`,
+  `useRecentReflections` and `useSessionLifecycle` import from it. Device mode uses the store an
+  app registers (Shanks) and rejects when none is; BecomingOne's Supabase calls are unchanged.
+  Held to 100% coverage; a wiring test keeps every caller on the router.
+- `accountLinkClient.ts`: `hasAnonymousData` is false in device mode without querying either
+  table.
+- No new dependency: fingerprints unchanged, iOS `9e091c7882d5ddefb96e0bb46838b422e43494d0`,
+  Android `45d9bcc7d866be86b5f5f783c17bbfc3afb37037`.
+
 ## 2026-10-13 — Native audio cache keys a signed URL without its token (SAT-128)
 
 - `packages/meditation-audio`: a new `AudioCacheKey` (Swift and Kotlin, same rule) names a cache

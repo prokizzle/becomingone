@@ -17,7 +17,7 @@ import { pickNextUnplayedLessonId } from './nextLesson';
 import { failed, loading, ready, type Async } from './asyncResult';
 import { USE_SUPABASE } from '../supabase/config';
 import { listCourses } from '../supabase/content';
-import { subscribePlayedLessons } from '../supabase/reflections';
+import { subscribePlayedLessons } from '../practiceLog/router';
 
 export function useNextUnplayedMeditation(): Async<string | undefined> {
   const [result, setResult] = useState<Async<string | undefined>>(loading);

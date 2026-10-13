@@ -80,6 +80,8 @@ module.exports = {
     // The first-launch onboarding gate (BOI-33).
     './src/state/onboardingGate.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
     './src/navigation/OnboardingGate.tsx': { statements: 100, branches: 100, functions: 100, lines: 100 },
+    // The practice-log switch: Shanks' reflections and sessions stay on the device (SAT-135).
+    './src/practiceLog/': { statements: 100, branches: 100, functions: 100, lines: 100 },
     // The Sentry content scrubber and its wiring (BOI-25), held to 100% like the GoodParts copy.
     './src/observability/': {
       statements: 100,

@@ -19,6 +19,7 @@ const mockSupabase = {
 const mockBindSignIn = jest.fn(async () => 'not-bound');
 const mockCaptureException = jest.fn();
 let mockSignInActive = false;
+let mockPracticeStore: 'device' | 'supabase' = 'supabase';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -36,6 +37,9 @@ jest.mock('@sentry/react-native', () => ({ captureException: (...args: unknown[]
 jest.mock('./config', () => ({
   supabase: mockSupabase,
   TABLES: { reflections: 'reflections', sessions: 'meditation_sessions' },
+  get PRACTICE_STORE() {
+    return mockPracticeStore;
+  },
 }));
 jest.mock('./signInBind', () => ({ bindSignIn: (...args: unknown[]) => mockBindSignIn(...(args as [])) }));
 jest.mock('./signInActivity', () => ({ isSignInActive: () => mockSignInActive }));
@@ -47,6 +51,7 @@ const { accountLinkDeps: deps, EXPECTED_CALLER_HEADER, PENDING_MERGE_CLAIM_KEY }
 beforeEach(() => {
   jest.clearAllMocks();
   mockStorage.clear();
+  mockPracticeStore = 'supabase';
 });
 
 describe('accountLinkDeps.client', () => {
@@ -103,6 +108,12 @@ describe('accountLinkDeps.client', () => {
     const failure = { message: 'offline' };
     mockSelect.mockResolvedValueOnce({ count: null, error: failure });
     await expect(deps.client.hasAnonymousData()).rejects.toBe(failure);
+  });
+
+  it('has no anonymous history to carry where practice data stays on the device (SAT-135)', async () => {
+    mockPracticeStore = 'device';
+    await expect(deps.client.hasAnonymousData()).resolves.toBe(false);
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 });
 

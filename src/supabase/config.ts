@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { catalogColumns, catalogTables } from './catalog';
+import { catalogColumns, catalogTables, practiceStoreFor, type PracticeStoreKind } from './catalog';
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type Session } from '@supabase/supabase-js';
@@ -16,6 +16,13 @@ export const COLUMNS = catalogColumns(catalog);
 /** Shanks Awareness Training's catalog: always Supabase. Its sessions bind to app=shanks (GOO-1009). */
 export const IS_SHANKS_CATALOG = catalog === 'shanks';
 export const USE_SUPABASE = IS_SHANKS_CATALOG || process.env.EXPO_PUBLIC_USE_SUPABASE === 'true';
+/**
+ * Where reflections and session history live (SAT-135): 'device' for Shanks, 'supabase' for
+ * BecomingOne. Separate from USE_SUPABASE, which also gates the catalog, auth and the session bind.
+ * Device mode implies USE_SUPABASE (both follow IS_SHANKS_CATALOG), so callers behind a USE_SUPABASE
+ * branch reach the practice-log switch in practiceLog/router.ts.
+ */
+export const PRACTICE_STORE: PracticeStoreKind = practiceStoreFor(catalog);
 
 if (USE_SUPABASE && (!SUPABASE_URL || !SUPABASE_ANON_KEY)) {
   throw new Error(
