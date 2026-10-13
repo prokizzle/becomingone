@@ -22,12 +22,17 @@ import {
 import { accountLinkDeps } from './accountLinkClient';
 import { revokeGoogleSignIn } from '../account/googleSignOut';
 import { signOutToAnonymous, type SignOutResult } from '../account/signOut';
-import { USE_SUPABASE, ensureSupabaseAuth, supabase } from './config';
+import { ACCOUNT_LINKING, USE_SUPABASE, ensureSupabaseAuth, supabase } from './config';
 import { trackSignIn } from './signInActivity';
 
 export { ensureSupabaseAuth } from './config';
 export { ensureAppSessionBound } from './appSessionBind';
 export type { LinkResult, MergeOutcome } from './accountLink';
+
+/** An anonymous-only app (Shanks, SAT-139) offers no sign-in; a caller reaching one is a bug. */
+function linkingUnavailable(): Error {
+  return new Error('Sign-in is not available in this app');
+}
 
 // ── Apple ───────────────────────────────────────────────────────────────────
 
@@ -43,6 +48,7 @@ export type { LinkResult, MergeOutcome } from './accountLink';
  * benign cancel.
  */
 export function signInWithAppleSupabase(): Promise<LinkResult> {
+  if (!ACCOUNT_LINKING) return Promise.reject(linkingUnavailable());
   // Tracked so the launch bind and anonymous refresh stand aside while it runs (GOO-1009, BOI-24).
   return trackSignIn(signInWithAppleSupabaseUntracked);
 }
@@ -104,6 +110,7 @@ async function ensureGoogleConfigured() {
  * which the route treats as a benign cancel.
  */
 export function signInWithGoogleSupabase(): Promise<LinkResult> {
+  if (!ACCOUNT_LINKING) return Promise.reject(linkingUnavailable());
   return trackSignIn(signInWithGoogleSupabaseUntracked);
 }
 
@@ -155,7 +162,8 @@ function upgradeAnonymousWithIdToken(
  * No-op on the Firebase path.
  */
 export function redeemPendingMergeClaim(): Promise<MergeOutcome> {
-  if (!USE_SUPABASE) return Promise.resolve('none');
+  // An anonymous-only app (Shanks, SAT-139) never mints a claim, so there is none to redeem.
+  if (!USE_SUPABASE || !ACCOUNT_LINKING) return Promise.resolve('none');
   return redeemPendingClaim(accountLinkDeps);
 }
 

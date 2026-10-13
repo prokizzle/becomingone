@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-10-13 — Shared pieces for anonymous-only Shanks (SAT-139)
+
+- `ACCOUNT_LINKING` (`accountLinkingFor` in `catalog.ts`, false for the Shanks catalog):
+  `signInWithAppleSupabase` and `signInWithGoogleSupabase` refuse, and `redeemPendingMergeClaim` is
+  a no-op. BecomingOne is unchanged.
+- `src/account/deletion.ts`, `deletionCopy.ts`, `deletionDialog.ts` and
+  `supabase/deletionClient.ts`: one "Delete my data" for an anonymous-only app. It re-reads the
+  session, calls `delete_account()` pinned to the confirmed uid, then clears the phone (injected),
+  signs out locally, starts a fresh anonymous account and stops playback. It is reused for
+  BecomingOne under BOI-42. A failed local sign-out falls back to removing the stored session
+  (`AUTH_STORAGE_KEY`, from `supabase/authStorageKey.ts`: supabase-js's default key, now passed
+  explicitly so nothing moves). If that fails too, no new session starts ('stale').
+- Fingerprints unchanged (iOS `9e091c78…`, Android `45d9bcc7…`).
+
 ## 2026-10-13 — Shared code for Shanks course sessions (SAT-130 client)
 
 - `catalogTables`/`catalogColumns` name `shanks_talks` and `shanks_course_sessions` for the Shanks
@@ -21,7 +35,6 @@
   play one, so its session plays the meditation alone.
 - BecomingOne passes neither, so its behaviour is unchanged. Fingerprints unchanged (iOS
   `9e091c78…`, Android `45d9bcc7…`).
-
 ## 2026-10-13 — Practice-log switch for Shanks (SAT-135)
 
 - `src/supabase/config.ts` exports `PRACTICE_STORE` (`practiceStoreFor` in `catalog.ts`):

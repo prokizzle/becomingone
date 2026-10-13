@@ -88,3 +88,12 @@ export async function selectWithStatusFallback<T>(
   if (!columns.endsWith(STATUS_SUFFIX) || !isMissingStatusColumnError(first.error)) return first;
   return run(columns.slice(0, -STATUS_SUFFIX.length));
 }
+
+/**
+ * Whether the app signs users in to a permanent account (SAT-139). Shanks is anonymous-only: its
+ * practice data stays on the phone (SAT-135), so it offers no Sign in with Apple and keeps no merge
+ * claims. BecomingOne still links Apple and Google until BOI-42.
+ */
+export function accountLinkingFor(catalog: unknown): boolean {
+  return catalog !== 'shanks';
+}

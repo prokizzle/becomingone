@@ -1,5 +1,5 @@
 import {
-  catalogColumns, catalogTables, isMissingStatusColumnError, isMissingTableError, practiceStoreFor, selectWithStatusFallback,
+  accountLinkingFor, catalogColumns, catalogTables, isMissingStatusColumnError, isMissingTableError, practiceStoreFor, selectWithStatusFallback,
 } from './catalog';
 
 test('catalog selection preserves legacy names and isolates every Shanks service', () => {
@@ -79,4 +79,10 @@ test('a client ahead of the course-sessions migration reads the missing table as
   expect(isMissingTableError({ code: '42501', message: 'permission denied for table shanks_talks' })).toBe(false);
   expect(isMissingTableError('PGRST205')).toBe(false);
   expect(isMissingTableError(null)).toBe(false);
+});
+
+test('Shanks is anonymous-only: no sign-in, no merge claims (SAT-139); BecomingOne still links', () => {
+  expect(accountLinkingFor('shanks')).toBe(false);
+  expect(accountLinkingFor('becomingone')).toBe(true);
+  expect(accountLinkingFor(undefined)).toBe(true);
 });

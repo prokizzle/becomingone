@@ -13,6 +13,7 @@ const MOCK_ID_TOKEN = 'apple-id-token';
 const mockSignOut = jest.fn(async (..._args: unknown[]) => ({ error: null as unknown }));
 const mockConfig = {
   USE_SUPABASE: true,
+  ACCOUNT_LINKING: true,
   ensureSupabaseAuth: jest.fn(async () => 'anon-uid'),
   supabase: { auth: { signOut: (...args: unknown[]) => mockSignOut(...args) } },
 };
@@ -143,5 +144,25 @@ describe('signOutSupabase (BOI-33)', () => {
     mockSignOut.mockResolvedValueOnce({ error: failure });
     await expect(signOutSupabase(jest.fn())).rejects.toBe(failure);
     expect(mockConfig.ensureSupabaseAuth).not.toHaveBeenCalled();
+  });
+});
+
+describe('an anonymous-only app (Shanks, SAT-139)', () => {
+  afterEach(() => {
+    mockConfig.ACCOUNT_LINKING = true;
+  });
+
+  it('never redeems a merge claim', async () => {
+    mockConfig.ACCOUNT_LINKING = false;
+    await expect(redeemPendingMergeClaim()).resolves.toBe('none');
+    expect(mockRedeemPendingClaim).not.toHaveBeenCalled();
+  });
+
+  it('refuses Apple and Google sign-in before any prompt or link', async () => {
+    mockConfig.ACCOUNT_LINKING = false;
+    await expect(signInWithAppleSupabase()).rejects.toThrow('Sign-in is not available in this app');
+    await expect(signInWithGoogleSupabase()).rejects.toThrow('Sign-in is not available in this app');
+    expect(mockLinkOrSwitch).not.toHaveBeenCalled();
+    expect(mockGoogleSignIn).not.toHaveBeenCalled();
   });
 });

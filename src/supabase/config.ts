@@ -1,8 +1,9 @@
 import Constants from 'expo-constants';
-import { catalogColumns, catalogTables, practiceStoreFor, type PracticeStoreKind } from './catalog';
+import { accountLinkingFor, catalogColumns, catalogTables, practiceStoreFor, type PracticeStoreKind } from './catalog';
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type Session } from '@supabase/supabase-js';
+import { authStorageKeyFor } from './authStorageKey';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 // Accept either name for the anon (publishable) key.
@@ -15,6 +16,8 @@ export const TABLES = catalogTables(catalog);
 export const COLUMNS = catalogColumns(catalog);
 /** Shanks Awareness Training's catalog: always Supabase. Its sessions bind to app=shanks (GOO-1009). */
 export const IS_SHANKS_CATALOG = catalog === 'shanks';
+/** False for an anonymous-only app (Shanks, SAT-139): no sign-in and no merge claims. */
+export const ACCOUNT_LINKING = accountLinkingFor(catalog);
 export const USE_SUPABASE = IS_SHANKS_CATALOG || process.env.EXPO_PUBLIC_USE_SUPABASE === 'true';
 /**
  * Where reflections and session history live (SAT-135): 'device' for Shanks, 'supabase' for
@@ -38,12 +41,17 @@ if (USE_SUPABASE && (!SUPABASE_URL || !SUPABASE_ANON_KEY)) {
 // above still throws when the flag is ON with missing config, so a real
 // misconfiguration is never masked. (Diverges from the goodparts copy on
 // purpose — BO loads this from always-imported code.)
+const CLIENT_URL = SUPABASE_URL || 'https://placeholder.supabase.co';
+/** Where the session is stored: supabase-js's own default key, named so it can be cleared (SAT-139). */
+export const AUTH_STORAGE_KEY = authStorageKeyFor(CLIENT_URL);
+
 export const supabase = createClient(
-  SUPABASE_URL || 'https://placeholder.supabase.co',
+  CLIENT_URL,
   SUPABASE_ANON_KEY || 'placeholder-anon-key',
   {
     auth: {
       storage: AsyncStorage,
+      storageKey: AUTH_STORAGE_KEY,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
