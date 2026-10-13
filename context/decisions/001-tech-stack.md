@@ -25,7 +25,7 @@ for the job, kept in two local Expo modules under `packages/`.
 | Derived state | reselect | `reselect ^5.3.0` | 5.3.0 |
 | Local storage | AsyncStorage | `@react-native-async-storage/async-storage 2.2.0` | 2.2.0 |
 | Default backend | React Native Firebase: app, auth, firestore, functions, storage | `^26.4.0` each | 26.4.0 |
-| Alternate backend | Supabase JS client | `@supabase/supabase-js ^2.116.0` | 2.116.0 |
+| Alternate backend | Supabase JS client | `@supabase/supabase-js 2.117.3` (exact, the repo-wide pin; GOO-1080) | 2.117.3 |
 | Sign-in providers | Apple, Google | `expo-apple-authentication ~56.0.4`, `@react-native-google-signin/google-signin ^16.1.5` | 56.0.4, 16.1.5 |
 | Errors | Sentry | `@sentry/react-native ~7.11.0` | 7.11.0 |
 | OTA | expo-updates, fingerprint runtime | `expo-updates ~56.0.19` | 56.0.19 |

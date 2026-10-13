@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-12 — @supabase/supabase-js 2.116.0 → 2.117.3 (GOO-1080)
+
+- Exact pin and lockfile move to 2.117.3 with every other home (root changelog). The fingerprint
+  moves, so it rides BecomingOne's next store build (BOI-41): iOS
+  `cffdb7d266b3b2ebb4168efd9229c970fdafcdd5` → `26eb72f26b9979739a8994822eabfceaa90f16a8`, Android
+  `2c95b623ad36e497de1c0c8ffd9dcb410b602d10` → `d0b4a6147e0f302859bacb5d0e363229877bf248`.
+
 ## 2026-10-11 — The sign-in line no longer asks for agreement to the Privacy Policy (BOI-39)
 
 - The onboarding sign-in screen (`screens/onboarding/Auth.tsx`) now reads "By continuing you
