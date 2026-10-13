@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-13 — Separate device-log record parsing
+
+- Move persisted reflection and session validation, reflection conversion and sorting out of
+  `src/practiceLog/deviceLog.ts` into `src/practiceLog/records.ts`. The device-log coordinator now
+  focuses on storage, subscriptions and serialized writes; record shapes and validation stay the
+  same.
+
 ## 2026-10-13 — Anonymous-only, with practice data on the phone (BOI-42, decision 020)
 
 - Reflections and session history stay on the phone, on either backend.
