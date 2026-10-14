@@ -13,7 +13,8 @@ reflection sheet opens.
 
 Guided meditation only works if the audio does not get in the way. The session has to
 keep playing while the person closes the player, locks the phone or browses for the next
-practice, and it has to remember where they were if the app is closed. Ending a session on
+practice, and it has to remember where they were if the app is closed. When the audio cannot
+load, the person has to know: a session that quietly plays silence looks like a broken app. Ending a session on
 its own terms, and moving straight into reflection when it finishes, turns listening into
 a complete practice.
 
@@ -24,8 +25,15 @@ a complete practice.
 - [x] A lesson that is one recording plays through the same player.
 - [x] The session length is the lesson's own audio length, or the total length of its
       segments when that is not recorded; only when neither is known is ten minutes used.
+- [x] Opening a lesson starts playing it as soon as it is ready. Reopening the player for
+      the session already loaded keeps it playing or paused as it was.
 - [x] Play and pause work from the player, and dragging the progress bar moves to that
-      point of the whole session.
+      point of the whole session. Grabbing the thumb does not jump the session to its start,
+      and a drag the system cuts short still moves to where it ended. VoiceOver reads the
+      position as "m:ss of m:ss" and can step it 15 seconds at a time.
+- [x] On iPhone, the lock screen and Control Center show the session's cover, title and
+      progress, and their 15-second skips move across segments and the silent gaps between
+      them.
 - [x] Closing the player does not stop the audio; the session keeps playing while the
       person browses the app, and continues with the screen locked.
 - [x] Reopening the player for the lesson that is already playing picks up the running
@@ -38,8 +46,14 @@ a complete practice.
       the player.
 - [x] A session that plays to its end clears its resume position and opens the reflection
       sheet once.
-- [x] A segment whose audio cannot be found is skipped and the rest of the session still
-      plays; if no segment can be played, no audio starts and no error message is shown.
+- [x] When a segment's audio cannot be fetched, the app tries once more. If it still fails,
+      the lesson does not play at all rather than playing silence in its place, and the
+      failure is reported. A segment that has no recording at all becomes silence and is
+      reported too.
+- [x] When the audio fails during a session (for example an expired link), the app fetches
+      it again once and resumes at the same point, playing if it was playing, also with the
+      player closed. A second failure ends the session, stops the soundscape and shows the
+      failure.
 - [x] While the lesson is loading, or if it cannot be loaded, the player shows a fixed
       example lesson in place of the real one.
 - [x] When no audio can be played, the play button changes only its own icon.

@@ -1,9 +1,14 @@
 // Drag-to-seek scrubber + time labels.
 //
 // Owns its own PanResponder so the parent screen doesn't have to thread
-// drag state through React.
+// drag state through React. The track's children take no touches, so a grab
+// on the thumb still reports a track-relative x, and the hit area overhangs the
+// track by half a thumb so the thumb can be grabbed at either end. A drag stays
+// open to an enclosing ScrollView until it locks as horizontal (a vertical flick
+// on the scrubber still scrolls the page and never seeks); once locked it keeps
+// its gesture and tells the screen, so the screen can stop scrolling.
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   LayoutChangeEvent} from 'react-native';
 import {
@@ -13,7 +18,16 @@ import {
   View,
 } from 'react-native';
 import { BO } from '../../theme/tokens';
-import { clampProgress, formatClock } from '../../playback/store';
+import { clampProgress, formatClock } from '../../playback/utils';
+import {
+  isHorizontalScrub,
+  scrubberAccessibilityText,
+  scrubEndAction,
+  scrubEndTarget,
+  scrubFraction,
+  scrubStartFraction,
+  scrubTrackWidth,
+} from './scrubberMath';
 
 interface ScrubberProps {
   appearance?: { accent: string; track: string; text: string; font: string };
@@ -23,19 +37,40 @@ interface ScrubberProps {
   totalSeconds: number;
   /** Pass `undefined` to disable drag-to-seek. */
   onSeek?: (fraction: number) => void;
+  /** Told when a drag starts and ends, so an enclosing ScrollView can stop scrolling meanwhile. */
+  onScrubbingChange?: (scrubbing: boolean) => void;
 }
 
 const SCRUB_THUMB_SIZE = 15;
+/** How far the hit area reaches past each end of the track: half a thumb. */
+const HIT_INSET = SCRUB_THUMB_SIZE / 2;
 
-export function Scrubber({ livePosition, totalSeconds, onSeek, appearance = { accent: BO.primary, track: BO.surfaceSunk, text: BO.textTer, font: BO.sans } }: ScrubberProps) {
+export function Scrubber({ livePosition, totalSeconds, onSeek, onScrubbingChange, appearance = { accent: BO.primary, track: BO.surfaceSunk, text: BO.textTer, font: BO.sans } }: ScrubberProps) {
   const [dragFraction, setDragFraction] = useState<number | null>(null);
   const dragFractionRef = useRef<number | null>(null);
   const trackWidthRef = useRef(0);
-  const dragStartFractionRef = useRef(0);
+  /** Where the current gesture touched down, or null when it can not seek (no layout yet). */
+  const dragStartFractionRef = useRef<number | null>(null);
+  /** True once the current gesture locked as a horizontal scrub. */
+  const lockedRef = useRef(false);
   // Keep the latest onSeek without re-creating the PanResponder closure.
   const onSeekRef = useRef(onSeek);
   onSeekRef.current = onSeek;
+  const onScrubbingChangeRef = useRef(onScrubbingChange);
+  onScrubbingChangeRef.current = onScrubbingChange;
+  const scrubbingRef = useRef(false);
   const seekEnabled = Boolean(onSeek);
+
+  const setScrubbing = (next: boolean) => {
+    if (scrubbingRef.current === next) return;
+    scrubbingRef.current = next;
+    onScrubbingChangeRef.current?.(next);
+  };
+
+  // A drag cut short by unmounting (the player closing) must not leave the screen unscrollable.
+  useEffect(() => () => {
+    if (scrubbingRef.current) onScrubbingChangeRef.current?.(false);
+  }, []);
 
   const updateDrag = (next: number | null) => {
     dragFractionRef.current = next;
@@ -43,7 +78,19 @@ export function Scrubber({ livePosition, totalSeconds, onSeek, appearance = { ac
   };
 
   const onScrubLayout = (e: LayoutChangeEvent) => {
-    trackWidthRef.current = e.nativeEvent.layout.width;
+    trackWidthRef.current = scrubTrackWidth(e.nativeEvent.layout.width, HIT_INSET);
+  };
+
+  // Ends a gesture: a locked scrub seeks to the finger (also when the system cancels it), a tap
+  // seeks to where it touched, and anything else (a page scroll) is dropped without a seek.
+  const endGesture = (cause: 'release' | 'terminate', gesture: { dx: number; dy: number }) => {
+    const action = scrubEndAction({ locked: lockedRef.current, dx: gesture.dx, dy: gesture.dy, cause });
+    const target = scrubEndTarget(action, { drag: dragFractionRef.current, start: dragStartFractionRef.current });
+    lockedRef.current = false;
+    dragStartFractionRef.current = null;
+    updateDrag(null);
+    setScrubbing(false);
+    if (seekEnabled && target != null) onSeekRef.current?.(target);
   };
 
   const panResponder = useMemo(
@@ -51,28 +98,34 @@ export function Scrubber({ livePosition, totalSeconds, onSeek, appearance = { ac
       PanResponder.create({
         onStartShouldSetPanResponder: () => seekEnabled,
         onMoveShouldSetPanResponder: () => seekEnabled,
+        // Until the drag locks as horizontal, a ScrollView asking for the gesture gets it (a
+        // vertical flick scrolls the page); once locked, the scrub keeps it.
+        onPanResponderTerminationRequest: () => !lockedRef.current,
+        // Lets Android's native ScrollView still intercept a vertical drag before the lock.
+        onShouldBlockNativeResponder: () => false,
         onPanResponderGrant: (evt) => {
-          if (!seekEnabled || trackWidthRef.current === 0) return;
-          const x = evt.nativeEvent.locationX;
-          const f = clampProgress(x / trackWidthRef.current);
-          dragStartFractionRef.current = f;
-          updateDrag(f);
+          lockedRef.current = false;
+          // locationX is relative to the hit area: the track's children ignore touches.
+          dragStartFractionRef.current = seekEnabled
+            ? scrubStartFraction(evt.nativeEvent.locationX, trackWidthRef.current, HIT_INSET)
+            : null;
         },
         onPanResponderMove: (_evt, gesture) => {
-          if (!seekEnabled || trackWidthRef.current === 0) return;
-          const startX = dragStartFractionRef.current * trackWidthRef.current;
-          const next = clampProgress((startX + gesture.dx) / trackWidthRef.current);
-          updateDrag(next);
+          const start = dragStartFractionRef.current;
+          if (!seekEnabled || start === null) return;
+          if (!isHorizontalScrub(lockedRef.current, gesture.dx, gesture.dy)) return;
+          if (!lockedRef.current) {
+            lockedRef.current = true;
+            setScrubbing(true);
+          }
+          const next = scrubFraction(start, gesture.dx, trackWidthRef.current);
+          if (next !== null) updateDrag(next);
         },
-        onPanResponderRelease: () => {
-          const target = dragFractionRef.current;
-          updateDrag(null);
-          if (seekEnabled && target != null) onSeekRef.current?.(target);
-        },
-        onPanResponderTerminate: () => {
-          updateDrag(null);
-        },
+        onPanResponderRelease: (_evt, gesture) => endGesture('release', gesture),
+        onPanResponderTerminate: (_evt, gesture) => endGesture('terminate', gesture),
       }),
+    // endGesture reads only refs and stable setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [seekEnabled],
   );
 
@@ -98,9 +151,10 @@ export function Scrubber({ livePosition, totalSeconds, onSeek, appearance = { ac
           min: 0,
           max: totalSeconds,
           now: elapsedSeconds,
+          text: scrubberAccessibilityText(elapsedSeconds, totalSeconds),
         }}
       >
-        <View style={[styles.scrubTrack, { backgroundColor: appearance.track }]}>
+        <View pointerEvents="none" style={[styles.scrubTrack, { backgroundColor: appearance.track }]}>
           <View style={[styles.scrubFill, { width: `${progress * 100}%`, backgroundColor: appearance.accent }]} />
           <View
             style={[
@@ -131,6 +185,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 12,
     marginVertical: -12,
+    paddingHorizontal: HIT_INSET,
+    marginHorizontal: -HIT_INSET,
   },
   scrubTrack: {
     height: 5,

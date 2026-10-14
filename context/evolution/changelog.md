@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-10-13 — Shared player fixes (Shanks playback pass)
+
+- PlayerRoute autoplays a freshly prepared session (`LoadArgs.autoplay`); a re-bind keeps its
+  play/pause state.
+- A chunk that fails to resolve is signed again once, then fails the load with a visible error and
+  a Sentry event naming the chunk (`resolveChunkSpecs.ts`); it no longer becomes silence.
+- Re-signing after a failure moved from `useResignOnFailure` into the manager (`LoadArgs.resign`):
+  it resumes at the prior position, plays if it was playing, and works with the player closed.
+- HealthKit is requested once per install after the first finished meditation, never on open or
+  after a talk (`healthPrompt.ts`); Settings' Connect still asks on demand.
+- Scrubber: the track's children ignore touches (a grab on the thumb jumped to near 0:00), the drag
+  keeps its gesture and reports scrubbing, a cut-off drag still seeks, and VoiceOver reads
+  "m:ss of m:ss".
+- A recovery prepare passes `SessionMetadata.resume`; native keeps the session start only for a
+  resume of the same chunk ids (the iOS time-window guess is gone). Recovery ends once its prepare
+  succeeds, so a failure during the resume seek or play is reported and handled.
+- iOS native is the one keeper of a session that finished before the Health grant: the JS backlog
+  runs only on Android (`healthPendingAuthority.ts`). Native samples carry the session id as their
+  sync identifier (iOS) or client record id (Android), version 1.
+- `EncryptedAudioCache` shares downloads through `SharedInFlightWork`: cancelling one waiter never
+  cancels a download another caller waits on, and a download every waiter left is dropped at once.
+
 ## 2026-10-13 — Separate device-log record parsing
 
 - Move persisted reflection and session validation, reflection conversion and sorting out of

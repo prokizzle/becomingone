@@ -67,6 +67,8 @@ export interface PlayerProps {
   // Pass `undefined` to render the static "Meeting a Protector" sample
   // (default for previews); pass real data to render that.
   lesson?: LessonContent;
+  // 'talk' (SAT-130, Shanks) when the session is a talk; a meditation leaves it unset.
+  kind?: 'talk';
   // When provided, the Player is fully controlled. When omitted, the
   // screen falls back to local visual-only state seeded from the
   // lesson's elapsedSeconds.
