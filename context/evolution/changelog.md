@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-15 — The anonymous-account note names what keeps an account (BOI-46)
+
+- `ANONYMOUS_RETENTION_NOTE` now asks service providers to delete their copies "where they hold
+  any", and adds one sentence: the account is kept longer only while a privacy request or appeal is
+  still open, or while we have set it aside on purpose (a retention hold). The words match Shanks'
+  note (GOO-1117). BecomingOne sells no subscription and has no sign-in, so the sweep's other two
+  exclusions never apply. Nick decided this on 2026-10-15 and approves the wording in the PR. The
+  sweep runs live from 2026-11-02 (GOO-1099). OTA-safe: src-only, no lockfile change.
+
 ## 2026-10-13 — Shared player fixes (Shanks playback pass)
 
 - PlayerRoute autoplays a freshly prepared session (`LoadArgs.autoplay`); a re-bind keeps its
