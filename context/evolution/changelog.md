@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-10-16 — Decrypted chunks never outlive their playback (BOI-26)
+
+- iOS `meditation-audio`:
+  - The engine holds its decrypted file in a `TempFileSlot`. A repeated `load()` now stops the
+    old player and deletes the old file before resolving the next one; before, it overwrote
+    `currentTempFile` and orphaned the earlier `.tmp`.
+  - Stop, a failed load and `deinit` still delete the file.
+  - `EncryptedAudioCache` writes decrypted chunks into `tmp/DecryptedAudio/` instead of loose in
+    `tmp/`. The first decrypt of each process empties that directory of what a crashed or killed
+    run left there.
+- Android:
+  - The engine already deleted the previous temps on re-prepare, on errors, on stop and on
+    release.
+  - Decrypted chunks move to `cacheDir/DecryptedAudio/`, which is swept when the cache is created
+    (once per module). `deleteOnExit`, which never runs on Android, is gone.
+  - A failed write deletes its file.
+- Tests: `DecryptedAudioFilesTests.swift` (10, XCTest via Tuist; the package suite is 173/173) and
+  `DecryptedAudioFilesTest.kt` (5, JVM JUnit).
+- Ships with the next store build: native code.
+
 ## 2026-10-16 — The chunk-built session floor, Shanks only (SAT-143)
 
 - `src/playback/chunkFloor.ts`, new:
