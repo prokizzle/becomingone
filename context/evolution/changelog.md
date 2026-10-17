@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-10-16 — Each onboarding step navigates once per press (BOI-30)
+
+- Reproduced in a route test: every onboarding handler navigated on each call, with no guard.
+  `PrimaryButton` is a bare `Pressable`, `router.push` always adds a screen, and the stack fades
+  for 220 ms, so a second tap before the next step covered the first stacked that step twice. A
+  double tap on Ready's Back popped two screens, and on Begin it marked onboarding complete and
+  replaced into the tabs twice. The FMA-67 note that "each screen calls `router.push` twice" is the
+  Continue and Skip handlers, one push each.
+- `useNavigateOnce` (`src/navigation/`) lets the first navigation through and drops the rest until
+  the screen is focused again, so coming back to a step and continuing works. Welcome, Premise,
+  Primer, Intentions, Rhythm and Ready use it for every push, replace and back.
+- Shanks Awareness does not share these routes: its onboarding is one screen that steps in place
+  and ends in a single `replace` behind its own `busy` guard.
+- OTA-safe: `app/` and `src/` only, no lockfile change; the fingerprint hashes neither.
+
 ## 2026-10-15 — The anonymous-account note names what keeps an account (BOI-46)
 
 - `ANONYMOUS_RETENTION_NOTE` now asks service providers to delete their copies "where they hold

@@ -14,6 +14,7 @@ let readyProps: Record<string, () => Promise<void> | void> = {};
 
 jest.mock('expo-router', () => ({
   router: { replace: (href: string) => mockReplace(href), back: () => mockBack() },
+  useFocusEffect: () => {},
 }));
 jest.mock('../navigation/onboardingGateInstance', () => ({
   markOnboardingComplete: () => mockMarkComplete(),
