@@ -1,3 +1,4 @@
+import { CHUNK_SESSION_FLOOR_MS } from '../playback/chunkFloor';
 /** Explicit table mapping also keeps older BecomingOne clients on their original catalog. */
 export function catalogTables(catalog: unknown) {
   if (catalog !== undefined && catalog !== 'becomingone' && catalog !== 'shanks') {
@@ -15,6 +16,11 @@ export function catalogTables(catalog: unknown) {
     talks: shanks ? 'shanks_talks' : null,
     courseSessions: shanks ? 'shanks_course_sessions' : null,
   };
+}
+
+/** The shortest a chunk-built meditation may run, in ms (SAT-143): Shanks only; BecomingOne plays as built. */
+export function chunkSessionFloorMsFor(catalog: unknown): number | null {
+  return catalog === 'shanks' ? CHUNK_SESSION_FLOOR_MS : null;
 }
 
 /**

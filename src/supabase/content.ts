@@ -1,4 +1,5 @@
-import { supabase, ensureSupabaseAuth, COLUMNS, TABLES } from './config';
+import { supabase, ensureSupabaseAuth, CHUNK_SESSION_FLOOR_MS, COLUMNS, TABLES } from './config';
+import { flooredMeditation } from '../playback/chunkFloor';
 import {
   rowToMeditation, rowToChunk, rowToCourse, rowToTalk, assembleCourseSessions,
   type MeditationRow, type ChunkRow, type CourseRow, type CourseSessionRow, type TalkRow,
@@ -10,12 +11,49 @@ const MED_COLS = COLUMNS.meditations;
 const CHUNK_COLS = COLUMNS.chunks;
 const COURSE_COLS = COLUMNS.courses;
 
+/**
+ * PostgREST's `max_rows` (backend/supabase/config.toml): a response holds at most this many rows,
+ * and says nothing when it cuts one short. Aggregates are off on the project, so the chunk count
+ * pages through the rows instead.
+ */
+const CHUNK_PAGE_ROWS = 1000;
+
+/** How many chunks each of `ids` has, paged in a stable order so no row is read twice or missed. */
+async function chunkCounts(ids: readonly string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  for (let from = 0; ; from += CHUNK_PAGE_ROWS) {
+    const { data, error } = await supabase
+      .from(TABLES.chunks).select<string, Pick<ChunkRow, 'meditation_id'>>('meditation_id')
+      .in('meditation_id', ids)
+      .order('meditation_id').order('id')
+      .range(from, from + CHUNK_PAGE_ROWS - 1);
+    if (error) throw error;
+    const page = data ?? [];
+    for (const { meditation_id: id } of page) {
+      if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    if (page.length < CHUNK_PAGE_ROWS) return counts;
+  }
+}
+
+/**
+ * Rows as the app shows and plays them: a chunk-built Shanks meditation of two or more chunks is
+ * floored at 10:00 (SAT-143). BecomingOne, with no floor, skips the chunk count.
+ */
+async function toMeditations(rows: readonly MeditationRow[]): Promise<Meditation[]> {
+  const meditations = rows.map(rowToMeditation);
+  const ids = meditations.filter((m) => m.hasChunks).map((m) => m.id);
+  if (CHUNK_SESSION_FLOOR_MS === null || ids.length === 0) return meditations;
+  const counts = await chunkCounts(ids);
+  return meditations.map((m) => flooredMeditation(m, CHUNK_SESSION_FLOOR_MS, counts.get(m.id) ?? 0));
+}
+
 export async function listMeditations(): Promise<Meditation[]> {
   await ensureSupabaseAuth();
   const { data, error } = await selectWithStatusFallback(MED_COLS, (cols) =>
     supabase.from(TABLES.meditations).select<string, MeditationRow>(cols));
   if (error) throw error;
-  return (data as MeditationRow[]).map(rowToMeditation);
+  return toMeditations(data as MeditationRow[]);
 }
 
 export async function getMeditation(id: string): Promise<Meditation | null> {
@@ -23,7 +61,9 @@ export async function getMeditation(id: string): Promise<Meditation | null> {
   const { data, error } = await selectWithStatusFallback(MED_COLS, (cols) =>
     supabase.from(TABLES.meditations).select<string, MeditationRow>(cols).eq('id', id).maybeSingle());
   if (error) throw error;
-  return data ? rowToMeditation(data as MeditationRow) : null;
+  if (!data) return null;
+  const [meditation] = await toMeditations([data as MeditationRow]);
+  return meditation;
 }
 
 export async function getChunksForMeditation(meditationId: string): Promise<Chunk[]> {

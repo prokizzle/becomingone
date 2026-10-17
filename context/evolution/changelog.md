@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-10-16 — The chunk-built session floor, Shanks only (SAT-143)
+
+- `src/playback/chunkFloor.ts`, new:
+  - `CHUNK_SESSION_FLOOR_MS` (10:00).
+  - `MIN_CHUNK_GAP_MS`, which is 0. That is today's behaviour; SAT-142 picks the value.
+  - `MIN_FLOORED_CHUNKS` (2). A meditation with fewer chunks is not floored, because Android's
+    `computeSilenceMs` adds silence only between chunks and a lone chunk ends with its speech.
+  - `flooredMeditation`, which lifts a chunk-built meditation's duration to the floor when it has
+    at least `MIN_FLOORED_CHUNKS` chunks.
+  - `chunkedRecordedMs`, which grows a session so every gap gets the minimum, and caps a lone
+    chunk's session at its speech.
+- `catalog.ts` adds `chunkSessionFloorMsFor`, keyed by catalog: Shanks only, and null for
+  BecomingOne.
+- `config.ts` exports `CHUNK_SESSION_FLOOR_MS`.
+- `content.ts` floors the meditations it maps. For Shanks it counts their chunks; BecomingOne,
+  with no floor, skips it. The count pages through the chunk rows 1,000 at a time, ordered by
+  meditation and id. PostgREST's `max_rows` (1,000) cuts a longer response short without saying
+  so, and aggregates are off on the project. Without paging, a catalog past 1,000 chunks would
+  list some meditations unfloored while their detail screen floored them.
+- `PlayerRoute`'s target length goes through `chunkedRecordedMs`.
+- BecomingOne behaviour is unchanged.
+
 ## 2026-10-16 — Each onboarding step navigates once per press (BOI-30)
 
 - Reproduced in a route test: every onboarding handler navigated on each call, with no guard.
@@ -14,7 +36,6 @@
 - Shanks Awareness does not share these routes: its onboarding is one screen that steps in place
   and ends in a single `replace` behind its own `busy` guard.
 - OTA-safe: `app/` and `src/` only, no lockfile change; the fingerprint hashes neither.
-
 ## 2026-10-15 — The anonymous-account note names what keeps an account (BOI-46)
 
 - `ANONYMOUS_RETENTION_NOTE` now asks service providers to delete their copies "where they hold
