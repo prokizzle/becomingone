@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-10-18 — Separate Sentry field policy from scrub traversal
+
+- Move content-key and sensitive-parameter policy to `sentryScrubPolicy.ts`, matching the
+  GoodParts authority. The existing Sentry scrubber exports remain unchanged.
+- The parity test checks that this policy module stays byte-identical to GoodParts.
+
 ## 2026-10-16 — Decrypted chunks never outlive their playback (BOI-26)
 
 - iOS `meditation-audio`:

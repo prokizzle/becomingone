@@ -672,6 +672,8 @@ describe('parity with the GoodParts scrubber (BOI-25)', () => {
   // No shared package in this monorepo, so BecomingOne keeps its own copy of the GoodParts
   // scrubber, and Shanks Awareness imports this one. The denylists and the code must not drift:
   // a key GoodParts filters, BecomingOne must too, and a fix to the patterns lands in all copies.
+  const APP_POLICY = path.join(__dirname, '../../../goodparts/src/services/sentryScrubPolicy.ts');
+  const BO_POLICY = path.join(__dirname, 'sentryScrubPolicy.ts');
   const APP_SCRUBBER = path.join(__dirname, '../../../goodparts/src/services/sentryScrub.ts');
   const BO_SCRUBBER = path.join(__dirname, 'sentryScrub.ts');
 
@@ -681,9 +683,15 @@ describe('parity with the GoodParts scrubber (BOI-25)', () => {
     return [...block.matchAll(/^\s*["']([a-z0-9]+)["'],$/gm)].map((match) => match[1] as string);
   }
 
+  it('keeps the extracted policy identical', () => {
+    expect(readFileSync(BO_POLICY, 'utf8')).toBe(
+      readFileSync(APP_POLICY, 'utf8'),
+    );
+  });
+
   it.each(['const CONTENT_KEYS', 'const CONTENT_KEY_SUFFIXES'])('keeps %s identical', (marker) => {
-    const app = listAfter(readFileSync(APP_SCRUBBER, 'utf8'), marker);
-    const ours = listAfter(readFileSync(BO_SCRUBBER, 'utf8'), marker);
+    const app = listAfter(readFileSync(APP_POLICY, 'utf8'), marker);
+    const ours = listAfter(readFileSync(BO_POLICY, 'utf8'), marker);
 
     expect(ours.length).toBeGreaterThan(0);
     expect(ours).toEqual(app);
