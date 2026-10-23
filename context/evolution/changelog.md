@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-10-19 — Android pads a single-chunk session to its length (SAT-153)
+
+- Android `meditation-audio` now matches iOS `computeTrailingSilenceMs`. A session of one chunk
+  whose target is longer than its audio gets one trailing `SilenceMediaSource` after the chunk.
+  Before, `computeSilenceMs` returned 0 for fewer than two chunks, so the session ended with its
+  speech, and a chosen session length (SAT-124) overstated it.
+- `WireFormat.computeTrailingSilenceMs` is the pure rule, computed on the measured chunk length.
+  `ComposedTimeline` takes the trailing silence: it counts toward `totalMs`, and a time inside it
+  resolves to the last chunk at its end, in silence, at full volume. `ChunkDurations.fromPeriods`
+  expects the extra period when re-reading durations from ExoPlayer.
+- `MIN_FLOORED_CHUNKS` stays 2 in the app and `publish.py` until every supported store build has
+  this. Only its comment changes.
+- Tests: `WireFormatTest.kt`, `ComposedTimelineTest.kt` and `ChunkDurationsTest.kt` (JVM JUnit,
+  29 pass with `PlaybackStateTest`), mirroring the Swift single-chunk padding tests. The engine was
+  compiled against Media3 1.5.1 locally. Not run on a device.
+- Native change: the fingerprint moves, so it ships with the next BecomingOne/Shanks store build.
+
 ## 2026-10-18 — Separate Sentry field policy from scrub traversal
 
 - Move content-key and sensitive-parameter policy to `sentryScrubPolicy.ts`, matching the

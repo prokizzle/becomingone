@@ -43,7 +43,9 @@ export function sessionChunks(meditation: Meditation, chunks: readonly Chunk[]):
   the end of each chunk, an `.playback` audio session, the `audio` background mode, and
   `MPRemoteCommandCenter` play, pause, toggle and scrub handlers.
 - Android builds one ExoPlayer timeline from a `ConcatenatingMediaSource2` of decrypted chunk
-  files with `SilenceMediaSource` gaps, hosted by a foreground `MediaSessionService`.
+  files with `SilenceMediaSource` gaps, hosted by a foreground `MediaSessionService`. A
+  single-chunk session has no gap, so it gets one trailing `SilenceMediaSource` up to the
+  target length, as iOS pads it with `computeTrailingSilenceMs` (SAT-153).
 - A chunk whose URL cannot be resolved is dropped in `PlayerRoute` and reported to Sentry;
   the remaining chunks still play.
 - The ambient layer is a separate looping player in the same module (default volume 0.25 in
