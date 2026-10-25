@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-10-25 — The Supabase practice path is marked unreachable and server-refused (goodparts-eg0)
+
+- `src/supabase/reflections.ts` notes that practiceLog/router.ts never reaches it (BOI-42). The
+  server now refuses its writes too: no client INSERT or UPDATE on `reflections` and
+  `meditation_sessions`, and neither table in `supabase_realtime`. Comment only; no behaviour change.
+
 ## 2026-10-19 — Android pads a single-chunk session to its length (SAT-153)
 
 - Android `meditation-audio` now matches iOS `computeTrailingSilenceMs`. A session of one chunk
@@ -79,6 +85,7 @@
 - Shanks Awareness does not share these routes: its onboarding is one screen that steps in place
   and ends in a single `replace` behind its own `busy` guard.
 - OTA-safe: `app/` and `src/` only, no lockfile change; the fingerprint hashes neither.
+
 ## 2026-10-15 — The anonymous-account note names what keeps an account (BOI-46)
 
 - `ANONYMOUS_RETENTION_NOTE` now asks service providers to delete their copies "where they hold
@@ -189,6 +196,7 @@
   play one, so its session plays the meditation alone.
 - BecomingOne passes neither, so its behaviour is unchanged. Fingerprints unchanged (iOS
   `9e091c78…`, Android `45d9bcc7…`).
+
 ## 2026-10-13 — Practice-log switch for Shanks (SAT-135)
 
 - `src/supabase/config.ts` exports `PRACTICE_STORE` (`practiceStoreFor` in `catalog.ts`):
@@ -628,6 +636,7 @@
 - `.github/dependabot.yml` ignores semver-major bumps for `@babel/*`, `@react-native-firebase/*`,
   google-signin, react-native-url-polyfill, eslint and eslint-plugin-unicorn.
 - Fingerprint unchanged (iOS `24e7e78a`, 186 sources), because dev dependencies aren't inputs.
+
 ## 2026-09-30 — security dependency refresh
 
 - Refreshed the lockfile for seven Dependabot security updates: `brace-expansion` 1.1.15→1.1.21,

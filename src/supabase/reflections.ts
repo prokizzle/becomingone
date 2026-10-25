@@ -1,3 +1,10 @@
+/**
+ * The Supabase practice log, which neither app reaches: practiceLog/router.ts sends every read,
+ * write and subscription to the device store (BOI-42, SAT-135). The server refuses these writes
+ * too: no client holds INSERT or UPDATE on reflections or meditation_sessions, or on the Shanks
+ * twins, and none of the four tables is in supabase_realtime (goodparts-eg0, SAT-138), so the
+ * subscriptions below would never fire. Reviving this path needs those decisions made again first.
+ */
 import { supabase, ensureSupabaseAuth, TABLES } from './config';
 import { timestampLike } from './mappers';
 import { subscribeAndWait } from './channelReady';
