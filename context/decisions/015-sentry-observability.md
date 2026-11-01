@@ -100,10 +100,12 @@ Alternatives not documented in existing codebase.
 
 ## Outcomes
 
-Shanks Awareness Training runs these same capture and breadcrumb calls but never calls
-`Sentry.init`, so they report nothing from that app. `apps/shanks-awareness/src/sentryWiring.test.ts`
-fails if it ever gets an init that does not import `becomingone/src/observability/sentry`, so it
-would share this scrubber rather than keep a copy.
+Shanks Awareness Training runs these same capture and breadcrumb calls. Since goodparts-qn8
+(2026-10-30) it calls `Sentry.init` in `apps/shanks-awareness/src/sentry.ts`, to its own project,
+`shanks-awareness`, with this module's wiring. `apps/shanks-awareness/src/sentryWiring.test.ts`
+fails if that init does not install `becomingone/src/observability/sentry`'s hooks, so both apps
+share this scrubber rather than keep copies. A change to it changes what Shanks sends, and
+shanks-web's privacy policy describes it.
 
 ## Related
 

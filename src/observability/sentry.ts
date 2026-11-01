@@ -5,9 +5,10 @@
  * ./sentryScrub.ts. Native crashes are sent by the native SDK and never pass through here; the
  * Sentry project's server-side scrubbers cover those. Session replay is refused outright.
  *
- * Shanks Awareness runs this code's capture sites (playback, auth, session recording) but has no
- * `Sentry.init` of its own, so those calls are no-ops there. If it ever gets one, it imports this
- * module; apps/shanks-awareness/src/sentryWiring.test.ts holds it to that.
+ * Shanks Awareness runs this code's capture sites (playback, auth, session recording) and inits
+ * Sentry with this module, to its own project (apps/shanks-awareness/src/sentry.ts, goodparts-qn8);
+ * apps/shanks-awareness/src/sentryWiring.test.ts holds it to that. A change here changes what
+ * Shanks sends, which shanks-web's privacy policy describes.
  */
 import * as Sentry from '@sentry/react-native';
 import type { Breadcrumb, BreadcrumbHint, Event, Integration } from '@sentry/core';
