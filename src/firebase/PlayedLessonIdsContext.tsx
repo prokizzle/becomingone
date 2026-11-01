@@ -9,7 +9,8 @@
 //   1. Wrap the root layout in <PlayedLessonIdsProvider>.
 //   2. Replace `usePlayedLessonIds()` calls with `usePlayedLessonIdsCtx()`.
 
-import React, { createContext, useContext } from 'react';
+import type React from 'react';
+import { createContext, useContext } from 'react';
 import { usePlayedLessonIds } from './usePlayedLessonIds';
 import type { Async } from './asyncResult';
 

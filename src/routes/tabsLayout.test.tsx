@@ -1,6 +1,6 @@
 // The tabs layout is where launch lands (`/` matches (tabs)/index), so it holds the onboarding
 // gate (BOI-33): a fresh install is redirected to onboarding and never sees Today.
-import React from 'react';
+import type React from 'react';
 
 import TabLayout from '../../app/(tabs)/_layout';
 import { allText, render } from '../testing/render.testutil';

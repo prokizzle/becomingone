@@ -159,8 +159,8 @@ describe('scrubText', () => {
     const hostile = '"a",'.repeat(25_000);
     const started = Date.now();
 
-    scrubText(hostile, Infinity);
-    scrubText(`${hostile} is not valid JSON`, Infinity);
+    scrubText(hostile, Number.POSITIVE_INFINITY);
+    scrubText(`${hostile} is not valid JSON`, Number.POSITIVE_INFINITY);
 
     expect(Date.now() - started).toBeLessThan(500);
   });
@@ -169,7 +169,7 @@ describe('scrubText', () => {
     expect(MAX_SCAN_CHARS).toBe(16_384);
     const long = 'z'.repeat(MAX_SCAN_CHARS + 5);
 
-    expect(scrubText(long, Infinity)).toBe(`${'z'.repeat(MAX_SCAN_CHARS)}…[truncated]`);
+    expect(scrubText(long, Number.POSITIVE_INFINITY)).toBe(`${'z'.repeat(MAX_SCAN_CHARS)}…[truncated]`);
   });
 
   it('leaves a quote that only closes a JSON.parse message alone', () => {
@@ -273,7 +273,7 @@ describe('scrubData: names, limits and hostile values (GOO-865)', () => {
   it('keeps a bare name where names are not content', () => {
     const contexts = { os: { name: 'iOS' } };
 
-    expect(scrubData(contexts, Infinity, false)).toBe(contexts);
+    expect(scrubData(contexts, Number.POSITIVE_INFINITY, false)).toBe(contexts);
   });
 
   it('cuts a data string at exactly MAX_DATA_STRING_CHARS', () => {
@@ -520,8 +520,8 @@ describe('Firestore and Postgres text outside the known fields (SIM-237)', () =>
   it('scans a long run of assignments in linear time', () => {
     const hostile = 'a_'.repeat(8000);
     const started = Date.now();
-    scrubText(hostile, Infinity);
-    scrubText(`${hostile}=x`, Infinity);
+    scrubText(hostile, Number.POSITIVE_INFINITY);
+    scrubText(`${hostile}=x`, Number.POSITIVE_INFINITY);
     expect(Date.now() - started).toBeLessThan(1000);
   });
 });
@@ -1013,11 +1013,11 @@ describe('review follow-ups (GOO-877)', () => {
   const HYPHEN_RUN = 'a-'.repeat(MAX_SCAN_CHARS / 2);
 
   it('scans a run of hyphen-joined words in linear time', () => {
-    scrubText(HYPHEN_RUN.slice(0, 64), Infinity);
+    scrubText(HYPHEN_RUN.slice(0, 64), Number.POSITIVE_INFINITY);
     const started = Date.now();
 
-    scrubText(HYPHEN_RUN, Infinity);
-    scrubText(`${HYPHEN_RUN}: "x"`, Infinity);
+    scrubText(HYPHEN_RUN, Number.POSITIVE_INFINITY);
+    scrubText(`${HYPHEN_RUN}: "x"`, Number.POSITIVE_INFINITY);
 
     expect(Date.now() - started).toBeLessThan(1000);
   });
@@ -1064,9 +1064,9 @@ describe('review follow-ups (GOO-877)', () => {
   it('stays fast on a hostile run of at signs and address characters', () => {
     const started = Date.now();
 
-    scrubText('a@'.repeat(MAX_SCAN_CHARS / 2), Infinity);
-    scrubText(`a@${'b.'.repeat(MAX_SCAN_CHARS / 2)}`, Infinity);
-    scrubText(`${'a'.repeat(MAX_SCAN_CHARS - 10)}@x.co`, Infinity);
+    scrubText('a@'.repeat(MAX_SCAN_CHARS / 2), Number.POSITIVE_INFINITY);
+    scrubText(`a@${'b.'.repeat(MAX_SCAN_CHARS / 2)}`, Number.POSITIVE_INFINITY);
+    scrubText(`${'a'.repeat(MAX_SCAN_CHARS - 10)}@x.co`, Number.POSITIVE_INFINITY);
 
     expect(Date.now() - started).toBeLessThan(1000);
   });

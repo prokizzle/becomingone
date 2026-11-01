@@ -35,6 +35,7 @@ jest.mock('./config', () => {
         return q;
       },
       maybeSingle: async () => ({ data: filtered[0] ?? null, error: null }),
+      // biome-ignore lint/suspicious/noThenProperty: the mock is awaited like supabase-js's query builder.
       then: (resolve: (v: unknown) => unknown) => resolve({ data: filtered.slice(0, MOCK_MAX_ROWS), error: null }),
     };
     return q;

@@ -124,8 +124,7 @@ export function Scrubber({ livePosition, totalSeconds, onSeek, onScrubbingChange
         onPanResponderRelease: (_evt, gesture) => endGesture('release', gesture),
         onPanResponderTerminate: (_evt, gesture) => endGesture('terminate', gesture),
       }),
-    // endGesture reads only refs and stable setters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // biome-ignore lint/correctness/useExhaustiveDependencies: endGesture reads only refs and stable setters.
     [seekEnabled],
   );
 

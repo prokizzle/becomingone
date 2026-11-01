@@ -80,7 +80,6 @@ export function createDevicePracticeLog(deps: DevicePracticeLogDeps): DevicePrac
 
   function notify() {
     // A copy: a listener may unsubscribe while the others are told.
-    // eslint-disable-next-line unicorn/no-useless-spread
     for (const listener of [...listeners]) listener();
   }
 

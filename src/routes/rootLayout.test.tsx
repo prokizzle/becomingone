@@ -1,6 +1,6 @@
 // The root layout wraps the whole Stack in the account-keyed played-set provider (BOI-33), so the
 // played set follows a sign-in, a sign-out or a merge rather than the first account's.
-import React from 'react';
+import type React from 'react';
 import { Text } from 'react-native';
 
 import RootLayout from '../../app/_layout';

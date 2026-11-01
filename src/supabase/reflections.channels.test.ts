@@ -24,6 +24,7 @@ function mockSelect() {
   const query = {
     order: () => query,
     limit: async () => rows,
+    // biome-ignore lint/suspicious/noThenProperty: the mock is awaited like supabase-js's query builder.
     then: (resolve: (value: typeof rows) => unknown) => Promise.resolve(rows).then(resolve),
   };
   return query;

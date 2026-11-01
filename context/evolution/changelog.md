@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-10-28 — Biome replaces ESLint (BOI-40)
+
+- BecomingOne, its two native packages and Shanks lint with the root Biome install. ESLint 9, which
+  is end-of-life, leaves every one of their package.json files and both lockfiles, with every
+  `eslint.config.*`. Rule mapping, what was dropped and the React Compiler choice are in decision 021.
+- Biome's fixes: type-only `React` imports become `import type`, `Infinity`/`NaN` become `Number.*`
+  (not in `sentryScrub.ts`, which must match GoodParts' copy), and `.at(-1)`. Two thenable test mocks
+  and the web `+html.tsx` stylesheet carry a `biome-ignore` with its reason.
+- Fingerprint moves (lockfile and scripts): ships in the SDK 58 store build with the rest of stack #1227, with no OTA.
+
 ## 2026-10-25 — The Supabase practice path is marked unreachable and server-refused (goodparts-eg0)
 
 - `src/supabase/reflections.ts` notes that practiceLog/router.ts never reaches it (BOI-42). The

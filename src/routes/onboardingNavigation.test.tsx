@@ -88,7 +88,7 @@ describe('onboarding navigates once per press (BOI-30)', () => {
   it('navigates again after the person comes back to the step', async () => {
     await render(<PremiseRoute />);
     mockProps.Premise.onContinue();
-    mockFocus[mockFocus.length - 1](); // Back from Primer: Premise is focused again.
+    mockFocus.at(-1)!(); // Back from Primer: Premise is focused again.
     mockProps.Premise.onContinue();
     expect(mockPush).toHaveBeenCalledTimes(2);
   });

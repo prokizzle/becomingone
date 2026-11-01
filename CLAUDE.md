@@ -12,7 +12,7 @@ BecomingOne — an IFS-based meditation app. Expo SDK 56, React Native 0.85 (New
 npm run typecheck          # tsc --noEmit
 npm test                   # Jest unit tests
 npm run test:coverage      # Jest with coverage gates
-npm run lint               # eslint . (not run in CI)
+npm run lint               # Biome, from the repo root (BOI-40; needs tools/biome npm ci)
 npx expo start             # dev server
 npx expo run:ios           # build + run on simulator
 npx expo run:ios --device  # build + run on physical device

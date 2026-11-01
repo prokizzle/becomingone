@@ -1,7 +1,7 @@
 // SF-Symbol-style icon set, ported from bo-kit.jsx.
 // 1.6–1.8px rounded strokes. react-native-svg under the hood so it scales cleanly.
 
-import React from 'react';
+import type React from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { BO } from './tokens';
