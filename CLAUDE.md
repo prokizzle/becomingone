@@ -105,4 +105,6 @@ Every non-SDK runtime dependency here must also be in Shanks' `dependencies` wit
 (`node ../../scripts/check-meditation-shared-deps.mjs`, GOO-795) fails otherwise, because Shanks
 bundles this source against its own `node_modules`. SDK-owned packages (expo's
 `bundledNativeModules.json`, `expo`, `expo-*`, `@expo/*`, `@react-native/*`, `react`,
-`react-dom`, `react-native`) are exempt: `npx expo install --check` governs them per app.
+`react-dom`, `react-native`) are exempt: `npx expo install --check` governs them per app. So are the
+five `@react-native-firebase/*` packages, which Shanks must not declare: it resolves them to stubs
+and links no Firebase (GOO-1014).

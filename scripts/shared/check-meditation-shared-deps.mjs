@@ -25,6 +25,19 @@ import { fileURLToPath } from 'node:url';
 
 const SDK_OWNED_PATTERNS = [/^expo$/, /^expo-/, /^@expo\//, /^@react-native\//, /^react$/, /^react-dom$/, /^react-native$/];
 
+/**
+ * BecomingOne dependencies Shanks deliberately leaves out (GOO-1014, SAT-117). Shanks never runs
+ * Firebase: it resolves each of these to a throwing stub in apps/shanks-awareness/src/firebaseAbsent
+ * (metro.config.js, jest.config.js, tsconfig.json), so it links no Firebase pods.
+ */
+export const SHANKS_STUBBED = new Set([
+  '@react-native-firebase/app',
+  '@react-native-firebase/auth',
+  '@react-native-firebase/firestore',
+  '@react-native-firebase/functions',
+  '@react-native-firebase/storage',
+]);
+
 function isSdkOwned(name, sdkNames) {
   return sdkNames.has(name) || SDK_OWNED_PATTERNS.some((pattern) => pattern.test(name));
 }
@@ -37,11 +50,17 @@ function normalize(spec, appDir) {
 export function sharedDepMismatches(boPkg, shPkg, boDir, shDir, sdkNames = new Set()) {
   const bo = boPkg.dependencies ?? {};
   const sh = shPkg.dependencies ?? {};
-  return Object.keys(bo)
-    .filter((name) => !isSdkOwned(name, sdkNames))
+  const shared = Object.keys(bo)
+    .filter((name) => !isSdkOwned(name, sdkNames) && !SHANKS_STUBBED.has(name))
     .sort()
     .filter((name) => !(name in sh) || normalize(bo[name], boDir) !== normalize(sh[name], shDir))
     .map((name) => ({ name, becomingone: bo[name], shanks: sh[name] ?? null }));
+  // A stubbed package declared again would bring its native pods back.
+  const stubbedDeclared = Object.keys({ ...sh, ...(shPkg.devDependencies ?? {}) })
+    .filter((name) => SHANKS_STUBBED.has(name))
+    .sort()
+    .map((name) => ({ name, becomingone: bo[name] ?? null, shanks: sh[name] ?? shPkg.devDependencies[name], stubbed: true }));
+  return [...shared, ...stubbedDeclared];
 }
 
 const OWN_SEARCH_PATHS = ['./node_modules'];
@@ -158,10 +177,21 @@ function reportMismatches(mismatches) {
     return;
   }
   console.error('Shanks and BecomingOne disagree on shared runtime dependencies (GOO-795):');
-  for (const { name, becomingone, shanks } of mismatches) {
-    console.error(`  ${name}: becomingone ${becomingone}, shanks-awareness ${shanks ?? 'missing'}`);
+  for (const { name, becomingone, shanks, stubbed } of mismatches) {
+    if (stubbed) console.error(`  ${name}: Shanks resolves it to a stub (GOO-1014) and must not declare it (${shanks})`);
+    else console.error(`  ${name}: becomingone ${becomingone}, shanks-awareness ${shanks ?? 'missing'}`);
   }
-  console.error('Declare the same range in both apps/*/package.json and reinstall both.');
+  for (const line of remediationLines(mismatches)) console.error(line);
+}
+
+/** What to do about the mismatches: align a shared range, or drop a stubbed package from Shanks. */
+export function remediationLines(mismatches) {
+  const lines = [];
+  if (mismatches.some((m) => !m.stubbed)) lines.push('Declare the same range in both apps/*/package.json and reinstall both.');
+  if (mismatches.some((m) => m.stubbed)) {
+    lines.push('Remove each stubbed package from apps/shanks-awareness/package.json and reinstall Shanks.');
+  }
+  return lines;
 }
 
 function reportAutolinking({ configIssue, foreign, checkedLive }) {

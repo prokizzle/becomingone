@@ -4,6 +4,7 @@ import {
   autolinkingSearchPathsIssue,
   foreignNativeModulePaths,
   liveCheckRequirementIssue,
+  remediationLines,
   sharedDepMismatches,
 } from './check-meditation-shared-deps.mjs';
 
@@ -20,8 +21,8 @@ test('passes when every shared runtime dependency is declared identically', () =
 
 test('reports a shared dependency declared with a different range', () => {
   assert.deepEqual(
-    check({ '@react-native-firebase/app': '^26.4.0' }, { '@react-native-firebase/app': '^24.0.0' }),
-    [{ name: '@react-native-firebase/app', becomingone: '^26.4.0', shanks: '^24.0.0' }],
+    check({ zustand: '^5.0.15' }, { zustand: '^4.0.0' }),
+    [{ name: 'zustand', becomingone: '^5.0.15', shanks: '^4.0.0' }],
   );
 });
 
@@ -127,4 +128,27 @@ test('a required live check fails without Shanks installed', () => {
 
 test('an optional live check never fails on what is installed', () => {
   assert.equal(liveCheckRequirementIssue({ required: false, shanksInstalled: false, becomingoneInstalled: false }), null);
+});
+
+test('leaves out the Firebase packages Shanks resolves to stubs (GOO-1014), and fails if Shanks declares one', () => {
+  assert.deepEqual(check({ '@react-native-firebase/app': '^26.4.0', zustand: '^5.0.15' }, { zustand: '^5.0.15' }), []);
+  assert.deepEqual(
+    check({ '@react-native-firebase/auth': '^26.4.0' }, { '@react-native-firebase/auth': '^26.4.0' }),
+    [{ name: '@react-native-firebase/auth', becomingone: '^26.4.0', shanks: '^26.4.0', stubbed: true }],
+  );
+  assert.deepEqual(
+    sharedDepMismatches({ dependencies: {} }, { dependencies: {}, devDependencies: { '@react-native-firebase/app': '^26.4.0' } }, BO_DIR, SH_DIR, SDK),
+    [{ name: '@react-native-firebase/app', becomingone: null, shanks: '^26.4.0', stubbed: true }],
+  );
+});
+
+test('remediation names the fix each kind of mismatch needs (review of #1220)', () => {
+  const shared = { name: 'zustand', becomingone: '^5.0.15', shanks: '^5.0.14' };
+  const stubbed = { name: '@react-native-firebase/app', becomingone: null, shanks: '^26.4.0', stubbed: true };
+  const sameRange = 'Declare the same range in both apps/*/package.json and reinstall both.';
+  const remove = 'Remove each stubbed package from apps/shanks-awareness/package.json and reinstall Shanks.';
+  assert.deepEqual(remediationLines([shared]), [sameRange]);
+  assert.deepEqual(remediationLines([stubbed]), [remove]);
+  assert.deepEqual(remediationLines([shared, stubbed]), [sameRange, remove]);
+  assert.deepEqual(remediationLines([]), []);
 });
