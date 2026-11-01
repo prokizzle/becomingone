@@ -6,8 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Sentry from '@sentry/react-native';
 
 import { deleteAnonymousAccount, type DeletionResult } from '../account/deletion';
-import { playbackManager } from '../playback/manager';
-import { usePlaybackStore } from '../playback/store';
+import { forgetPlayback } from '../playback/forgetPlayback';
 import { EXPECTED_CALLER_HEADER } from './expectedCaller';
 import { AUTH_STORAGE_KEY, ensureSupabaseAuth, supabase } from './config';
 
@@ -51,9 +50,6 @@ export async function deleteMyData(
     confirmedUid,
   );
   // Whatever was playing belongs to data that is gone: stop it and forget it, as an account change does.
-  await playbackManager.stop().catch((err: unknown) => report('stop_playback_after_delete_failed', err));
-  usePlaybackStore.getState().clear();
-  // Where each meditation was stopped is practice data too: a fresh start begins every lesson anew.
-  usePlaybackStore.setState({ lastProgress: 0, lastProgressByLesson: {} });
+  await forgetPlayback(report);
   return result;
 }

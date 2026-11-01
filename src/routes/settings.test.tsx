@@ -40,6 +40,9 @@ jest.mock('../supabase/config', () => ({
   },
 }));
 jest.mock('../supabase/deletionClient', () => ({ deleteMyData: (...args: unknown[]) => mockDeleteMyData(...args) }));
+const mockForgetPlayback = jest.fn(async () => undefined);
+jest.mock('../playback/forgetPlayback', () => ({ forgetPlayback: () => mockForgetPlayback() }));
+jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
 jest.mock('../firebase/auth', () => ({ useAuthUser: () => mockUser }));
 jest.mock('../practiceLog/becomingOneLog', () => ({
   BECOMINGONE_LOG_PREFIX: 'becomingone-log-v1:',
@@ -103,6 +106,40 @@ describe('Settings route (BOI-42)', () => {
     mockUseSupabase = false;
     const firebase = await render(<SettingsRoute />);
     expect(queryAllByText(firebase, 'Delete my data')).toHaveLength(0);
+  });
+
+  it('Start fresh on this phone confirms, clears the phone, keeps the account and starts onboarding again', async () => {
+    const screen = await render(<SettingsRoute />);
+    await press(getByText(screen, 'Start fresh on this phone'));
+    expect(jest.mocked(Alert.alert).mock.lastCall?.[0]).toBe('Start fresh?');
+    await confirm('Start fresh');
+    expect(mockClearAll).toHaveBeenCalledTimes(1);
+    expect(mockRemoveItem).toHaveBeenCalledWith('becomingone.onboarding-complete.v1');
+    expect(mockForgetPlayback).toHaveBeenCalledTimes(1);
+    expect(mockDeleteMyData).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/onboarding');
+    // No done dialog: landing on onboarding is the confirmation.
+    expect(jest.mocked(Alert.alert)).toHaveBeenCalledTimes(1);
+  });
+
+  it('Start fresh is offered on the Firebase backend and without a session too', async () => {
+    mockUseSupabase = false;
+    mockUser = null;
+    const screen = await render(<SettingsRoute />);
+    expect(queryAllByText(screen, 'Start fresh on this phone')).toHaveLength(1);
+    await press(getByText(screen, 'Start fresh on this phone'));
+    await confirm('Start fresh');
+    expect(mockClearAll).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith('/onboarding');
+  });
+
+  it('a failed Start fresh says so and stays in Settings', async () => {
+    mockClearAll.mockRejectedValueOnce(new Error('storage'));
+    const screen = await render(<SettingsRoute />);
+    await press(getByText(screen, 'Start fresh on this phone'));
+    await confirm('Start fresh');
+    expect(jest.mocked(Alert.alert)).toHaveBeenLastCalledWith('Couldn’t start fresh', expect.any(String));
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('opens the licenses and goes back', async () => {

@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-11-01 — Settings: Start fresh on this phone (goodparts-emf)
+
+- Settings gains "Start fresh on this phone" above Delete my data: the on-phone half of the delete
+  with the account kept. `account/becomingOneReset.ts` clears the practice log and the onboarding
+  flag (`clearBecomingOneDevice`) and forgets playback, then the route lands on onboarding. No
+  server call, so every build offers it, Firebase included; Delete my data stays gated on
+  `USE_SUPABASE`. Copy approved by Nick 2026-11-01: button "Start fresh on this phone", title
+  "Start fresh?", action "Start fresh"; the confirm names the same `WIPED_ON_PHONE` list as the
+  delete confirm, so the two stay in step. A failed clear says "Couldn’t start fresh" and stays
+  in Settings; no done dialog, landing on onboarding is the confirmation.
+- `playback/forgetPlayback.ts` is the stop, store clear and resume-position reset that
+  `supabase/deletionClient.ts` ran inline; both flows call it now.
+- `Settings` takes a `reset` prop beside `deletion`. Both buttons lock while either runs.
+- Investigation recorded on the bead: production builds (31-34) run on Supabase through the EAS
+  `production` environment (`EXPO_PUBLIC_USE_SUPABASE=true`); only development and preview are
+  Firebase. BOI-20's 2026-10-23 audit is corrected in a comment there.
+- Tests: `becomingOneReset.test.ts`, `forgetPlayback.test.ts`, three new cases in
+  `routes/settings.test.tsx`. Fingerprint unchanged (src only).
+
 ## 2026-10-28 — The device practice log reports finished lessons (SAT-147, Shanks)
 
 - `DevicePracticeLog.subscribeFinishedLessons` emits the lesson ids with a completed session on the
