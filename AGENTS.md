@@ -2,11 +2,11 @@
 
 ## Expo version — read versioned docs
 
-Read the exact versioned docs at https://docs.expo.dev/versions/v56.0.0/ before writing any Expo, expo-router, or expo-module code. This project uses Expo SDK 56 and React Native 0.85 with the New Architecture enabled.
+Read the exact versioned docs at https://docs.expo.dev/versions/v58.0.0/ before writing any Expo, expo-router, or expo-module code. This project uses Expo SDK 58 and React Native 0.88 with the New Architecture enabled.
 
 ## Project overview
 
-BecomingOne is an IFS-based meditation app, iOS first, with Android implementations of both native modules. Built with Expo SDK 56, React Native 0.85 (New Architecture), and Firebase (anonymous auth, Firestore, Functions, Storage). Two custom native modules handled as local npm packages under `packages/`.
+BecomingOne is an IFS-based meditation app, iOS first, with Android implementations of both native modules. Built with Expo SDK 58, React Native 0.88 (New Architecture), and Firebase (anonymous auth, Firestore, Functions, Storage). Two custom native modules handled as local npm packages under `packages/`.
 
 - **Bundle ID**: `com.feelingmindful.becomingone`
 - **EAS project**: `31b0261c-4482-449a-ac9b-716fa4265dc5`

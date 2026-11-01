@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-10-28 — Expo SDK 58: React Native 0.88 and the iOS scene life cycle (SAT-154)
+
+- BecomingOne moves from SDK 56 to SDK 58 (expo 58.0.19, React Native 0.88.0, React 19.3.0) with
+  Shanks, every SDK-owned package on SDK 58's pins: reanimated 4.7.1 with worklets 0.13.0, screens
+  4.30, `@sentry/react-native` 8.28 and jest 30 among them. An exception to the Expo-57 pin policy
+  for these two apps only (Nick); it supersedes GOO-565. Decision 022.
+- The SDK 58 template generates `SceneDelegate.swift` and the scene manifest, so the apps adopt the
+  UIScene life cycle the iOS 27 SDK requires with no configuration of ours.
+- `fingerprint.config.cjs` sets `preset: 'strict'`: SDK 58's default `balanced` preset would hash
+  our in-repo native packages and plugins by name and version only.
+- Android release builds keep R8 off (`enableMinifyInReleaseBuilds: false`); turning it on is
+  goodparts-pow. EAS images are pinned by full name on every profile.
+- `@react-native-firebase` stays on 26.4: 27.0 is Swift Package Manager only.
+- `useColorScheme` drops its `'unspecified'` branch, which RN 0.88 no longer reports.
+- `meditation-popup`'s Android module declares `react-android` itself: SDK 58's
+  `expo-modules-core` no longer exports it, and `ReactSurface` failed to resolve.
+- The first Android release build failed in `prepareLibraryDefinitionsRelease`: Firebase Auth's
+  `play:integrity`, `play:core-common` and `re2j` name license ids whose text no POM or archive
+  carries. `plugins/withFirebaseAuthLicenses.js` writes the captured texts (Play Integrity API
+  terms, Play Core SDK terms, re2j's LICENSE at `re2j-1.6`). It is BecomingOne's own because the
+  shared `androidLicenses` captures would move GoodParts' fingerprint, and Shanks links no Firebase.
+- Fingerprints: iOS `c5b72044` → `b85a1bd1`, Android `055f848a` → `e52353ed`.
+  Store build.
+
 ## 2026-10-28 — Biome replaces ESLint (BOI-40)
 
 - BecomingOne, its two native packages and Shanks lint with the root Biome install. ESLint 9, which

@@ -22,6 +22,10 @@ BecomingOne embeds a native, offline license list and opens it from Settings.
   and fails when a font file changes without its license text being rechecked. That gives
   three font notices: Inter, Lora and SpaceMono. The app loads only Lora and Inter at runtime
   ([Decision: In-House Design Tokens and Primitives](017-design-tokens-primitives.md)).
+- `./plugins/withFirebaseAuthLicenses.js`, listed before the shared plugin, adds the captured
+  texts for three Android license ids Firebase Auth's dependencies name without any text:
+  `play:integrity`, `play:core-common` and `re2j` (SAT-154). They stay out of the shared
+  `androidLicenses` captures, which are a GoodParts fingerprint input.
 - CI exports iOS and Android bundles with source maps and runs
   `node ../../scripts/mobile-notices.mjs . <export dir>` against them
   (`.github/workflows/becomingone.yml`).

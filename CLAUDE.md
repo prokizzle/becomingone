@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-BecomingOne — an IFS-based meditation app. Expo SDK 56, React Native 0.85 (New Architecture enabled). iOS first; both native modules also ship Android (Kotlin) implementations. File-based routing via expo-router with typed routes. Firebase backend by default (anonymous auth, Firestore, Functions, Storage); `src/supabase/` is used instead when `EXPO_PUBLIC_USE_SUPABASE=true` or the catalog is `shanks`, so Shanks Awareness always runs on Supabase. CI is the monorepo's `becomingone.yml`, a matrix that also runs `apps/shanks-awareness`.
+BecomingOne — an IFS-based meditation app. Expo SDK 58, React Native 0.88 (New Architecture enabled). iOS first; both native modules also ship Android (Kotlin) implementations. File-based routing via expo-router with typed routes. Firebase backend by default (anonymous auth, Firestore, Functions, Storage); `src/supabase/` is used instead when `EXPO_PUBLIC_USE_SUPABASE=true` or the catalog is `shanks`, so Shanks Awareness always runs on Supabase. CI is the monorepo's `becomingone.yml`, a matrix that also runs `apps/shanks-awareness`.
 
 ## Commands
 
