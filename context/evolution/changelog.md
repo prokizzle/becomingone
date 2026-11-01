@@ -1,5 +1,35 @@
 # Changelog
 
+## 2026-10-28 — Android: the ambient bed pauses with the meditation on an interruption (SAT-145)
+
+- The bed's ExoPlayer takes no audio focus, so a call, another app's audio or unplugged headphones
+  paused the meditation and left the bed playing, on the speaker after an unplug. iOS already
+  followed the audio session's events.
+- `MeditationPlaybackEngine` now reports the main player's own interruptions through
+  `EngineListener.onInterruption`: a focus loss (`PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS`),
+  becoming noisy (`…_AUDIO_BECOMING_NOISY`), a transient loss
+  (`PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS`) and its end. A user's pause is none
+  of these.
+- `AmbientInterruptions` holds iOS `AmbientPlayer`'s rules, pure and unit-tested: pause on
+  any of them; the end of a transient loss resumes; a lost output waits for the meditation to
+  play again and sticks through a later interruption. `AmbientPlayer.handle` applies them, the
+  module resumes a system-paused bed when the engine reports playing, and starting or stopping the
+  bed clears a pending pause.
+- A pause made during a transient loss fires no `onIsPlayingChanged`: playback had already
+  stopped. The engine now also checks for a pause on `onPlayWhenReadyChanged`
+  (`PlaybackState.reportsPause`, unit-tested). Before, the state stayed `playing`, JS never heard
+  `paused`, and the next play emitted nothing, so the system-paused bed stayed silent.
+- Two more gaps from review of #1223. An interruption that arrives while the bed is still
+  downloading now holds it: the new player starts paused (`AmbientInterruptions.startsPlaying`;
+  iOS clears the system pause before the download, not after it, and plays only if none arrived),
+  and the meditation playing again resumes it. On Android the bed now handles becoming noisy
+  itself (`setHandleAudioBecomingNoisy`) and records the unplug, so with the voice already paused an
+  unplug no longer moves the bed to the speaker; iOS already hears it from the session's route
+  change. `AudioInterruption.ofPlayWhenReadyChange` maps a pause to its interruption for both
+  players. Kotlin and XCTest regression cases cover each.
+- Native: Android's fingerprint moves (on this stack, Shanks android `5d1c775f` to `3493bde8`; iOS unchanged), so
+  this needs a store build. It ships in the SDK 58 store build with the rest of stack #1227, with no OTA.
+
 ## 2026-10-28 — Expo SDK 58: React Native 0.88 and the iOS scene life cycle (SAT-154)
 
 - BecomingOne moves from SDK 56 to SDK 58 (expo 58.0.19, React Native 0.88.0, React 19.3.0) with
