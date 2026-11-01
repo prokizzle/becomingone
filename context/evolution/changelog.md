@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-10-28 — A session's length can change while it plays (SAT-144, Shanks)
+
+- `playbackManager.retargetSession` prepares the loaded session again at a new target length and
+  resumes at the start of the chunk the listener was in (`chunkStartFraction`, 500 ms early so no
+  word is clipped; in the silence after a chunk, the next chunk). It keeps the clientSessionId and
+  the JS mindful window's start, and marks the prepare `resume` with the same chunks, so native
+  keeps its start too: one finish, one recorded session, one mindful sample.
+- `PlayerRoute` takes `adjustableLength` (Shanks only): the player view gets a `sessionLength`
+  controller for a meditation of two or more chunks. A change sets the route's `minutes` param and
+  retargets the session. BecomingOne passes nothing, so its player is unchanged.
+- `NowPlayingSnapshot.sessionMinutes` records the chosen length, so a mini-player reopen keeps it.
+- Opening the player for the session in progress keeps the length it plays at, even when the page
+  that opened it pushed an older choice (`sessionMinutesOnOpen`); the engine is reused, not prepared
+  again, so the picker, the scrubber and the snapshot now match the audio. Review of #1224.
+
 ## 2026-10-28 — Android: the ambient bed pauses with the meditation on an interruption (SAT-145)
 
 - The bed's ExoPlayer takes no audio focus, so a call, another app's audio or unplugged headphones

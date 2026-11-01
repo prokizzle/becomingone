@@ -61,6 +61,16 @@ export interface PlayerAmbientController {
   onToggle: () => void;
 }
 
+/**
+ * The session's length, changeable while it plays (SAT-144, Shanks). `recordedSeconds` is the
+ * recording's own length; `minutes` the chosen length, null as recorded.
+ */
+export interface PlayerSessionLengthController {
+  recordedSeconds: number;
+  minutes: number | null;
+  onChange: (minutes: number | null) => void;
+}
+
 export interface PlayerProps {
   status?: 'loading' | 'ready' | 'error';
   lessonId?: string;
@@ -80,6 +90,8 @@ export interface PlayerProps {
   onMore?: () => void;
   // Optional explicit "End session". When omitted the link is hidden.
   onEndSession?: () => void;
+  // Optional session-length control (SAT-144). Omitted for talks and single-chunk sessions.
+  sessionLength?: PlayerSessionLengthController;
 }
 
 export function Player({
