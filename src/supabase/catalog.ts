@@ -1,4 +1,4 @@
-import { CHUNK_SESSION_FLOOR_MS } from '../playback/chunkFloor';
+import { CHUNK_SESSION_FLOOR_MS, CLOSING_BELL_RESERVE_MS, MIN_CHUNK_GAP_MS } from '../playback/chunkFloor';
 /** Explicit table mapping also keeps older BecomingOne clients on their original catalog. */
 export function catalogTables(catalog: unknown) {
   if (catalog !== undefined && catalog !== 'becomingone' && catalog !== 'shanks') {
@@ -21,6 +21,16 @@ export function catalogTables(catalog: unknown) {
 /** The shortest a chunk-built meditation may run, in ms (SAT-143): Shanks only; BecomingOne plays as built. */
 export function chunkSessionFloorMsFor(catalog: unknown): number | null {
   return catalog === 'shanks' ? CHUNK_SESSION_FLOOR_MS : null;
+}
+
+/** The least silence between two chunks, in ms (SAT-142): Shanks only; BecomingOne keeps none. */
+export function chunkMinGapMsFor(catalog: unknown): number {
+  return catalog === 'shanks' ? MIN_CHUNK_GAP_MS : 0;
+}
+
+/** The room kept for the closing bell, rung or not, in ms (review of #1225): Shanks only. */
+export function chunkBellReserveMsFor(catalog: unknown): number {
+  return catalog === 'shanks' ? CLOSING_BELL_RESERVE_MS : 0;
 }
 
 /**

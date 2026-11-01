@@ -1,4 +1,4 @@
-import { supabase, ensureSupabaseAuth, CHUNK_SESSION_FLOOR_MS, COLUMNS, TABLES } from './config';
+import { supabase, ensureSupabaseAuth, CHUNK_BELL_RESERVE_MS, CHUNK_MIN_GAP_MS, CHUNK_SESSION_FLOOR_MS, COLUMNS, TABLES } from './config';
 import { flooredMeditation } from '../playback/chunkFloor';
 import {
   rowToMeditation, rowToChunk, rowToCourse, rowToTalk, assembleCourseSessions,
@@ -13,39 +13,42 @@ const COURSE_COLS = COLUMNS.courses;
 
 /**
  * PostgREST's `max_rows` (backend/supabase/config.toml): a response holds at most this many rows,
- * and says nothing when it cuts one short. Aggregates are off on the project, so the chunk count
- * pages through the rows instead.
+ * and says nothing when it cuts one short. Aggregates are off on the project, so the chunk
+ * durations page through the rows instead.
  */
 const CHUNK_PAGE_ROWS = 1000;
 
-/** How many chunks each of `ids` has, paged in a stable order so no row is read twice or missed. */
-async function chunkCounts(ids: readonly string[]): Promise<Map<string, number>> {
-  const counts = new Map<string, number>();
+/** Each of `ids`' chunk durations, paged in a stable order so no row is read twice or missed. */
+async function chunkDurations(ids: readonly string[]): Promise<Map<string, number[]>> {
+  const durations = new Map<string, number[]>();
   for (let from = 0; ; from += CHUNK_PAGE_ROWS) {
     const { data, error } = await supabase
-      .from(TABLES.chunks).select<string, Pick<ChunkRow, 'meditation_id'>>('meditation_id')
+      .from(TABLES.chunks).select<string, Pick<ChunkRow, 'meditation_id' | 'duration'>>('meditation_id,duration')
       .in('meditation_id', ids)
       .order('meditation_id').order('id')
       .range(from, from + CHUNK_PAGE_ROWS - 1);
     if (error) throw error;
     const page = data ?? [];
-    for (const { meditation_id: id } of page) {
-      if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+    for (const { meditation_id: id, duration } of page) {
+      if (id) durations.set(id, [...(durations.get(id) ?? []), Number(duration)]);
     }
-    if (page.length < CHUNK_PAGE_ROWS) return counts;
+    if (page.length < CHUNK_PAGE_ROWS) return durations;
   }
 }
 
 /**
  * Rows as the app shows and plays them: a chunk-built Shanks meditation of two or more chunks is
- * floored at 10:00 (SAT-143). BecomingOne, with no floor, skips the chunk count.
+ * floored at 10:00 (SAT-143) and keeps its minimum gaps (SAT-142) and the closing bell's room, rung
+ * or not (review of #1225), the length the player plays.
+ * BecomingOne, with no floor, skips the chunk read.
  */
 async function toMeditations(rows: readonly MeditationRow[]): Promise<Meditation[]> {
   const meditations = rows.map(rowToMeditation);
   const ids = meditations.filter((m) => m.hasChunks).map((m) => m.id);
   if (CHUNK_SESSION_FLOOR_MS === null || ids.length === 0) return meditations;
-  const counts = await chunkCounts(ids);
-  return meditations.map((m) => flooredMeditation(m, CHUNK_SESSION_FLOOR_MS, counts.get(m.id) ?? 0));
+  const durations = await chunkDurations(ids);
+  return meditations.map((m) =>
+    flooredMeditation(m, CHUNK_SESSION_FLOOR_MS, durations.get(m.id) ?? [], CHUNK_MIN_GAP_MS, CHUNK_BELL_RESERVE_MS));
 }
 
 export async function listMeditations(): Promise<Meditation[]> {

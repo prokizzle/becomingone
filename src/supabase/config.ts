@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { catalogColumns, catalogTables, chunkSessionFloorMsFor, practiceStoreFor, type PracticeStoreKind } from './catalog';
+import { catalogColumns, catalogTables, chunkBellReserveMsFor, chunkMinGapMsFor, chunkSessionFloorMsFor, practiceStoreFor, type PracticeStoreKind } from './catalog';
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type Session } from '@supabase/supabase-js';
@@ -18,6 +18,10 @@ export const COLUMNS = catalogColumns(catalog);
 export const IS_SHANKS_CATALOG = catalog === 'shanks';
 /** The shortest a chunk-built meditation runs (SAT-143), or null to play as built. */
 export const CHUNK_SESSION_FLOOR_MS = chunkSessionFloorMsFor(catalog);
+/** The least silence between two chunks (SAT-142), or 0 for none. */
+export const CHUNK_MIN_GAP_MS = chunkMinGapMsFor(catalog);
+/** The room a floored session keeps for its closing bell, rung or not (review of #1225), or 0. */
+export const CHUNK_BELL_RESERVE_MS = chunkBellReserveMsFor(catalog);
 export const USE_SUPABASE = IS_SHANKS_CATALOG || process.env.EXPO_PUBLIC_USE_SUPABASE === 'true';
 /**
  * Where reflections and session history live (SAT-135): 'device' for Shanks, 'supabase' for

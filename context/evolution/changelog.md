@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-10-28 — A minimum gap between chunks and a closing bell chunk (SAT-142, SAT-146, Shanks)
+
+- `MIN_CHUNK_GAP_MS` is 5000 (SAT-142). It applies through `chunkMinGapMsFor`, which returns it for
+  the Shanks catalog and 0 for BecomingOne, exposed as `CHUNK_MIN_GAP_MS` in `supabase/config.ts`.
+  `chunkedRecordedMs` takes the gap explicitly. `flooredMeditation` takes each chunk's duration
+  instead of a count, so a listed length includes the gaps. `content.ts` pages through
+  `meditation_id,duration` to get them.
+- `PlayerRoute` takes `findClosingBell` (SAT-146, Shanks only). It is called as a session loads,
+  never for a talk, and appends the bell as a last `closing` chunk (`withClosingBell`). The session
+  length counts it as one more chunk, so the gap before it equals the others. Its re-signer keeps the
+  bell. The length control still counts spoken chunks only (`spokenChunkCount`). A bell that fails
+  to load rings none and never fails the session. BecomingOne passes nothing, so its player is
+  unchanged.
+- No native change: both engines already play `file://` chunk URLs (`AudioEngine.resolveLocalURL`,
+  `MeditationPlaybackEngine.resolveChunkFile`).
+- Reopening the player for the session in progress keeps the bell it loaded with (`sessionBell`,
+  `playbackManager.loadedChunks`), not the Settings switch as it reads now: the engine reuses the
+  loaded chunks, so a re-read showed a length the audio did not have, and a length change then
+  retargeted below the audio and dropped the gaps. Review of #1225.
+
 ## 2026-10-28 — A session's length can change while it plays (SAT-144, Shanks)
 
 - `playbackManager.retargetSession` prepares the loaded session again at a new target length and
