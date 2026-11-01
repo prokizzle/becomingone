@@ -31,6 +31,7 @@ export function practiceLogKeys(logPrefix: string) {
   const sessionPrefix = `${logPrefix}session:`;
   return {
     reflectionPrefix,
+    sessionPrefix,
     reflectionKey: (id: string) => `${reflectionPrefix}${id}`,
     sessionKey: (clientSessionId: string) => `${sessionPrefix}${clientSessionId}`,
   };
@@ -62,11 +63,21 @@ export interface DevicePracticeLogDeps {
 export interface DevicePracticeLog extends PracticeLogStore {
   /** Deletes every key under clearPrefixes on this phone. */
   clearAll(): Promise<void>;
+  /**
+   * The lesson ids with a completed session on this phone (a finished meditation or talk), now and
+   * after every change, until unsubscribed. SAT-147 reads a finished talk from it.
+   */
+  subscribeFinishedLessons(onChange: (lessonIds: ReadonlySet<string>) => void): Promise<() => void>;
 }
 
 export function createDevicePracticeLog(deps: DevicePracticeLogDeps): DevicePracticeLog {
   const { storage, report } = deps;
-  const { reflectionPrefix: REFLECTION_PREFIX, reflectionKey, sessionKey } = practiceLogKeys(deps.logPrefix);
+  const {
+    reflectionPrefix: REFLECTION_PREFIX,
+    sessionPrefix: SESSION_PREFIX,
+    reflectionKey,
+    sessionKey,
+  } = practiceLogKeys(deps.logPrefix);
   const unreadable = () => new Error(`Unreadable ${deps.appName} practice log record skipped`);
   const listeners = new Set<() => void>();
   let writes: Promise<unknown> = Promise.resolve();
@@ -96,15 +107,28 @@ export function createDevicePracticeLog(deps: DevicePracticeLogDeps): DevicePrac
     return out.sort(newestFirst);
   }
 
+  async function loadFinishedLessons(): Promise<ReadonlySet<string>> {
+    const keys = (await storage.getAllKeys()).filter((k) => k.startsWith(SESSION_PREFIX));
+    const entries = await storage.multiGet(keys);
+    const out = new Set<string>();
+    for (const [key, raw] of entries) {
+      if (raw === null) continue;
+      const record = readSession(key.slice(SESSION_PREFIX.length), raw);
+      if (!record) report(unreadable());
+      else if (record.completed) out.add(record.lessonId);
+    }
+    return out;
+  }
+
   /**
    * Emits now, then again after every change, until unsubscribed. Only the newest load emits. The
    * listener is added before the first load, so a save that lands during it is not missed.
    */
-  async function subscribe(emit: (records: StoredReflection[]) => void): Promise<() => void> {
+  async function subscribe<T>(load: () => Promise<T>, emit: (records: T) => void): Promise<() => void> {
     let active = true;
     let latest = 0;
     const refresh = async (ticket: number) => {
-      const records = await loadReflections();
+      const records = await load();
       if (active && ticket === latest) emit(records);
     };
     const refreshAfterChange = (retriesLeft: number) => {
@@ -156,10 +180,10 @@ export function createDevicePracticeLog(deps: DevicePracticeLogDeps): DevicePrac
       )
         return Promise.reject(new Error('This session cannot be recorded.'));
       const key = sessionKey(input.clientSessionId);
-      return serial(async () => {
+      const write = serial(async () => {
         const existing = await storage.getItem(key);
         if (existing !== null) {
-          if (readSession(input.clientSessionId, existing)) return;
+          if (readSession(input.clientSessionId, existing)) return false;
           report(unreadable());
         }
         const record: StoredSession = {
@@ -170,15 +194,24 @@ export function createDevicePracticeLog(deps: DevicePracticeLogDeps): DevicePrac
           createdAt: deps.now().toISOString(),
         };
         await storage.setItem(key, JSON.stringify(record));
+        return true;
+      });
+      // A new record tells the finished-lesson subscribers (SAT-147); a repeat delivery does not.
+      return write.then((written) => {
+        if (written) notify();
       });
     },
 
     subscribePlayedLessons(onChange) {
-      return subscribe((records) => onChange(new Set(records.map((r) => r.lessonId))));
+      return subscribe(loadReflections, (records) => onChange(new Set(records.map((r) => r.lessonId))));
     },
 
     subscribeRecentReflections(limit, onChange) {
-      return subscribe((records) => onChange(records.slice(0, limit).map(toRecord)));
+      return subscribe(loadReflections, (records) => onChange(records.slice(0, limit).map(toRecord)));
+    },
+
+    subscribeFinishedLessons(onChange) {
+      return subscribe(loadFinishedLessons, onChange);
     },
 
     async clearAll() {

@@ -352,6 +352,53 @@ describe('finished sessions are recorded once per clientSessionId', () => {
   });
 });
 
+describe('finished lessons come from the completed sessions on this phone (SAT-147)', () => {
+  it('emits the lesson ids with a completed session, then again when a new one is recorded', async () => {
+    const { log } = setup();
+    await log.recordSession({ lessonId: 'talk-a', durationSeconds: 300, clientSessionId: 'c1' });
+    await log.recordSession({ lessonId: 'talk-b', durationSeconds: 30, clientSessionId: 'c2', completed: false });
+    const onChange = jest.fn();
+    await log.subscribeFinishedLessons(onChange);
+    expect(onChange).toHaveBeenLastCalledWith(new Set(['talk-a']));
+    await log.recordSession({ lessonId: 'talk-c', durationSeconds: 300, clientSessionId: 'c3' });
+    await flush();
+    expect(onChange).toHaveBeenLastCalledWith(new Set(['talk-a', 'talk-c']));
+  });
+
+  it('does not emit again for a finish delivered twice', async () => {
+    const { log } = setup();
+    const onChange = jest.fn();
+    await log.recordSession({ lessonId: 'talk-a', durationSeconds: 300, clientSessionId: 'c1' });
+    await log.subscribeFinishedLessons(onChange);
+    onChange.mockClear();
+    await log.recordSession({ lessonId: 'talk-a', durationSeconds: 300, clientSessionId: 'c1' });
+    await flush();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('skips a session record removed between listing and reading it', async () => {
+    const { storage, log, report } = setup();
+    await log.recordSession({ lessonId: 'talk-a', durationSeconds: 300, clientSessionId: 'c1' });
+    (storage.multiGet as jest.Mock).mockResolvedValueOnce([[sessionKey('c1'), null]]);
+    const onChange = jest.fn();
+    await log.subscribeFinishedLessons(onChange);
+    expect(onChange).toHaveBeenLastCalledWith(new Set());
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('skips and reports an unreadable session record, and empties after clearAll', async () => {
+    const { log, report } = setup({ [sessionKey('bad')]: 'not json' });
+    await log.recordSession({ lessonId: 'talk-a', durationSeconds: 300, clientSessionId: 'c1' });
+    const onChange = jest.fn();
+    await log.subscribeFinishedLessons(onChange);
+    expect(onChange).toHaveBeenLastCalledWith(new Set(['talk-a']));
+    expect(report).toHaveBeenCalledTimes(1);
+    await log.clearAll();
+    await flush();
+    expect(onChange).toHaveBeenLastCalledWith(new Set());
+  });
+});
+
 describe('deleting practice data on this phone', () => {
   it('removes every practice log record, practice doc and session-length choice, and nothing else', async () => {
     const { storage, log } = setup({

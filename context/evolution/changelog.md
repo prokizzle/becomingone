@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-28 — The device practice log reports finished lessons (SAT-147, Shanks)
+
+- `DevicePracticeLog.subscribeFinishedLessons` emits the lesson ids with a completed session on the
+  phone, now and after every change. `recordSession` now notifies subscribers when it writes a new
+  record (a repeat delivery does not). Shanks reads a finished talk from it; BecomingOne has no
+  caller yet. The reflection subscriptions are unchanged, apart from one extra reload after a new
+  session record.
+
 ## 2026-10-28 — A minimum gap between chunks and a closing bell chunk (SAT-142, SAT-146, Shanks)
 
 - `MIN_CHUNK_GAP_MS` is 5000 (SAT-142). It applies through `chunkMinGapMsFor`, which returns it for
