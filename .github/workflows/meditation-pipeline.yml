@@ -1,0 +1,80 @@
+name: Meditation pipeline
+
+# tools/meditation-pipeline installs from a hashed lock that `uv pip compile --universal`
+# generates from requirements.in (GOO-805). Dependabot's pip updater rewrites that lock without
+# --universal: its filelock bump (#1189) stripped the `sys_platform == 'linux'` markers from 19
+# Linux-only CUDA packages, and nothing noticed until #1313 regenerated it. This check reruns
+# the documented command and fails when the committed lock differs, so a bot PR that rewrites
+# the lock turns red, and regenerating it is the fix (goodparts-dtt).
+#
+# Path-filtered because it is not a required check. A skipped required check never reports
+# and blocks the merge; a skipped optional one costs nothing. If this is ever made required,
+# drop the filter first (see the header of ci.yml).
+on:
+  pull_request:
+    paths:
+      - "tools/meditation-pipeline/requirements.in"
+      - "tools/meditation-pipeline/requirements.txt"
+      - ".github/workflows/meditation-pipeline.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/meditation-pipeline/requirements.in"
+      - "tools/meditation-pipeline/requirements.txt"
+      - ".github/workflows/meditation-pipeline.yml"
+
+concurrency:
+  group: meditation-pipeline-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # The uv that generated the committed lock. A newer uv can format the same resolution
+  # differently, so move this pin together with a regenerated lock.
+  UV_VERSION: "0.13.6"
+
+permissions:
+  contents: read
+
+jobs:
+  # Not `ci`: a job's id is its check name, and `ci` is a required check that belongs to the
+  # mobile app's workflow (GOO-583).
+  meditation-pipeline-lock:
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      # From PyPI at a pinned version, in a throwaway venv, so no third-party action is needed.
+      - name: Install uv
+        run: |
+          python3 -m venv "$RUNNER_TEMP/uv"
+          "$RUNNER_TEMP/uv/bin/pip" install --quiet "uv==$UV_VERSION"
+          echo "$RUNNER_TEMP/uv/bin" >> "$GITHUB_PATH"
+
+      # Checked before the compile, which would recreate a deleted lock as an untracked file
+      # that the diff below cannot see.
+      - name: Fail if the lock is not committed
+        run: |
+          if ! git ls-files --error-unmatch tools/meditation-pipeline/requirements.txt >/dev/null 2>&1; then
+            echo "::error file=tools/meditation-pipeline/requirements.txt::The lock is not committed. Generate it with the command in requirements.in's header and commit it; the install command needs it."
+            exit 1
+          fi
+
+      # Exactly the command in requirements.in's header, run in place. uv keeps the committed
+      # pins as preferences, so an unchanged requirements.in reproduces the lock byte for byte.
+      - name: Regenerate the lock
+        run: >-
+          uv pip compile tools/meditation-pipeline/requirements.in --universal
+          --python-version 3.10 --generate-hashes
+          -o tools/meditation-pipeline/requirements.txt
+
+      - name: Fail if the committed lock differs
+        run: |
+          if ! git diff --exit-code -- tools/meditation-pipeline/requirements.txt; then
+            echo "::error file=tools/meditation-pipeline/requirements.txt::The lock is not what requirements.in's documented command generates. Regenerate it with that command (it keeps the --universal platform markers) and commit the result."
+            exit 1
+          fi
