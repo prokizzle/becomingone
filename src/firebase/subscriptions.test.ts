@@ -10,7 +10,7 @@ const mockSubscribePlayed = jest.fn();
 const mockSubscribeRecent = jest.fn();
 jest.mock('react', () => ({ useEffect: jest.fn(), useState: jest.fn() }));
 jest.mock('./auth', () => ({ ensureAnonymousAuth: async () => ({ uid: 'user-id' }) }));
-jest.mock('../supabase/config', () => ({ USE_SUPABASE: false }));
+jest.mock('../supabase/config', () => ({ USE_SUPABASE: false, USE_FIREBASE_CATALOG: true, CATALOG_SOURCE: 'firebase' }));
 jest.mock('../supabase/content', () => ({}));
 jest.mock('../practiceLog/router', () => ({
   subscribePlayedLessons: (cb: unknown) => mockSubscribePlayed(cb),

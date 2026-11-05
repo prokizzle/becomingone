@@ -105,3 +105,26 @@ export async function selectWithStatusFallback<T>(
   if (!columns.endsWith(STATUS_SUFFIX) || !isMissingStatusColumnError(first.error)) return first;
   return run(columns.slice(0, -STATUS_SUFFIX.length));
 }
+
+/**
+ * Where a build reads its catalog (goodparts-dfkb): Shanks from the static catalog on Firebase
+ * Hosting, with no Supabase at all; BecomingOne from Supabase when EXPO_PUBLIC_USE_SUPABASE is
+ * "true", else from Firebase as it always has.
+ */
+export type CatalogSource = 'firebase' | 'supabase' | 'static';
+export function catalogSourceFor(catalog: unknown, useSupabaseEnv: boolean): CatalogSource {
+  if (catalog === 'shanks') return 'static';
+  return useSupabaseEnv ? 'supabase' : 'firebase';
+}
+
+/** The published Shanks catalog (backend/firebase/hosting/shanks-content, tools/meditation-pipeline/static_catalog.py). */
+export const DEFAULT_STATIC_CATALOG_URL = 'https://shanks-content.web.app/catalog.json';
+
+/**
+ * The static catalog's URL, or null for a catalog that has none. `override` is
+ * EXPO_PUBLIC_STATIC_CATALOG_URL, for a local `firebase emulators:start` check; empty means unset.
+ */
+export function staticCatalogUrlFor(catalog: unknown, override: string | undefined): string | null {
+  if (catalog !== 'shanks') return null;
+  return override ? override : DEFAULT_STATIC_CATALOG_URL;
+}

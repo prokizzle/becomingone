@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { failed, loading, ready, type Async } from './asyncResult';
-import { getTalk } from '../supabase/content';
+import { getTalk } from '../catalog/content';
 import { talkAsMeditation } from './talkAsMeditation';
 import type { MeditationDetail } from './useMeditationDetail';
 

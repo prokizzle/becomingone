@@ -8,8 +8,8 @@ import { getDocs } from '@react-native-firebase/firestore';
 import { ensureAnonymousAuth } from './auth';
 import { meditationsCollection, type Meditation } from './firestore';
 import { failed, loading, ready, type Async } from './asyncResult';
-import { USE_SUPABASE } from '../supabase/config';
-import { listMeditations } from '../supabase/content';
+import { USE_FIREBASE_CATALOG } from '../supabase/config';
+import { listMeditations } from '../catalog/content';
 
 export function useMeditations(): Async<readonly Meditation[]> {
   const [result, setResult] = useState<Async<readonly Meditation[]>>(loading);
@@ -19,7 +19,7 @@ export function useMeditations(): Async<readonly Meditation[]> {
 
     (async () => {
       try {
-        if (USE_SUPABASE) {
+        if (!USE_FIREBASE_CATALOG) {
           const meditations = await listMeditations();
           if (cancelled) return;
           setResult(ready(meditations));

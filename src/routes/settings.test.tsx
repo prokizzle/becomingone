@@ -38,6 +38,12 @@ jest.mock('../supabase/config', () => ({
   get USE_SUPABASE() {
     return mockUseSupabase;
   },
+  get USE_FIREBASE_CATALOG() {
+    return !mockUseSupabase;
+  },
+  get CATALOG_SOURCE() {
+    return mockUseSupabase ? 'supabase' : 'firebase';
+  },
 }));
 jest.mock('../supabase/deletionClient', () => ({ deleteMyData: (...args: unknown[]) => mockDeleteMyData(...args) }));
 const mockForgetPlayback = jest.fn(async () => undefined);

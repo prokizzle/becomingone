@@ -10,8 +10,8 @@ import { ensureAnonymousAuth } from './auth';
 import { coursesCollection, type Course } from './firestore';
 import { courseFromDoc } from './courseFromDoc';
 import { failed, loading, ready, type Async } from './asyncResult';
-import { USE_SUPABASE } from '../supabase/config';
-import { listCourses } from '../supabase/content';
+import { USE_FIREBASE_CATALOG } from '../supabase/config';
+import { listCourses } from '../catalog/content';
 
 export function useCourses(): Async<readonly Course[]> {
   const [result, setResult] = useState<Async<readonly Course[]>>(loading);
@@ -21,7 +21,7 @@ export function useCourses(): Async<readonly Course[]> {
 
     (async () => {
       try {
-        if (USE_SUPABASE) {
+        if (!USE_FIREBASE_CATALOG) {
           const courses = await listCourses();
           if (cancelled) return;
           setResult(ready(courses));

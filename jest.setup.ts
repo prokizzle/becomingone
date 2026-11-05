@@ -20,3 +20,8 @@ process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??= 'test-anon-key';
 
 // Catalog identity comes from the native Expo manifest in an installed app.
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: {} } }));
+
+// expo-crypto needs the native runtime (its import reaches expo-modules-core's EventEmitter). The
+// local account (account/localAccountInstance.ts, reached from src/firebase/auth.ts) mints ids with
+// it, so a fixed id stands in; a test that needs its own overrides this with its own jest.mock.
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'test-uuid' }));

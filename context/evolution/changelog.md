@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-11-05 — A third catalog source, static files, for Shanks (goodparts-dfkb)
+
+- `supabase/config.ts` exports `CATALOG_SOURCE` (`catalogSourceFor`: `static` for the Shanks
+  catalog, `supabase` behind `EXPO_PUBLIC_USE_SUPABASE`, else `firebase`), `USE_FIREBASE_CATALOG`
+  and `STATIC_CATALOG_URL`. `USE_SUPABASE` now means the Supabase path alone. The content hooks
+  branch on `USE_FIREBASE_CATALOG` and read through `catalog/content.ts`, which dispatches to
+  `catalog/staticContent.ts` (the seven reads over a parsed `catalog.json`, floored as before) or
+  `supabase/content.ts`; `signCatalogAsset` passes a static https cover through.
+- `catalog/staticCatalog.ts` parses the document and resolves its relative paths;
+  `catalog/staticCatalogClient.ts` fetches once per run and keeps the last good document in
+  AsyncStorage for offline reads.
+- `account/localAccount.ts` is the device-only account the static path uses in `firebase/auth.ts`
+  (`ensureAnonymousAuth`, `useAuthUser`, `hasPermanentAccount` false); it takes over a left-over
+  supabase-js session's uid once. `deletionCopy` gains `storage: 'device'`, a confirm that names no
+  account; `account/deletionReport.ts` is the shared Sentry report for a failed deletion step.
+- BecomingOne's own behavior is unchanged on both paths; `jest.setup.ts` mocks `expo-crypto`.
+
 ## 2026-11-01 — Settings: Start fresh on this phone (goodparts-emf)
 
 - Settings gains "Start fresh on this phone" above Delete my data: the on-phone half of the delete

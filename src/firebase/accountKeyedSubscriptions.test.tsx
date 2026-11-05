@@ -22,7 +22,7 @@ const mockSubscribeRecent = jest.fn(async (_limit: number, onChange: (records: {
   return unsubscribe;
 });
 
-jest.mock('../supabase/config', () => ({ USE_SUPABASE: true }));
+jest.mock('../supabase/config', () => ({ USE_SUPABASE: true, USE_FIREBASE_CATALOG: false, CATALOG_SOURCE: 'supabase' }));
 jest.mock('../supabase/reflections', () => ({
   subscribePlayedLessons: (onChange: (played: ReadonlySet<string>) => void) => mockSubscribePlayed(onChange),
   subscribeRecentReflections: (limit: number, onChange: (records: { id: string }[]) => void) =>

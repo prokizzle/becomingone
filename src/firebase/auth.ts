@@ -6,16 +6,21 @@
 
 import { useEffect, useState } from 'react';
 import { getAuth, signInAnonymously, onAuthStateChanged } from '@react-native-firebase/auth';
-import { USE_SUPABASE, supabase } from '../supabase/config';
+import { CATALOG_SOURCE, USE_SUPABASE, supabase } from '../supabase/config';
 import { ensureSupabaseAuth } from '../supabase/auth';
+import { localAccount } from '../account/localAccountInstance';
 
 type User = NonNullable<ReturnType<typeof getAuth>['currentUser']>;
 
 // Both meditation apps are anonymous-only (SAT-139, BOI-42): there is no Apple or Google sign-in.
 //
-// Each public entry point below branches on USE_SUPABASE. When the flag is off the Firebase
-// implementation runs. The only field the rest of the app ever reads off the returned user is
-// `.uid`, so the Supabase branches return a minimal `{ uid }` cast to the Firebase user type.
+// Each public entry point below branches on the catalog source: the static path (Shanks,
+// goodparts-dfkb) has no server account at all and uses the local account; USE_SUPABASE is
+// BecomingOne behind its flag; otherwise the Firebase implementation runs. The only field the rest
+// of the app ever reads off the returned user is `.uid`, so the non-Firebase branches return a
+// minimal `{ uid }` cast to the Firebase user type.
+const IS_STATIC = CATALOG_SOURCE === 'static';
+const asUser = (uid: string): User => ({ uid }) as unknown as User;
 
 let signInPromise: Promise<User> | null = null;
 
@@ -26,6 +31,7 @@ let signInPromise: Promise<User> | null = null;
  * we never trigger two concurrent sign-ins.
  */
 export function ensureAnonymousAuth(): Promise<User> {
+  if (IS_STATIC) return localAccount.ensure().then(asUser);
   if (USE_SUPABASE) {
     // The only consumer (app/_layout.tsx) ignores the return value, but keep
     // the type correct: every reader downstream uses only `.uid`.
@@ -62,9 +68,13 @@ export function ensureAnonymousAuth(): Promise<User> {
  * anonymous bootstrap on first mount.
  */
 export function useAuthUser(): User | null {
-  const [user, setUser] = useState<User | null>(() =>
-    USE_SUPABASE ? null : getAuth().currentUser,
-  );
+  const [user, setUser] = useState<User | null>(() => {
+    if (IS_STATIC) {
+      const uid = localAccount.current();
+      return uid ? asUser(uid) : null;
+    }
+    return USE_SUPABASE ? null : getAuth().currentUser;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +84,20 @@ export function useAuthUser(): User | null {
     ensureAnonymousAuth().catch(() => {
       // Surface as null user; callers fall back to a signed-out UI.
     });
+
+    if (IS_STATIC) {
+      const unsubscribeLocal = localAccount.subscribe((uid) => {
+        if (!cancelled) setUser(uid ? asUser(uid) : null);
+      });
+      // An id that settled between the first render's read and this subscription was announced to
+      // no one here, and ensure() above resolves without a second announcement: read it now.
+      const settled = localAccount.current();
+      if (settled) setUser(asUser(settled));
+      return () => {
+        cancelled = true;
+        unsubscribeLocal();
+      };
+    }
 
     if (USE_SUPABASE) {
       const {
@@ -108,6 +132,8 @@ export function useAuthUser(): User | null {
  * only an account from an earlier test build can be permanent. Reads local state only; no network.
  */
 export async function hasPermanentAccount(): Promise<boolean> {
+  // A local account is this phone's alone: nothing about it is permanent.
+  if (IS_STATIC) return false;
   if (USE_SUPABASE) {
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;

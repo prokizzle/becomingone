@@ -14,8 +14,8 @@ import { coursesCollection, type Course } from './firestore';
 import { courseFromDoc } from './courseFromDoc';
 import { pickNextUnplayedLessonId } from './nextLesson';
 import { failed, loading, ready, type Async } from './asyncResult';
-import { USE_SUPABASE } from '../supabase/config';
-import { listCourses } from '../supabase/content';
+import { USE_FIREBASE_CATALOG } from '../supabase/config';
+import { listCourses } from '../catalog/content';
 import { subscribePlayedLessons } from '../practiceLog/router';
 
 export function useNextUnplayedMeditation(): Async<string | undefined> {
@@ -30,7 +30,7 @@ export function useNextUnplayedMeditation(): Async<string | undefined> {
       try {
         // The catalog comes from this build's backend; the played set from the practice log on this
         // phone (SAT-135, BOI-42).
-        if (USE_SUPABASE) {
+        if (!USE_FIREBASE_CATALOG) {
           courses = await listCourses();
         } else {
           await ensureAnonymousAuth();

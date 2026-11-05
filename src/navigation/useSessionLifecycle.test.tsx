@@ -11,7 +11,7 @@ const mockPush = jest.fn();
 
 jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPush(...args) }, usePathname: () => '/player/lesson-1' }));
 jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
-jest.mock('../supabase/config', () => ({ USE_SUPABASE: true }));
+jest.mock('../supabase/config', () => ({ USE_SUPABASE: true, USE_FIREBASE_CATALOG: false, CATALOG_SOURCE: 'supabase' }));
 jest.mock('../supabase/reflections', () => ({ recordSession: (input: unknown) => mockRecordSession(input) }));
 jest.mock('./launchAuth', () => ({ startLaunchAuth: jest.fn(async () => undefined) }));
 jest.mock('../playback/manager', () => ({

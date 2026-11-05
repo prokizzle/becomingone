@@ -11,8 +11,8 @@ import {
 } from './firestore';
 import { courseFromDoc } from './courseFromDoc';
 import { failed, loading, ready, type Async } from './asyncResult';
-import { USE_SUPABASE } from '../supabase/config';
-import { listCourses, listMeditations } from '../supabase/content';
+import { USE_FIREBASE_CATALOG } from '../supabase/config';
+import { listCourses, listMeditations } from '../catalog/content';
 
 /**
  * Filters client-side because Firestore can't express set-difference
@@ -26,7 +26,7 @@ export function useSingleMeditations(): Async<readonly Meditation[]> {
 
     (async () => {
       try {
-        if (USE_SUPABASE) {
+        if (!USE_FIREBASE_CATALOG) {
           const [courses, meditations] = await Promise.all([listCourses(), listMeditations()]);
           if (cancelled) return;
           const inCourse = new Set<string>();

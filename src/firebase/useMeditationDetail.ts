@@ -9,8 +9,8 @@ import {
   type Meditation,
 } from './firestore';
 import { failed, loading, ready, type Async } from './asyncResult';
-import { USE_SUPABASE } from '../supabase/config';
-import { getMeditation as sbGetMeditation, getChunksForMeditation as sbGetChunks } from '../supabase/content';
+import { USE_FIREBASE_CATALOG } from '../supabase/config';
+import { getMeditation as sbGetMeditation, getChunksForMeditation as sbGetChunks } from '../catalog/content';
 
 export interface MeditationDetail {
   meditation: Meditation;
@@ -41,7 +41,7 @@ export function useMeditationDetail(
 
     (async () => {
       try {
-        if (USE_SUPABASE) {
+        if (!USE_FIREBASE_CATALOG) {
           const [meditation, chunks] = await Promise.all([
             sbGetMeditation(meditationId),
             sbGetChunks(meditationId),

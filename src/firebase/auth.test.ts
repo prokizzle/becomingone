@@ -7,7 +7,7 @@ jest.mock('@react-native-firebase/auth', () => ({
   signInAnonymously: jest.fn(),
   onAuthStateChanged: jest.fn(),
 }));
-jest.mock('../supabase/config', () => ({ USE_SUPABASE: false }));
+jest.mock('../supabase/config', () => ({ USE_SUPABASE: false, USE_FIREBASE_CATALOG: true, CATALOG_SOURCE: 'firebase' }));
 jest.mock('../supabase/auth', () => ({}));
 
 const anonymous = { uid: 'anonymous-uid', isAnonymous: true };

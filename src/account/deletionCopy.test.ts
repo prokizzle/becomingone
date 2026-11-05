@@ -15,6 +15,15 @@ describe('deletion copy (SAT-139)', () => {
     expect(copy.confirmAction).toBe('Delete');
   });
 
+  it('names only the phone for an app that keeps everything there (goodparts-dfkb)', () => {
+    const onPhone = deletionCopy({ appName: 'Shanks Awareness Training', deviceData: 'your reflections and daily reminder', storage: 'device' });
+    expect(onPhone.confirmMessage).toBe(
+      'This removes your reflections and daily reminder from this phone. The app then starts fresh, as on the day you installed it. This can’t be undone.',
+    );
+    expect(onPhone.confirmMessage).not.toMatch(/account/);
+    expect(onPhone.button).toBe('Delete my data');
+  });
+
   it('says it is done, and when this phone still holds some data', () => {
     expect(copy.done({ deviceCleared: true, session: 'anonymous' })).toEqual({ title: 'Your data is deleted' });
     expect(copy.done({ deviceCleared: false, session: 'signed-out' })).toEqual({

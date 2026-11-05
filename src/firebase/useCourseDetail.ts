@@ -12,8 +12,8 @@ import {
   type Meditation,
 } from './firestore';
 import { failed, loading, ready, type Async } from './asyncResult';
-import { USE_SUPABASE } from '../supabase/config';
-import { getCourse as sbGetCourse, listCourseSessions, listMeditations } from '../supabase/content';
+import { USE_FIREBASE_CATALOG } from '../supabase/config';
+import { getCourse as sbGetCourse, listCourseSessions, listMeditations } from '../catalog/content';
 
 export interface CourseDetail {
   course: Course;
@@ -42,7 +42,7 @@ export function useCourseDetail(courseId: string | null | undefined): Async<Cour
 
     (async () => {
       try {
-        if (USE_SUPABASE) {
+        if (!USE_FIREBASE_CATALOG) {
           const course = await sbGetCourse(courseId);
           if (cancelled) return;
           if (!course) { setResult(failed(new Error(`Course not found: ${courseId}`))); return; }

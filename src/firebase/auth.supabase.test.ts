@@ -4,6 +4,8 @@ const mockGetSession = jest.fn();
 jest.mock('@react-native-firebase/auth', () => ({ getAuth: jest.fn(() => ({ currentUser: null })) }));
 jest.mock('../supabase/config', () => ({
   USE_SUPABASE: true,
+  USE_FIREBASE_CATALOG: false,
+  CATALOG_SOURCE: 'supabase',
   supabase: { auth: { getSession: () => mockGetSession() } },
 }));
 jest.mock('../supabase/auth', () => ({}));

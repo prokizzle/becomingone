@@ -1,5 +1,6 @@
 import {
-  catalogColumns, catalogTables, isMissingStatusColumnError, isMissingTableError, practiceStoreFor, selectWithStatusFallback,
+  catalogColumns, catalogSourceFor, catalogTables, isMissingStatusColumnError, isMissingTableError, practiceStoreFor,
+  selectWithStatusFallback, staticCatalogUrlFor,
 } from './catalog';
 
 test('catalog selection preserves legacy names and isolates every Shanks service', () => {
@@ -79,4 +80,25 @@ test('a client ahead of the course-sessions migration reads the missing table as
   expect(isMissingTableError({ code: '42501', message: 'permission denied for table shanks_talks' })).toBe(false);
   expect(isMissingTableError('PGRST205')).toBe(false);
   expect(isMissingTableError(null)).toBe(false);
+});
+
+describe('where each build reads its catalog (goodparts-dfkb)', () => {
+  it('Shanks reads the static catalog, whatever the Supabase flag says', () => {
+    expect(catalogSourceFor('shanks', false)).toBe('static');
+    expect(catalogSourceFor('shanks', true)).toBe('static');
+  });
+
+  it('BecomingOne follows the Supabase flag, Firebase by default', () => {
+    expect(catalogSourceFor('becomingone', false)).toBe('firebase');
+    expect(catalogSourceFor(undefined, false)).toBe('firebase');
+    expect(catalogSourceFor('becomingone', true)).toBe('supabase');
+  });
+
+  it('only the Shanks catalog has a static URL, overridable for a local check', () => {
+    expect(staticCatalogUrlFor('shanks', undefined)).toBe('https://shanks-content.web.app/catalog.json');
+    expect(staticCatalogUrlFor('shanks', 'http://127.0.0.1:5000/catalog.json')).toBe('http://127.0.0.1:5000/catalog.json');
+    expect(staticCatalogUrlFor('shanks', '')).toBe('https://shanks-content.web.app/catalog.json');
+    expect(staticCatalogUrlFor('becomingone', 'http://127.0.0.1:5000/catalog.json')).toBeNull();
+    expect(staticCatalogUrlFor(undefined, undefined)).toBeNull();
+  });
 });
