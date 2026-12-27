@@ -12,12 +12,12 @@ BecomingOne is an IFS-based meditation app, iOS first, with Android implementati
 - **EAS project**: `31b0261c-4482-449a-ac9b-716fa4265dc5`
 - **Owner**: `inner-loop-studios`
 - **iOS deployment target**: 26.0
-- **CI**: `becomingone.yml` on the self-hosted Linux pool, `npm ci --legacy-peer-deps`, `npm run typecheck`, `npm run test:coverage`
+- **CI**: `.github/workflows/ci.yml` on GitHub-hosted Linux, `npm ci --legacy-peer-deps`, `npm run typecheck`, `npm run test:coverage`
 
 ## Setup
 
 ```bash
-npm ci                   # install dependencies
+npm ci --legacy-peer-deps  # install dependencies (as CI does)
 npx expo start           # start dev server
 npx expo run:ios         # build + run on iOS simulator
 npx expo run:ios --device  # build + run on physical device
@@ -102,7 +102,7 @@ Firebase anonymous auth only. `ensureAnonymousAuth()` (`src/firebase/auth.ts`) s
 
 ## Testing
 
-Jest (`jest-expo`) runs the JS/TS unit tests: `npm test`, or `npm run test:coverage` for the coverage gates CI enforces. CI runs typecheck and coverage on a self-hosted Linux runner. Native code in `packages/` cannot be tested on Linux CI: Swift tests run locally through Tuist (`tuist generate && tuist test` in each package), and Kotlin pure-helper tests are JVM JUnit under `android/src/test/`.
+Jest (`jest-expo`) runs the JS/TS unit tests: `npm test`, or `npm run test:coverage` for the coverage gates CI enforces. CI runs typecheck and coverage on a GitHub-hosted Linux runner. Native code in `packages/` cannot be tested on Linux CI: Swift tests run locally through Tuist (`tuist generate && tuist test` in each package), and Kotlin pure-helper tests are JVM JUnit under `android/src/test/`.
 
 ## Code style
 
@@ -130,7 +130,9 @@ license notices so an OTA cannot change dependencies while leaving stale native 
 
 ## CI
 
-`.github/workflows/becomingone.yml` at the monorepo root runs on changes to either app, the workflow, or the shared license generators. It is not a required check. Each app runs `npm ci --legacy-peer-deps`, typecheck, both-platform exports with source maps, license-coverage checks, and `npm run test:coverage` on the self-hosted Linux pool. Timeout: 20 minutes; newer runs cancel older runs for the same PR/ref.
+`.github/workflows/ci.yml` runs on every pull request and push to main, on GitHub-hosted Linux. Job `ci`: the dependency license gate and the `scripts/shared` tests (before install), `npm ci --legacy-peer-deps`, the shared dependency guard, the fingerprint check (`scripts/shared/check-fingerprint.mjs becomingone`), typecheck, both-platform exports with source maps and license-coverage checks, and `npm run test:coverage`. Job `biome`: Biome lint from the root config. Timeout: 20 minutes; newer runs cancel older runs for the same PR/ref. The meditation pipeline has its own workflows (`meditation-pipeline-tests.yml`, `meditation-pipeline.yml`).
+
+Some checks compare with sibling repositories and skip when the checkout is absent: the Sentry scrubber parity tests (`GOODPARTS_DIR`, else `../goodparts`), the shared dependency guard (`--shanks <dir>` or `SHANKS_AWARENESS_DIR`), and two meditation pipeline tests (`GOODPARTS_BACKEND_DIR`, else `../goodparts-backend`).
 
 ## Shared Shanks engine
 
@@ -140,8 +142,9 @@ auth, session recording, and reflection navigation for both apps. `src/supabase/
 selects the original tables or separate `shanks_` tables via the Expo manifest. Shanks always
 uses Supabase; BecomingOne preserves its existing Firebase/Supabase flag.
 
-Changes to shared source or native modules run both apps in `becomingone.yml`. Dependencies
-and lockfiles remain independent. Run both typechecks and affected tests for shared changes.
+Shanks lives in a separate private repository and includes this one as a git submodule. A
+change to shared source or the native modules reaches Shanks when its submodule moves, so run
+Shanks' typecheck and affected tests then. Dependencies and lockfiles remain independent.
 
 ## Context Mesh
 
@@ -151,5 +154,5 @@ technical decisions in `context/decisions/`, code patterns and anti-patterns in
 [`context/intent/project-intent.md`](context/intent/project-intent.md); the mesh's rules are
 in [`context/.context-mesh-framework.md`](context/.context-mesh-framework.md). Where this
 file and the mesh differ, check the code: the mesh was written from the code on 2026-09-23.
-For cross-surface decisions, start at
-[`../../context/intent/project-intent.md`](../../context/intent/project-intent.md).
+Cross-surface decisions were recorded in the goodparts monorepo's root `context/`, which is not
+part of this repository; links into it from the mesh no longer resolve here.

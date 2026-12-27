@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-BecomingOne — an IFS-based meditation app. Expo SDK 58, React Native 0.88 (New Architecture enabled). iOS first; both native modules also ship Android (Kotlin) implementations. File-based routing via expo-router with typed routes. Firebase backend by default (anonymous auth, Firestore, Functions, Storage); `src/supabase/` is used instead when `EXPO_PUBLIC_USE_SUPABASE=true` or the catalog is `shanks`, so Shanks Awareness always runs on Supabase. CI is the monorepo's `becomingone.yml`, a matrix that also runs `apps/shanks-awareness`.
+BecomingOne — an IFS-based meditation app. Expo SDK 58, React Native 0.88 (New Architecture enabled). iOS first; both native modules also ship Android (Kotlin) implementations. File-based routing via expo-router with typed routes. Firebase backend by default (anonymous auth, Firestore, Functions, Storage); `src/supabase/` is used instead when `EXPO_PUBLIC_USE_SUPABASE=true` or the catalog is `shanks`, so Shanks Awareness always runs on Supabase. This repository was split out of the goodparts monorepo (where it lived at `apps/becomingone`) with its history; CI is `.github/workflows/ci.yml`.
 
 ## Commands
 
@@ -12,7 +12,7 @@ BecomingOne — an IFS-based meditation app. Expo SDK 58, React Native 0.88 (New
 npm run typecheck          # tsc --noEmit
 npm test                   # Jest unit tests
 npm run test:coverage      # Jest with coverage gates
-npm run lint               # Biome, from the repo root (BOI-40; needs tools/biome npm ci)
+npm run lint               # Biome (BOI-40; run `npm ci` in tools/biome first)
 npx expo start             # dev server
 npx expo run:ios           # build + run on simulator
 npx expo run:ios --device  # build + run on physical device
@@ -22,7 +22,9 @@ cd packages/meditation-audio && tuist generate && tuist test
 cd packages/meditation-popup && tuist generate && tuist test
 ```
 
-CI (`.github/workflows/becomingone.yml` at the monorepo root, self-hosted Linux, not a required check) runs when either app, the shared license generators, or the workflow changes. Both apps run install, typecheck, tests, and iOS/Android exports with source-map license coverage checks. `AGENTS.md` has the full description. Tuist tests run locally only — they need macOS + Xcode and aren't wired into CI.
+CI (`.github/workflows/ci.yml`, GitHub-hosted Linux) runs on every pull request and push to main: the license gate and `node --test scripts/shared/*.test.mjs`, install, the shared dependency guard, the fingerprint check, typecheck, iOS/Android exports with source-map license coverage, and Jest with coverage; a second job runs Biome. `AGENTS.md` has the full description. Tuist tests run locally only — they need macOS + Xcode and aren't wired into CI.
+
+The scripts the build and CI use live in `scripts/shared/` (license notices, fingerprint check, shared dependency guard, local iOS store build). The meditation content pipeline is in `tools/meditation-pipeline/` (Python; see its README).
 
 ## Architecture
 
@@ -95,15 +97,17 @@ Both packages also ship an `android/` Kotlin implementation (package `expo.modul
 
 ## Shared application engine
 
-Shanks Awareness Training in `../shanks-awareness` imports the existing service and native
-module implementations. The shared player controller lives in `src/playback/PlayerRoute.tsx`
+Shanks Awareness Training, a separate private repository that includes this one as a git
+submodule, imports the existing service and native module implementations by relative path, so
+keep module paths and export names stable. The shared player controller lives in `src/playback/PlayerRoute.tsx`
 and accepts a presentational `PlayerView` and fallback app name. The root lifecycle hook is
 `src/navigation/useSessionLifecycle.ts`. Catalog selection is explicit in `src/supabase/catalog.ts`;
 legacy BecomingOne names and behavior remain the default.
 Every non-SDK runtime dependency here must also be in Shanks' `dependencies` with the same range;
-`file:` links match when they resolve to the same directory. CI's shared dependency guard
-(`node ../../scripts/check-meditation-shared-deps.mjs`, GOO-795) fails otherwise, because Shanks
-bundles this source against its own `node_modules`. SDK-owned packages (expo's
+`file:` links match when they resolve to the same directory. The shared dependency guard
+(`node scripts/shared/check-meditation-shared-deps.mjs --shanks <Shanks app dir>`, GOO-795) fails
+otherwise, because Shanks bundles this source against its own `node_modules`; without a Shanks
+checkout it skips. SDK-owned packages (expo's
 `bundledNativeModules.json`, `expo`, `expo-*`, `@expo/*`, `@react-native/*`, `react`,
 `react-dom`, `react-native`) are exempt: `npx expo install --check` governs them per app. So are the
 five `@react-native-firebase/*` packages, which Shanks must not declare: it resolves them to stubs
