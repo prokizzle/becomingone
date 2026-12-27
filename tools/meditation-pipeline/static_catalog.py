@@ -38,10 +38,10 @@ from urllib.request import Request, urlopen
 import publish
 
 HERE = Path(__file__).resolve().parent
-# firebase.json lives in the goodparts-backend repository: GOODPARTS_BACKEND_DIR names that checkout,
-# else a goodparts-backend checkout beside this repository is assumed.
+# The catalog schema migrations live in the goodparts-backend repository: GOODPARTS_BACKEND_DIR names
+# that checkout, else a goodparts-backend checkout beside this repository is assumed.
 BACKEND_DIR = Path(os.environ.get("GOODPARTS_BACKEND_DIR") or HERE.parent.parent.parent / "goodparts-backend")
-# The catalog itself lives in the private shanks-awareness repository: SHANKS_AWARENESS_DIR names that
+# The catalog and its Hosting config (firebase/firebase.json) live in the private shanks-awareness repository: SHANKS_AWARENESS_DIR names that
 # checkout, else a shanks-awareness checkout beside this repository is assumed.
 SHANKS_DIR = Path(os.environ.get("SHANKS_AWARENESS_DIR") or HERE.parent.parent.parent / "shanks-awareness")
 DEFAULT_SITE_DIR = SHANKS_DIR / "firebase" / "hosting" / "shanks-content"
