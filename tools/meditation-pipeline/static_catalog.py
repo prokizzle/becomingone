@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The Shanks Awareness Training catalog as files on Firebase Hosting (goodparts-dfkb).
 
-The site directory (default firebase/hosting/shanks-content in the goodparts-backend checkout
-that GOODPARTS_BACKEND_DIR names, else a sibling goodparts-backend checkout; or --site-dir) holds catalog.json and the
+The site directory (default firebase/hosting/shanks-content in the private shanks-awareness
+checkout that SHANKS_AWARENESS_DIR names, else a sibling shanks-awareness checkout; or --site-dir)
+holds catalog.json and the
 content-hash-named audio and cover files it refers to. The app reads catalog.json and resolves
 each relative path against the catalog's URL. Everything in the directory is public and
 published: there is no draft stage here. Review a manifest's audio before publishing it.
@@ -37,10 +38,13 @@ from urllib.request import Request, urlopen
 import publish
 
 HERE = Path(__file__).resolve().parent
-# The Hosting site lives in the goodparts-backend repository, not in this one: GOODPARTS_BACKEND_DIR
-# names that checkout, else a goodparts-backend checkout beside this repository is assumed.
+# firebase.json lives in the goodparts-backend repository: GOODPARTS_BACKEND_DIR names that checkout,
+# else a goodparts-backend checkout beside this repository is assumed.
 BACKEND_DIR = Path(os.environ.get("GOODPARTS_BACKEND_DIR") or HERE.parent.parent.parent / "goodparts-backend")
-DEFAULT_SITE_DIR = BACKEND_DIR / "firebase" / "hosting" / "shanks-content"
+# The catalog itself lives in the private shanks-awareness repository: SHANKS_AWARENESS_DIR names that
+# checkout, else a shanks-awareness checkout beside this repository is assumed.
+SHANKS_DIR = Path(os.environ.get("SHANKS_AWARENESS_DIR") or HERE.parent.parent.parent / "shanks-awareness")
+DEFAULT_SITE_DIR = SHANKS_DIR / "firebase" / "hosting" / "shanks-content"
 DEFAULT_BASE_URL = "https://shanks-content.web.app"
 SCHEMA = 1
 CATALOG = "shanks"

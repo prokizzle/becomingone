@@ -266,8 +266,8 @@ Shanks Awareness Training reads its catalog from static files on Firebase Hostin
 Supabase: one `catalog.json` plus the audio and covers under content-hash paths, on the Hosting
 site `shanks-content` of the Firebase project `goodparts-prod`
 (`https://shanks-content.web.app/catalog.json`). `static_catalog.py` writes that site's directory,
-`firebase/hosting/shanks-content/` in the goodparts-backend repository: set `GOODPARTS_BACKEND_DIR`
-to that checkout, or keep it beside this repository, or pass `--site-dir`. `catalog.json` is
+`firebase/hosting/shanks-content/` in the private shanks-awareness repository: set
+`SHANKS_AWARENESS_DIR` to that checkout, or keep it beside this repository, or pass `--site-dir`. `catalog.json` is
 committed there; `audio/` and `covers/` are gitignored, re-fetched by hash before a deploy
 (`sync`), and kept in an archive outside the repository.
 
