@@ -73,5 +73,6 @@
     "test:coverage": "jest --coverage",
     "lint": "cd ../.. && tools/biome/node_modules/.bin/biome lint apps/becomingone/src apps/becomingone/app"
   },
-  "private": true
+  "private": true,
+  "license": "AGPL-3.0-only"
 }
