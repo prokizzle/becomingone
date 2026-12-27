@@ -14,10 +14,13 @@ module.exports = function withMobileNotices(config) {
     // JSON is YAML 1.2. Keep CocoaPods entries too: a pod can carry additional notices
     // beyond its npm wrapper. LicensePlist reads its acknowledgements at every build.
     fs.writeFileSync(path.join(mod.modRequest.platformProjectRoot, 'license_plist.yml'), JSON.stringify({ manual, rename }, null, 2));
+    // The checker sits beside this plugin; name it relative to ios/ so the build phase works
+    // wherever the app root is.
+    const checker = path.relative(mod.modRequest.platformProjectRoot, path.join(__dirname, 'check-ios-notices.mjs'));
     for (const phase of Object.values(mod.modResults.hash.project.objects.PBXShellScriptBuildPhase)) {
       if (phase.name === '"Generate licenses with LicensePlist"') {
         const command = JSON.parse(phase.shellScript).replaceAll('--add-version-numbers', '--fail-if-missing-license --suppress-opening-directory --add-version-numbers');
-        phase.shellScript = JSON.stringify(`${command}\n"\${NODE_BINARY:-node}" "\${SRCROOT}/../../../scripts/check-ios-notices.mjs" "\${SRCROOT}"\n`);
+        phase.shellScript = JSON.stringify(`${command}\n"\${NODE_BINARY:-node}" "\${SRCROOT}/${checker.split(path.sep).join('/')}" "\${SRCROOT}"\n`);
       }
     }
     return mod;

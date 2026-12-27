@@ -72,7 +72,7 @@ test('arguments refuse a missing app, an unknown flag and a non-store method', (
   assert.throws(() => parseArgs(['simplerituals', '--method', 'development']), /method/);
 });
 
-test('arguments refuse an app that is not a plain directory name under apps/', () => {
+test('arguments refuse an app that is not a plain app key', () => {
   assert.throws(() => parseArgs(['../backend']), /app/);
   assert.throws(() => parseArgs(['apps/simplerituals']), /app/);
   assert.throws(() => parseArgs(['Simple Rituals']), /app/);
@@ -105,7 +105,9 @@ test('the eas command is non-interactive npx by default and EAS_CLI overrides it
   assert.deepEqual(easCommand({ EAS_CLI: 'npx --no-install eas-cli' }), { command: 'npx', prefix: ['--no-install', 'eas-cli'] });
 });
 
-test('a build runs eas in apps/<app> with the gym environment and returns its status', () => {
+const APP_DIRS = { simplerituals: 'apps/simplerituals', roster: 'apps/roster' };
+
+test('a build runs eas in the app directory with the gym environment and returns its status', () => {
   const root = mkdtempSync(join(tmpdir(), 'eas-build-local-ios-'));
   const calls = [];
   const spawn = (command, args, options) => {
@@ -116,7 +118,7 @@ test('a build runs eas in apps/<app> with the gym environment and returns its st
     mkdirSync(join(root, 'apps', 'simplerituals'), { recursive: true });
     writeFileSync(join(root, 'apps', 'simplerituals', 'eas.json'), '{}');
     const options = parseArgs(['simplerituals', '--', '--non-interactive']);
-    const status = runLocalBuild(options, { root, spawn, env: { PATH: '/bin', EAS_CLI: 'eas' } });
+    const status = runLocalBuild(options, { root, appDirs: APP_DIRS, spawn, env: { PATH: '/bin', EAS_CLI: 'eas' } });
     assert.equal(status, 7);
     assert.equal(calls.length, 1);
     const [{ command, args, options: spawnOptions }] = calls;
@@ -127,7 +129,8 @@ test('a build runs eas in apps/<app> with the gym environment and returns its st
     assert.equal(spawnOptions.env.PATH, '/bin');
     assert.equal(spawnOptions.env.GYM_XCARGS, `CODE_SIGN_IDENTITY="${DEFAULT_IDENTITY}"`);
     assert.match(spawnOptions.env.GYM_EXPORT_OPTIONS, /export-options\.plist$/);
-    assert.throws(() => runLocalBuild(parseArgs(['roster']), { root, spawn, env: {} }), /has no eas\.json/);
+    assert.throws(() => runLocalBuild(parseArgs(['roster']), { root, appDirs: APP_DIRS, spawn, env: {} }), /has no eas\.json/);
+    assert.throws(() => runLocalBuild(parseArgs(['goodparts']), { root, appDirs: APP_DIRS, spawn, env: {} }), /unknown app: goodparts/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -139,8 +142,20 @@ test('a build whose process never started fails instead of returning a status', 
     mkdirSync(join(root, 'apps', 'simplerituals'), { recursive: true });
     writeFileSync(join(root, 'apps', 'simplerituals', 'eas.json'), '{}');
     const spawn = () => ({ status: null, error: new Error('spawn eas ENOENT') });
-    assert.throws(() => runLocalBuild(parseArgs(['simplerituals']), { root, spawn, env: {} }), /ENOENT/);
+    assert.throws(() => runLocalBuild(parseArgs(['simplerituals']), { root, appDirs: APP_DIRS, spawn, env: {} }), /ENOENT/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('by default the one app, becomingone, builds at the repository root', async () => {
+  const { APP_DIRS: defaults } = await import('./eas-build-local-ios.mjs');
+  assert.deepEqual(defaults, { becomingone: '.' });
+  const calls = [];
+  const spawn = (command, args, options) => {
+    calls.push(options);
+    return { status: 0 };
+  };
+  assert.equal(runLocalBuild(parseArgs(['becomingone']), { spawn, env: { EAS_CLI: 'eas' } }), 0);
+  assert.equal(calls[0].cwd, join(import.meta.dirname, '..', '..'));
 });

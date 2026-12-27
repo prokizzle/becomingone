@@ -344,7 +344,7 @@ function arg(argv, name) {
 }
 
 function main(argv) {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const lockfile = arg(argv, 'lockfile');
   const modules = arg(argv, 'modules');
   const out = arg(argv, 'out');
@@ -365,7 +365,7 @@ function main(argv) {
   // The recorded Apache-2.0 NOTICE sweep (GOO-642). Its verdicts are per UPSTREAM, because
   // section 4(d) only bites when the upstream Work includes a NOTICE — and that cannot be read
   // off the installed tarball, which usually omits one the repository does publish.
-  const sweep = JSON.parse(readFileSync(path.join(root, 'scripts/apache-notice-sweep.json'), 'utf8'));
+  const sweep = JSON.parse(readFileSync(path.join(root, 'scripts/shared/apache-notice-sweep.json'), 'utf8'));
   const overrides = sweep.notices ?? {};
 
   // Licence text swept from upstream for packages that ship none (GOO-644).

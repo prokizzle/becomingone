@@ -108,7 +108,7 @@
       ],
       "expo-font",
       "./plugins/withFirebaseAuthLicenses",
-      "../../scripts/withMobileNotices.cjs",
+      "./scripts/shared/withMobileNotices.cjs",
       "expo-asset",
       [
         "expo-build-properties",

@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import { assessFingerprint, checkApp, loadConfigSources, PLATFORMS, parseFloors } from "./check-fingerprint.mjs";
 
 const NOTICES = "bundled-license-notices";
-const GRADLE = "../../scripts/mobile-notices.gradle";
+const GRADLE = "scripts/shared/mobile-notices.gradle";
 
 function fingerprint(count, extra = []) {
   const sources = [...extra, ...Array.from({ length: count - extra.length }, (_, i) => ({ type: "file", filePath: `f${i}` }))];
@@ -107,24 +107,23 @@ describe("the CLI", () => {
   });
 
   it("rejects a bad platform", () => {
-    const child = spawnSync(process.execPath, [cli, "goodparts", "--platform", "web"], { encoding: "utf8" });
+    const child = spawnSync(process.execPath, [cli, "becomingone", "--platform", "web"], { encoding: "utf8" });
     assert.equal(child.status, 1);
     assert.match(child.stderr, /usage:/);
   });
 });
 
-describe("scripts/fingerprint-floors.json", () => {
+describe("scripts/shared/fingerprint-floors.json", () => {
   const floors = parseFloors(readFileSync(new URL("./fingerprint-floors.json", import.meta.url), "utf8"));
 
   it("has a floor for every app with a fingerprint runtime, on both platforms", () => {
-    assert.deepEqual(Object.keys(floors).sort(), ["becomingone", "goodparts", "roster", "shanks-awareness", "simplerituals"]);
+    assert.deepEqual(Object.keys(floors).sort(), ["becomingone"]);
   });
 
-  it("puts every floor below its measurement and GoodParts' above its silent fallback", () => {
+  it("puts every floor below its measurement", () => {
     for (const [app, byPlatform] of Object.entries(floors)) {
       for (const platform of PLATFORMS) assert.ok(byPlatform[platform].floor < byPlatform[platform].measured, `${app} ${platform}`);
     }
-    assert.ok(floors.goodparts.ios.floor > 76 && floors.goodparts.android.floor > 43);
   });
 
   it("rejects a floor that is not a positive integer", () => {
@@ -133,6 +132,7 @@ describe("scripts/fingerprint-floors.json", () => {
 });
 
 describe("checkApp", () => {
+  const APP_DIRS = { app: "apps/app" };
   const FLOORS = { app: { ios: { floor: 10 }, android: { floor: 10 } } };
 
   /** A repo root holding apps/app with a config, and a fake runner for the probe and the CLI. */
@@ -157,7 +157,7 @@ describe("checkApp", () => {
   it("measures nothing when the config throws", () => {
     const h = harness({ probe: { status: 1, stderr: "Error: Missing license text: synthetic-pkg@1.0.0" } });
     try {
-      const result = checkApp("app", { floors: FLOORS, run: h.run, root: h.root });
+      const result = checkApp("app", { floors: FLOORS, run: h.run, root: h.root, appDirs: APP_DIRS });
       assert.equal(result.ok, false);
       assert.match(result.lines[0], /throws: Error: Missing license text/);
       assert.deepEqual(h.generated, []);
@@ -169,7 +169,7 @@ describe("checkApp", () => {
   it("measures both platforms by default and trusts complete ones", () => {
     const h = harness();
     try {
-      const result = checkApp("app", { floors: FLOORS, run: h.run, root: h.root });
+      const result = checkApp("app", { floors: FLOORS, run: h.run, root: h.root, appDirs: APP_DIRS });
       assert.equal(result.ok, true);
       assert.deepEqual(h.generated, ["ios", "android"]);
     } finally {
@@ -180,7 +180,7 @@ describe("checkApp", () => {
   it("fails when one platform is below its floor, though the other passes", () => {
     const h = harness({ byPlatform: { android: fingerprint(5, [{ type: "contents", id: NOTICES }]) } });
     try {
-      const result = checkApp("app", { floors: FLOORS, run: h.run, root: h.root });
+      const result = checkApp("app", { floors: FLOORS, run: h.run, root: h.root, appDirs: APP_DIRS });
       assert.equal(result.ok, false);
       assert.ok(result.lines.some((line) => /FAIL 5 sources is below this app's floor of 10/.test(line)));
     } finally {
@@ -191,7 +191,7 @@ describe("checkApp", () => {
   it("fails when one platform is missing a declared source, whichever it is", () => {
     const h = harness({ byPlatform: { ios: fingerprint(12) } });
     try {
-      const result = checkApp("app", { floors: FLOORS, run: h.run, root: h.root });
+      const result = checkApp("app", { floors: FLOORS, run: h.run, root: h.root, appDirs: APP_DIRS });
       assert.equal(result.ok, false);
       assert.ok(result.lines.some((line) => /FAIL extra source "bundled-license-notices"/.test(line)));
     } finally {
@@ -202,7 +202,7 @@ describe("checkApp", () => {
   it("reports malformed generator output instead of throwing", () => {
     const h = harness({ byPlatform: { android: { hash: "b".repeat(40) } } });
     try {
-      const result = checkApp("app", { floors: FLOORS, run: h.run, root: h.root });
+      const result = checkApp("app", { floors: FLOORS, run: h.run, root: h.root, appDirs: APP_DIRS });
       assert.equal(result.ok, false);
       assert.ok(result.lines.includes(`app android: ${"b".repeat(40)} (no sources)`));
       assert.ok(result.lines.includes("  FAIL the fingerprint output has no hash or sources"));
@@ -214,7 +214,7 @@ describe("checkApp", () => {
   it("fails for an app with no floor", () => {
     const h = harness();
     try {
-      const result = checkApp("app", { floors: {}, run: h.run, root: h.root });
+      const result = checkApp("app", { floors: {}, run: h.run, root: h.root, appDirs: APP_DIRS });
       assert.equal(result.ok, false);
       assert.match(result.lines[0], /no floor/);
     } finally {

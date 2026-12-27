@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inventory } from './check-licenses.mjs';
 import { buildNotices, shipsToUsers } from './generate-notices.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (file) => JSON.parse(readFileSync(path.join(root, file), 'utf8'));
 
 export function nativeEntries(data) {
@@ -35,21 +35,21 @@ export function assertNoOptionalOnly(packages, notBundled, label) {
     .map((p) => `${p.name}@${p.version}`)
     .filter((key) => !notBundled.has(key));
   if (split.length) {
-    throw new Error(`${label}: optional-only lock entries EAS does not install, so the notices (and the runtime version) differ there: ${[...new Set(split)].join(', ')}. List tooling under notBundled in scripts/mobile-license-sources.json; fix the dependency for a package that ships.`);
+    throw new Error(`${label}: optional-only lock entries EAS does not install, so the notices (and the runtime version) differ there: ${[...new Set(split)].join(', ')}. List tooling under notBundled in scripts/shared/mobile-license-sources.json; fix the dependency for a package that ships.`);
   }
 }
 
 export function collectMobileNotices(appRoot) {
   const label = path.relative(root, path.join(appRoot, 'package-lock.json'));
   const [surface] = inventory([{ label, text: readFileSync(path.join(appRoot, 'package-lock.json'), 'utf8') }]).lockfiles;
-  const supplemental = read('scripts/mobile-license-sources.json');
-  const licences = { ...read('scripts/licence-text-sweep.json').texts, ...Object.fromEntries(Object.entries(supplemental.packages).map(([key, value]) => [key, { ...value, text: supplemental.texts[value.text] }])) };
+  const supplemental = read('scripts/shared/mobile-license-sources.json');
+  const licences = { ...read('scripts/shared/licence-text-sweep.json').texts, ...Object.fromEntries(Object.entries(supplemental.packages).map(([key, value]) => [key, { ...value, text: supplemental.texts[value.text] }])) };
   const excluded = new Set(Object.keys(supplemental.notBundled));
   assertNoOptionalOnly(surface.packages, excluded, label);
   // Nested lockfile records in linked first-party packages describe their standalone dev
   // installs. Metro resolves their runtime imports from this app's node_modules instead.
   const packages = surface.packages.filter((p) => p.path.startsWith('node_modules/') && !excluded.has(`${p.name}@${p.version}`));
-  const data = buildNotices(packages, appRoot, read('scripts/apache-notice-sweep.json').notices, licences);
+  const data = buildNotices(packages, appRoot, read('scripts/shared/apache-notice-sweep.json').notices, licences);
   if (data.withoutText.length) throw new Error(`Missing license text: ${data.withoutText.map((p) => `${p.name}@${p.version}`).join(', ')}`);
   const fonts = readdirSync(path.join(appRoot, 'assets/fonts')).filter((name) => /\.(ttf|otf)$/i.test(name));
   for (const file of fonts) {

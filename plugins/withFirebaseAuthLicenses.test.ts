@@ -32,6 +32,6 @@ describe('withFirebaseAuthLicenses', () => {
     const names = appJson.expo.plugins.map((p: string | [string]) => (Array.isArray(p) ? p[0] : p));
     const ours = names.indexOf('./plugins/withFirebaseAuthLicenses');
     expect(ours).toBeGreaterThanOrEqual(0);
-    expect(ours).toBeLessThan(names.indexOf('../../scripts/withMobileNotices.cjs'));
+    expect(ours).toBeLessThan(names.indexOf('./scripts/shared/withMobileNotices.cjs'));
   });
 });

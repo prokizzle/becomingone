@@ -11,7 +11,7 @@
  * BecomingOne-only on purpose: the shared `androidLicenses` captures are a GoodParts fingerprint
  * input, and GoodParts ships none of these libraries.
  *
- * Must be listed before `../../scripts/withMobileNotices.cjs` in app.json. That plugin empties
+ * Must be listed before `./scripts/shared/withMobileNotices.cjs` in app.json. That plugin empties
  * `android/config/licenses` in its own `withAndroidManifest` mod, and Expo runs mods of one type
  * in reverse registration order, so this writer runs after it.
  */
