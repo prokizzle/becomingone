@@ -10,8 +10,13 @@
  * apps may sit on different SDK patch releases. `file:` links compare by the directory they
  * point at, not by the path spelling.
  *
- * Usage (from the repo root, after `npm ci --legacy-peer-deps` in either app):
- *   node scripts/check-meditation-shared-deps.mjs [--require-live]
+ * Shanks Awareness lives in a separate, private repository. This one holds BecomingOne at its
+ * root; point the check at a Shanks checkout with `--shanks <dir>` or SHANKS_AWARENESS_DIR. With
+ * neither, or when that directory has no package.json, the check says so and exits 0: there is
+ * nothing here to compare against.
+ *
+ * Usage (from this repository's root, after `npm ci --legacy-peer-deps` in either app):
+ *   node scripts/shared/check-meditation-shared-deps.mjs [--shanks <dir>] [--require-live]
  *
  * The live autolinking check can only see a foreign native module when BecomingOne's
  * node_modules sits next to Shanks' install, as on a dev machine (the topology that broke EAS
@@ -27,7 +32,7 @@ const SDK_OWNED_PATTERNS = [/^expo$/, /^expo-/, /^@expo\//, /^@react-native\//, 
 
 /**
  * BecomingOne dependencies Shanks deliberately leaves out (GOO-1014, SAT-117). Shanks never runs
- * Firebase: it resolves each of these to a throwing stub in apps/shanks-awareness/src/firebaseAbsent
+ * Firebase: it resolves each of these to a throwing stub in its src/firebaseAbsent
  * (metro.config.js, jest.config.js, tsconfig.json), so it links no Firebase pods.
  */
 export const SHANKS_STUBBED = new Set([
@@ -108,8 +113,8 @@ function resolvedNativeModules(shDir) {
 export function liveCheckRequirementIssue({ required, shanksInstalled, becomingoneInstalled }) {
   if (!required) return null;
   const missing = [
-    ...(shanksInstalled ? [] : ['apps/shanks-awareness']),
-    ...(becomingoneInstalled ? [] : ['apps/becomingone']),
+    ...(shanksInstalled ? [] : ['Shanks Awareness']),
+    ...(becomingoneInstalled ? [] : ['BecomingOne']),
   ];
   if (missing.length === 0) return null;
   return `--require-live needs both apps installed; run \`npm ci --legacy-peer-deps\` in ${missing.join(' and ')}`;
@@ -139,13 +144,24 @@ function sdkModuleNames(appDirs) {
   return null;
 }
 
+/** The Shanks checkout to compare against: `--shanks <dir>`, else SHANKS_AWARENESS_DIR, else null. */
+export function shanksDirFrom(argv, env) {
+  const flag = argv.indexOf('--shanks');
+  const dir = flag >= 0 ? argv[flag + 1] : env.SHANKS_AWARENESS_DIR;
+  return dir ? resolve(dir) : null;
+}
+
 function main() {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  const boDir = join(root, 'apps/becomingone');
-  const shDir = join(root, 'apps/shanks-awareness');
+  const boDir = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const shDir = shanksDirFrom(process.argv, process.env);
+  if (!shDir || !existsSync(join(shDir, 'package.json'))) {
+    console.log('No Shanks Awareness checkout given (--shanks <dir> or SHANKS_AWARENESS_DIR), or it has no');
+    console.log('package.json; skipping the shared dependency check, which compares the two apps.');
+    return;
+  }
   const sdkNames = sdkModuleNames([shDir, boDir]);
   if (sdkNames === null) {
-    console.error('expo is not installed in apps/shanks-awareness or apps/becomingone, so SDK-owned');
+    console.error('expo is not installed in Shanks Awareness or BecomingOne, so SDK-owned');
     console.error('packages cannot be told apart. Run `npm ci --legacy-peer-deps` in either app first.');
     process.exitCode = 2;
     return;
@@ -187,9 +203,9 @@ function reportMismatches(mismatches) {
 /** What to do about the mismatches: align a shared range, or drop a stubbed package from Shanks. */
 export function remediationLines(mismatches) {
   const lines = [];
-  if (mismatches.some((m) => !m.stubbed)) lines.push('Declare the same range in both apps/*/package.json and reinstall both.');
+  if (mismatches.some((m) => !m.stubbed)) lines.push("Declare the same range in both apps' package.json and reinstall both.");
   if (mismatches.some((m) => m.stubbed)) {
-    lines.push('Remove each stubbed package from apps/shanks-awareness/package.json and reinstall Shanks.');
+    lines.push("Remove each stubbed package from Shanks Awareness' package.json and reinstall Shanks.");
   }
   return lines;
 }

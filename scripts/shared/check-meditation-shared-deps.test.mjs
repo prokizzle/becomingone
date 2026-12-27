@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  shanksDirFrom,
   autolinkingSearchPathsIssue,
   foreignNativeModulePaths,
   liveCheckRequirementIssue,
@@ -115,14 +116,14 @@ test('a required live check passes only with both apps installed', () => {
 test('a required live check fails without BecomingOne installed, the topology of EAS build 55', () => {
   assert.match(
     liveCheckRequirementIssue({ required: true, shanksInstalled: true, becomingoneInstalled: false }),
-    /apps\/becomingone/,
+    /BecomingOne/,
   );
 });
 
 test('a required live check fails without Shanks installed', () => {
   assert.match(
     liveCheckRequirementIssue({ required: true, shanksInstalled: false, becomingoneInstalled: true }),
-    /apps\/shanks-awareness/,
+    /Shanks Awareness/,
   );
 });
 
@@ -145,10 +146,16 @@ test('leaves out the Firebase packages Shanks resolves to stubs (GOO-1014), and 
 test('remediation names the fix each kind of mismatch needs (review of #1220)', () => {
   const shared = { name: 'zustand', becomingone: '^5.0.15', shanks: '^5.0.14' };
   const stubbed = { name: '@react-native-firebase/app', becomingone: null, shanks: '^26.4.0', stubbed: true };
-  const sameRange = 'Declare the same range in both apps/*/package.json and reinstall both.';
-  const remove = 'Remove each stubbed package from apps/shanks-awareness/package.json and reinstall Shanks.';
+  const sameRange = "Declare the same range in both apps' package.json and reinstall both.";
+  const remove = "Remove each stubbed package from Shanks Awareness' package.json and reinstall Shanks.";
   assert.deepEqual(remediationLines([shared]), [sameRange]);
   assert.deepEqual(remediationLines([stubbed]), [remove]);
   assert.deepEqual(remediationLines([shared, stubbed]), [sameRange, remove]);
   assert.deepEqual(remediationLines([]), []);
+});
+
+test('the Shanks checkout comes from --shanks, else SHANKS_AWARENESS_DIR, else there is none', () => {
+  assert.equal(shanksDirFrom(['node', 'x', '--shanks', '/sat'], { SHANKS_AWARENESS_DIR: '/env' }), '/sat');
+  assert.equal(shanksDirFrom(['node', 'x'], { SHANKS_AWARENESS_DIR: '/env' }), '/env');
+  assert.equal(shanksDirFrom(['node', 'x', '--require-live'], {}), null);
 });

@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Breadcrumb, Event } from '@sentry/core';
 import {
@@ -668,13 +668,22 @@ describe('scrubEventSafely when nothing can be read', () => {
   });
 });
 
-describe('parity with the GoodParts scrubber (BOI-25)', () => {
-  // No shared package in this monorepo, so BecomingOne keeps its own copy of the GoodParts
+// GoodParts lives in its own repository. Its checkout is GOODPARTS_DIR, else a goodparts
+// checkout beside this repository; without one there is nothing to compare, so the parity
+// tests are skipped (and say why).
+const GOODPARTS_DIR = process.env.GOODPARTS_DIR || path.join(__dirname, '../../../goodparts');
+const APP_POLICY = path.join(GOODPARTS_DIR, 'src/services/sentryScrubPolicy.ts');
+const APP_SCRUBBER = path.join(GOODPARTS_DIR, 'src/services/sentryScrub.ts');
+const hasGoodParts = existsSync(APP_POLICY) && existsSync(APP_SCRUBBER);
+if (!hasGoodParts) {
+  console.warn(`Skipping parity with the GoodParts scrubber: no goodparts checkout at ${GOODPARTS_DIR} (set GOODPARTS_DIR).`);
+}
+
+(hasGoodParts ? describe : describe.skip)('parity with the GoodParts scrubber (BOI-25)', () => {
+  // No shared package across the repositories, so BecomingOne keeps its own copy of the GoodParts
   // scrubber, and Shanks Awareness imports this one. The denylists and the code must not drift:
   // a key GoodParts filters, BecomingOne must too, and a fix to the patterns lands in all copies.
-  const APP_POLICY = path.join(__dirname, '../../../goodparts/src/services/sentryScrubPolicy.ts');
   const BO_POLICY = path.join(__dirname, 'sentryScrubPolicy.ts');
-  const APP_SCRUBBER = path.join(__dirname, '../../../goodparts/src/services/sentryScrub.ts');
   const BO_SCRUBBER = path.join(__dirname, 'sentryScrub.ts');
 
   function listAfter(source: string, marker: string): string[] {
