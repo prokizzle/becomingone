@@ -42,7 +42,7 @@
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.0",
     "reselect": "^5.3.0",
-    "semver": "^7.8.5",
+    "semver": "^7.8.6",
     "xstate": "^5.33.2",
     "zustand": "^5.0.15"
   },
