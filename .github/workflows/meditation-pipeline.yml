@@ -9,7 +9,7 @@ name: Meditation pipeline
 #
 # Path-filtered because it is not a required check. A skipped required check never reports
 # and blocks the merge; a skipped optional one costs nothing. If this is ever made required,
-# drop the filter first (see the header of ci.yml).
+# drop the filter first.
 on:
   pull_request:
     paths:
@@ -38,8 +38,7 @@ permissions:
   contents: read
 
 jobs:
-  # Not `ci`: a job's id is its check name, and `ci` is a required check that belongs to the
-  # mobile app's workflow (GOO-583).
+  # Not `ci`: a job's id is its check name, and `ci` belongs to ci.yml.
   meditation-pipeline-lock:
     runs-on: ubuntu-latest
     timeout-minutes: 10

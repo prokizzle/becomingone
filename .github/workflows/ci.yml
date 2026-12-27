@@ -1,0 +1,96 @@
+name: CI
+
+# BecomingOne's checks, from the repository root. Derived from the goodparts monorepo's
+# becomingone.yml (the meditation-apps matrix, BecomingOne leg) and the license and script steps of
+# its ci.yml. The Shanks Awareness leg moved to that app's own repository.
+#
+# Not path-filtered: everything in this repository is an input to the app or to its checks.
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      # Reads the tracked lockfiles only, so it needs no install and runs before `npm ci`: a
+      # dependency under a license outside the allowlist stops the merge. The script tests ride
+      # along because they need nothing installed either.
+      - name: Check dependency licenses and test the shared scripts
+        run: |
+          node --test scripts/shared/*.test.mjs
+          node scripts/shared/check-licenses.mjs
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      # Compares BecomingOne's runtime dependencies with Shanks Awareness', which bundles this
+      # source (GOO-795). Shanks lives in its own repository, so here the check reports that it has
+      # no checkout to compare against and passes; Shanks' CI runs it with --shanks.
+      - name: Shared dependency guard
+        run: node scripts/shared/check-meditation-shared-deps.mjs
+
+      # Fails when fingerprint.config.cjs throws (Expo swallows it and still prints a hash) or a
+      # platform's sources fall below scripts/shared/fingerprint-floors.json.
+      - name: Fingerprint config loads and sources are complete
+        run: node scripts/shared/check-fingerprint.mjs becomingone
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Verify native bundles and license coverage
+        run: |
+          npx expo export --platform ios --platform android --source-maps --output-dir "$RUNNER_TEMP/meditation-export"
+          node scripts/shared/mobile-notices.mjs . "$RUNNER_TEMP/meditation-export"
+
+      # The Sentry scrubber parity tests compare with a goodparts checkout and skip without one.
+      - name: Test with coverage
+        run: npm run test:coverage
+
+  # The config is the root biome.json; the pinned binary lives in tools/biome with its own
+  # lockfile, so a Biome bump never touches the app lockfile or the Expo fingerprint.
+  biome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Install Biome
+        working-directory: tools/biome
+        run: npm ci
+
+      # Run from the root so Biome finds biome.json and .gitignore there. Warnings are the
+      # ratchet in biome.json and do not fail the job; errors do.
+      - name: Lint
+        run: tools/biome/node_modules/.bin/biome lint --reporter=github --reporter=default
