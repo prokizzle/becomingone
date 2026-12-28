@@ -1,4 +1,4 @@
-import { STATS, WEEKDAY_LABELS, RECENT_REFLECTIONS, buildCalendar } from './youData';
+import { STATS, WEEKDAY_LABELS, buildCalendar } from './youData';
 
 describe('STATS', () => {
   it('has 3 stats', () => { expect(STATS).toHaveLength(3); });
@@ -16,13 +16,6 @@ describe('WEEKDAY_LABELS', () => {
   it('starts with M and ends with S', () => {
     expect(WEEKDAY_LABELS[0]).toBe('M');
     expect(WEEKDAY_LABELS[6]).toBe('S');
-  });
-});
-
-describe('RECENT_REFLECTIONS', () => {
-  it('has 3 reflections', () => { expect(RECENT_REFLECTIONS).toHaveLength(3); });
-  it('all have non-empty body', () => {
-    for (const r of RECENT_REFLECTIONS) expect(r.body.length).toBeGreaterThan(0);
   });
 });
 

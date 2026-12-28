@@ -89,9 +89,8 @@ let anonymousSessionListener: AnonymousSessionListener | null = null;
 
 /**
  * Registers the one listener told about each anonymous session ensureSupabaseAuth mints, after
- * signInAnonymously has resolved (so never inside an onAuthStateChange callback). The session bind
- * registers here (appSessionBind.ts; GOO-1009, BOI-24); a listener rather than an import keeps
- * config.ts free of that module's Sentry import and of an import cycle.
+ * signInAnonymously has resolved (so never inside an onAuthStateChange callback). Nothing registers
+ * one in this app; a listener rather than an import keeps config.ts free of an import cycle.
  */
 export function onAnonymousSessionMinted(listener: AnonymousSessionListener): void {
   anonymousSessionListener = listener;

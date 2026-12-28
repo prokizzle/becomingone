@@ -14,7 +14,7 @@ const mockStorage = new Map<string, string>();
 const mockForeground = { active: false, listeners: [] as (() => void)[] };
 let mockNativeKeeps = false;
 
-jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
+jest.mock('./reportError', () => ({ reportError: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'client-1' }));
 jest.mock('./appForeground', () => ({
   isAppActive: () => mockForeground.active,

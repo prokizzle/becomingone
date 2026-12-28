@@ -1,5 +1,3 @@
-const mockCapture = jest.fn();
-jest.mock('@sentry/react-native', () => ({ captureException: (...args: unknown[]) => mockCapture(...args) }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'uuid-1' }));
 jest.mock('@react-native-async-storage/async-storage', () => {
   const items = new Map<string, string>();
@@ -31,12 +29,12 @@ describe("BecomingOne's device practice log (BOI-42)", () => {
     expect(items.size).toBe(0);
   });
 
-  it('reports an unreadable record to Sentry by its message only', async () => {
+  it('logs an unreadable record by its message only', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     items.set(`${BECOMINGONE_LOG_PREFIX}reflection:bad`, 'not json');
     const unsub = await becomingOnePracticeLog.subscribePlayedLessons(() => undefined);
     unsub();
-    expect(mockCapture).toHaveBeenCalledWith(new Error('Unreadable BecomingOne practice log record skipped'), {
-      tags: { area: 'practiceLog' },
-    });
+    expect(warn).toHaveBeenCalledWith('[practiceLog]', 'Unreadable BecomingOne practice log record skipped');
+    warn.mockRestore();
   });
 });

@@ -6,7 +6,6 @@ import { BO } from '../../src/theme/tokens';
 import type { IconName } from '../../src/theme/Icon';
 import { Icon } from '../../src/theme/Icon';
 import { MiniPlayerHost } from '../../src/playback/MiniPlayerHost';
-import { OnboardingGate } from '../../src/navigation/OnboardingGate';
 
 interface TabIconProps {
   name: IconName;
@@ -29,63 +28,51 @@ function TabIcon({ name, color, focused }: TabIconProps) {
 }
 
 export default function TabLayout() {
+  // Flex wrapper so MiniPlayerHost can render absolutely above the tabs. The Player modal is pushed
+  // from the root Stack and covers this wrapper entirely, so the MiniPlayer is hidden while it is open.
   return (
-    // `/` matches (tabs)/index, so launch decides here whether a fresh install sees onboarding
-    // first (BOI-33; see src/state/onboardingGate.ts).
-    <OnboardingGate>
-      {/* Flex wrapper so MiniPlayerHost can render absolutely above the tabs. Modal routes
-          (Player, Reflection) are pushed from the root Stack — they cover this wrapper entirely,
-          so the MiniPlayer is automatically hidden whenever the Player is open. */}
-      <View style={{ flex: 1 }}>
-        <Tabs
-          screenOptions={{
-            headerShown: false,
-            tabBarActiveTintColor: BO.primary,
-            tabBarInactiveTintColor: BO.textTer,
-            tabBarStyle: {
-              backgroundColor: BO.tabBarBg,
-              borderTopWidth: 0.5,
-              borderTopColor: BO.line,
-              height: 76,
-              paddingTop: 8,
-            },
-            tabBarLabelStyle: {
-              fontFamily: INTER_FACE['600'],
-              fontSize: 10.5,
-            },
+    <View style={{ flex: 1 }}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: BO.primary,
+          tabBarInactiveTintColor: BO.textTer,
+          tabBarStyle: {
+            backgroundColor: BO.tabBarBg,
+            borderTopWidth: 0.5,
+            borderTopColor: BO.line,
+            height: 76,
+            paddingTop: 8,
+          },
+          tabBarLabelStyle: {
+            fontFamily: INTER_FACE['600'],
+            fontSize: 10.5,
+          },
+        }}
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Today',
+            tabBarIcon: (props) => <TabIcon name="home" color={props.color} focused={props.focused} />,
           }}
-        >
-          <Tabs.Screen
-            name="index"
-            options={{
-              title: 'Today',
-              tabBarIcon: (props) => <TabIcon name="home" color={props.color} focused={props.focused} />,
-            }}
-          />
-          <Tabs.Screen
-            name="library"
-            options={{
-              title: 'Library',
-              tabBarIcon: (props) => <TabIcon name="book" color={props.color} focused={props.focused} />,
-            }}
-          />
-          <Tabs.Screen
-            name="parts"
-            options={{
-              title: 'Parts',
-              tabBarIcon: (props) => <TabIcon name="parts" color={props.color} focused={props.focused} />,
-            }}
-          />
-          <Tabs.Screen
-            name="you"
-            options={{
-              title: 'You',
-              tabBarIcon: (props) => <TabIcon name="person" color={props.color} focused={props.focused} />,
-            }}
-          />
-        </Tabs>
-        <MiniPlayerHost />
-      </View>
-    </OnboardingGate>
+        />
+        <Tabs.Screen
+          name="library"
+          options={{
+            title: 'Library',
+            tabBarIcon: (props) => <TabIcon name="book" color={props.color} focused={props.focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="you"
+          options={{
+            title: 'You',
+            tabBarIcon: (props) => <TabIcon name="person" color={props.color} focused={props.focused} />,
+          }}
+        />
+      </Tabs>
+      <MiniPlayerHost />
+    </View>
   );
 }

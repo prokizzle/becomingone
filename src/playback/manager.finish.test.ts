@@ -9,7 +9,7 @@ let mockReleaseStop: (() => void) | null = null;
 let mockState: Record<string, unknown>;
 let mockUuid = 0;
 
-jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
+jest.mock('./reportError', () => ({ reportError: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => `client-${++mockUuid}` }));
 jest.mock('@feelingmindful/meditation-audio', () => ({
   MeditationAudio: {

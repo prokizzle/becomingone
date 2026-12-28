@@ -1,4 +1,4 @@
-// Settings + Account top-nav row at the top of the Home / Today tab.
+// Settings top-nav row at the top of the Home / Today tab.
 
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -8,7 +8,7 @@ interface HomeTopNavProps {
   onOpenSettings?: () => void;
 }
 
-/** Settings only: BecomingOne is anonymous-only (BOI-42), so there is no account screen to open. */
+/** Settings only: there are no accounts, so there is no account screen to open. */
 export function HomeTopNav({ onOpenSettings }: HomeTopNavProps) {
   return (
     <View style={styles.nav}>

@@ -1,7 +1,6 @@
 import { sessionChunks } from './sessionChunks';
 import { MIN_FLOORED_CHUNKS, chunkedRecordedMs } from './chunkFloor';
-import * as Sentry from '@sentry/react-native';
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ChunkSpec } from '@feelingmindful/meditation-audio';
 import {
@@ -10,7 +9,6 @@ import {
   type LessonContent,
   type PlayerAmbientController,
   type PlayerPlaybackController,
-  type PlayerSessionLengthController,
 } from '../screens/Player';
 import { useMeditationDetail, getDownloadURL } from '../firebase';
 import type { MeditationDetail } from '../firebase/useMeditationDetail';
@@ -27,10 +25,6 @@ import {
   selectIsPlaying,
   selectProgress,
 } from '../playback/selectors';
-import {
-  claimReflectionNavigation,
-  releaseReflectionNavigation,
-} from '../navigation/reflectionGuard';
 import type { CoverKind } from '../theme/tokens';
 import { CHUNK_BELL_RESERVE_MS, CHUNK_MIN_GAP_MS, USE_FIREBASE_CATALOG } from '../supabase/config';
 import { parseCatalogAudioRef } from '../supabase/catalogAudio';
@@ -38,10 +32,9 @@ import { catalogAudio } from '../supabase/catalogAudioClient';
 import { sessionMetadataFor } from './sessionMetadata';
 import { sessionArtworkUrl } from './artworkUrl';
 import { resolveChunkSpecs } from './resolveChunkSpecs';
-import { sessionBell, spokenChunkCount, withClosingBell, type ClosingBell } from './closingBell';
+import { sessionBell, withClosingBell, type ClosingBell } from './closingBell';
 import { canResignAudio } from './resignOnFailure';
 import { playerStatus } from './playerStatus';
-import { parseSessionMinutes, sessionMinutesOnOpen, sessionTargetMs } from './sessionLength';
 
 const THEME_TO_COVER: Record<string, CoverKind> = {
   grounding: 'grounding',
@@ -86,15 +79,13 @@ function mapToLesson(
   meditation: Meditation,
   targetDurationMs: number,
   appName: string,
-  kind: 'talk' | undefined,
 ): LessonContent {
   return {
     id: meditation.id,
     eyebrow: 'Now Playing',
     title: meditation.title,
     author: meditation.author ?? appName,
-    // A talk is named a talk wherever its meta shows (the mini player too), never 'Meditation'.
-    course: kind === 'talk' ? 'Talk' : themeLabelFor(meditation.theme),
+    course: themeLabelFor(meditation.theme),
     coverKind: coverKindFor(meditation.theme),
     mantra: meditation.mantra ?? '',
     elapsedSeconds: 0,
@@ -172,19 +163,20 @@ async function toChunkSpecs(chunks: readonly Chunk[]): Promise<ChunkSpec[]> {
         chunkId: c.id,
         error: err instanceof Error ? err.message : String(err),
       });
-      Sentry.captureException(err, {
-        tags: { area: 'playback', stage: 'resolve-chunk-url' },
-        // Firestore can hold an already-signed URL; never send its token to Sentry.
-        extra: { chunkId: c.id, audioUrl: redact(c.audioUrl), meditationId: c.meditationId },
+      // Firestore can hold an already-signed URL; never log its token.
+      console.warn('[playback] resolve-chunk-url failed', {
+        chunkId: c.id,
+        audioUrl: redact(c.audioUrl),
+        meditationId: c.meditationId,
       });
     },
     // A chunk doc with no audio becomes silence in the composed session; make that visible.
     reportMissing: (missing) => {
       const chunkIds = missing.map((c) => c.id);
       playbackLog('error', 'toChunkSpecs: chunks with no audio skipped', { chunkIds });
-      Sentry.captureException(new Error(`${missing.length} chunk(s) have no audio`), {
-        tags: { area: 'playback', stage: 'chunk-missing-audio' },
-        extra: { chunkIds, meditationId: missing[0]?.meditationId },
+      console.warn(`[playback] ${missing.length} chunk(s) have no audio`, {
+        chunkIds,
+        meditationId: missing[0]?.meditationId,
       });
     },
   });
@@ -208,42 +200,13 @@ function withBell(
   return resign && (async () => withClosingBell(await resign(), bell));
 }
 
-/** The snapshot's chosen length (SAT-144): only a chosen one, so as recorded leaves it unset. */
-function sessionMinutesField(minutes: number | null): { sessionMinutes?: number } {
-  return minutes === null ? {} : { sessionMinutes: minutes };
-}
-
-/**
- * The player view's length control (SAT-144), for a meditation of two or more chunks when the app
- * asks for it. `request` records the listener's choice; the route then re-prepares the session.
- */
-function lengthControl(args: {
-  adjustable: boolean;
-  kind: 'talk' | undefined;
-  chunkCount: number;
-  recordedMs: number;
-  minutes: number | null;
-  request: (minutes: number | null) => void;
-}): PlayerSessionLengthController | undefined {
-  if (!args.adjustable || args.kind === 'talk' || args.chunkCount < MIN_FLOORED_CHUNKS) return undefined;
-  return {
-    recordedSeconds: Math.round(args.recordedMs / 1000),
-    minutes: args.minutes,
-    onChange: (next) => {
-      if (next !== args.minutes) args.request(next);
-    },
-  };
-}
-
 export default function PlayerRoute({
   PlayerView = Player,
   appName = 'BecomingOne',
   defaultAmbientPath = DEFAULT_AMBIENT_PATH,
   useDetail = useMeditationDetail,
-  kind,
   findCover,
   autoplay = true,
-  adjustableLength = false,
   findClosingBell,
 }: {
   PlayerView?: ComponentType<PlayerProps>;
@@ -252,13 +215,8 @@ export default function PlayerRoute({
   /** Loads what this route plays. Fixed per route: it is called as a hook. */
   useDetail?: (id: string | null | undefined) => Async<MeditationDetail>;
   /**
-   * 'talk' (SAT-130, Shanks): the recording plays at its own length, never padded to a chosen session
-   * length, and the session is marked a talk, so finishing it opens no reflection.
-   */
-  kind?: 'talk';
-  /**
-   * The cover the app shows for this lesson (Shanks: a session's cover wins over the lesson's
-   * own), as a catalog ref or URL. Signed and handed to the native engine as lock-screen artwork.
+   * The cover the app shows for this lesson (a session's cover wins over the lesson's own), as a
+   * catalog ref or URL. Signed and handed to the native engine as lock-screen artwork.
    * Without it the lesson's own cover is used; without either, the engine shows the app icon.
    */
   findCover?: (lessonId: string, ownAsset: string | undefined) => Promise<string | undefined>;
@@ -268,55 +226,20 @@ export default function PlayerRoute({
    */
   autoplay?: boolean;
   /**
-   * Offer the player view a length control for a meditation of two or more chunks (SAT-144,
-   * Shanks). A change re-prepares the loaded session at the new length (retargetSession).
-   */
-  adjustableLength?: boolean;
-  /**
-   * The closing bell to ring after the last spoken chunk (SAT-146, Shanks), read as each session
-   * loads; null for none. Never asked for a talk. Without it (BecomingOne) no bell rings.
+   * The closing bell to ring after the last spoken chunk, read as each session loads; null for
+   * none. Without it no bell rings.
    */
   findClosingBell?: () => Promise<ClosingBell | null>;
 }) {
-  const { id, minutes } = useLocalSearchParams<{ id: string; minutes?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const detail = useDetail(id);
-  // Set by the length control, so only the listener's change re-prepares the loaded session.
-  const retargetPending = useRef(false);
-  // Reopening the session in progress keeps its length, even when the page that opened it pushed
-  // an older choice; once the listener picks a length here, the route carries it.
-  const openedMinutes = useMemo(() => sessionMinutesOnOpen(usePlaybackStore.getState(), id), [id]);
-  const listenerChose = useRef<string | null>(null);
-  const chosenMinutes =
-    kind === 'talk'
-      ? null
-      : openedMinutes === undefined || listenerChose.current === id
-        ? parseSessionMinutes(minutes)
-        : openedMinutes;
 
   const [resolving, setResolving] = useState(true);
   const [chunkSpecs, setChunkSpecs] = useState<readonly ChunkSpec[]>([]);
   // The bell the loaded chunks end with (SAT-146): its length counts toward the session's.
   const [closingBell, setClosingBell] = useState<ClosingBell | null>(null);
   const [artworkUrl, setArtworkUrl] = useState<string | undefined>(undefined);
-
-  // Use the global navigation guard (also called by the root layout's
-  // finished-listener) as the single source of truth — when the user
-  // dismisses the reflection sheet, the pathname effect in _layout.tsx
-  // releases the flag, re-enabling the manual tap. No local ref
-  // needed, no stale-flag-on-return edge case.
-  const openReflection = () => {
-    if (!claimReflectionNavigation()) return;
-    try {
-      router.push(`/reflection/${id}`);
-    } catch (err) {
-      // router.push doesn't normally throw, but if it does the global
-      // guard would otherwise stay claimed permanently and block every
-      // subsequent reflection open.
-      releaseReflectionNavigation();
-      throw err;
-    }
-  };
 
   useEffect(() => {
     playbackLog('info', 'detail effect', { id, status: detail.status });
@@ -359,7 +282,7 @@ export default function PlayerRoute({
             signOne: (ref) => catalogAudio.signOne(ref),
           }),
           // A reopen keeps the bell the session loaded with, whatever the setting says now.
-          sessionBell(kind, findClosingBell, playbackManager.loadedChunks(meditation.id)),
+          sessionBell(undefined, findClosingBell, playbackManager.loadedChunks(meditation.id)),
         ]);
         playbackLog('info', 'toChunkSpecs: done', { specs: specs.length, artwork: !!artwork });
         if (!cancelled) {
@@ -378,12 +301,12 @@ export default function PlayerRoute({
     return () => {
       cancelled = true;
     };
-  }, [id, detail, findCover, kind, findClosingBell]);
+  }, [id, detail, findCover, findClosingBell]);
 
   // Compose to the meditation's own audio length (raw seconds) so the scrubber
   // total and session length match the actual content instead of a flat
   // 10-minute default. Falls back to summing chunk durations, then to the
-  // default when no data. A chosen session length pads past it (targetDurationMs below).
+  // default when no data. The session plays at its recorded length.
   const recordedMs = useMemo(() => {
     if (detail.status !== 'ready' || detail.data.meditation.id !== id) {
       return DEFAULT_TARGET_DURATION_MS;
@@ -409,8 +332,7 @@ export default function PlayerRoute({
         CHUNK_MIN_GAP_MS,
       );
   }, [id, detail, closingBell]);
-  // A chosen session length (SAT-124, Shanks) pads silence evenly, never below the recording.
-  const targetDurationMs = sessionTargetMs(recordedMs, chosenMinutes);
+  const targetDurationMs = recordedMs;
 
   // Per-meditation ambient soundscape, falling back to the app default when the
   // meditation doc doesn't specify one.
@@ -460,10 +382,9 @@ export default function PlayerRoute({
   const lesson = useMemo<LessonContent | undefined>(() => {
     if (detail.status !== 'ready') return undefined;
     if (detail.data.meditation.id !== id) return undefined;
-    return mapToLesson(detail.data.meditation, targetDurationMs, appName, kind);
-  }, [id, detail, targetDurationMs, appName, kind]);
+    return mapToLesson(detail.data.meditation, targetDurationMs, appName);
+  }, [id, detail, targetDurationMs, appName]);
 
-  // A talk sets writeHealthKit: false, so it is never logged as mindful minutes (SAT-130).
   const sessionMetadata = useMemo(
     () =>
       sessionMetadataFor({
@@ -472,10 +393,9 @@ export default function PlayerRoute({
           detail.status === 'ready'
             ? (detail.data.meditation.author ?? appName)
             : appName,
-        kind,
         artworkUrl,
       }),
-    [detail, appName, kind, artworkUrl],
+    [detail, appName, artworkUrl],
   );
 
   // HealthKit is never requested here: the system sheet would cover the session as it starts and
@@ -505,8 +425,6 @@ export default function PlayerRoute({
         meta: `${lesson.author}${lesson.course ? ` · ${lesson.course}` : ''}`,
         coverKind: lesson.coverKind,
         totalSeconds: lesson.totalSeconds,
-        ...(kind === 'talk' ? { kind } : {}),
-        ...sessionMinutesField(chosenMinutes),
       },
       chunks: chunkSpecs,
       targetDurationMs,
@@ -517,20 +435,7 @@ export default function PlayerRoute({
     });
     // NB: no cleanup. Audio survives this route unmounting so the user
     // can keep listening while browsing Library / Home.
-  }, [id, lesson, chunkSpecs, targetDurationMs, sessionMetadata, kind, autoplay, resign, chosenMinutes]);
-
-  // A length the listener chose mid-session (SAT-144): the loaded session is prepared again at it
-  // and resumes at the start of the chunk it was in, still the same session.
-  useEffect(() => {
-    if (!retargetPending.current || !lesson || chunkSpecs.length === 0) return;
-    retargetPending.current = false;
-    void playbackManager.retargetSession({
-      lessonId: lesson.id,
-      targetDurationMs,
-      totalSeconds: lesson.totalSeconds,
-      ...sessionMinutesField(chosenMinutes),
-    });
-  }, [lesson, chunkSpecs, targetDurationMs, chosenMinutes]);
+  }, [id, lesson, chunkSpecs, targetDurationMs, sessionMetadata, autoplay, resign]);
 
   // Mirror live SDK state into the UI by reading the store the manager
   // writes to.
@@ -554,19 +459,6 @@ export default function PlayerRoute({
         }
       : undefined;
 
-  const sessionLength = lengthControl({
-    adjustable: adjustableLength,
-    kind,
-    chunkCount: spokenChunkCount(chunkSpecs),
-    recordedMs,
-    minutes: chosenMinutes,
-    request: (next) => {
-      retargetPending.current = true;
-      listenerChose.current = id;
-      router.setParams({ minutes: next === null ? '' : String(next) });
-    },
-  });
-
   const ambient: PlayerAmbientController | undefined = ambientAvailable
     ? {
         isOn: ambientOn,
@@ -588,12 +480,9 @@ export default function PlayerRoute({
       })}
       lessonId={id}
       lesson={lesson}
-      kind={kind}
       playback={playback}
       ambient={ambient}
       onClose={() => router.back()}
-      onMore={kind === 'talk' ? undefined : openReflection}
-      sessionLength={sessionLength}
       onEndSession={async () => {
         await playbackManager.stop();
         router.back();

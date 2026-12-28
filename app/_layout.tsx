@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/react-native';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -7,56 +6,19 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
 import { useSessionLifecycle } from '../src/navigation/useSessionLifecycle';
-import {
-  SENTRY_SAMPLE_RATES,
-  beforeBreadcrumb,
-  beforeSendEvent,
-  beforeSendTransactionEvent,
-  buildSentryIntegrations,
-} from '../src/observability/sentry';
 import { BO } from '../src/theme/tokens';
 import { AccountPlayedLessonIdsProvider } from '../src/firebase';
 import { setPracticeLogStore } from '../src/practiceLog/store';
 import { becomingOnePracticeLog } from '../src/practiceLog/becomingOneLog';
 
-// BOI-42: reflections and session history stay on this phone. Registered before any provider
-// mounts, so the played set, recent list and session record read and write it.
+// Session history stays on this phone. Registered before any provider mounts, so the played set
+// and the session record read and write it.
 setPracticeLogStore(becomingOnePracticeLog);
-
-Sentry.init({
-  dsn: 'https://0bcea4f7a903c27a2261a5524ffeadd2@o4510173636919296.ingest.us.sentry.io/4511543041130496',
-  // Traces at 5%, profiling off, replay off in both modes (BOI-25); SENTRY_SAMPLE_RATES says why.
-  ...SENTRY_SAMPLE_RATES,
-  // A reflection is private writing: never attach a screenshot or the view hierarchy to an event.
-  attachScreenshot: false,
-  attachViewHierarchy: false,
-  sendDefaultPii: false,
-  integrations: (defaults) => buildSentryIntegrations(defaults),
-  // Every breadcrumb, event and transaction is scrubbed of content first (BOI-25): PostgREST
-  // `details` and `hint`, and any key on the denylist in src/observability/sentryScrub.ts.
-  beforeBreadcrumb,
-  beforeSend(event) {
-    return beforeSendEvent(event);
-  },
-  // Transactions skip beforeSend; at a 5% trace rate some are sent, so they are scrubbed too.
-  beforeSendTransaction(event) {
-    return beforeSendTransactionEvent(event);
-  },
-  // Disable in local dev; all events go to Sentry production project.
-  enabled: !__DEV__,
-});
 
 export {
   // Catch any errors thrown by the Layout component.
   ErrorBoundary,
 } from 'expo-router';
-
-// Places onboarding beneath the matched route in the Stack history. It does NOT decide where launch
-// goes: `/` matches (tabs)/index, and the onboarding gate in app/(tabs)/_layout.tsx redirects a
-// fresh install to onboarding (BOI-33).
-export const unstable_settings = {
-  initialRouteName: 'onboarding',
-};
 
 // Swallow rejections — preventAutoHideAsync rejects on a second call during
 // Fast Refresh, which would otherwise surface as an unhandled promise warning.
@@ -97,38 +59,23 @@ function RootLayout() {
     }
   }, [loaded]);
 
-
   if (!loaded) {
     return null;
   }
 
   return (
-    <Sentry.TouchEventBoundary>
-      <SafeAreaProvider>
-        {/* The played set follows the account: a new anonymous one after Delete my data (BOI-42). */}
-        <AccountPlayedLessonIdsProvider>
+    <SafeAreaProvider>
+      <AccountPlayedLessonIdsProvider>
         <ThemeProvider value={WarmTheme}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: BO.bg } }}>
-            <Stack.Screen name="onboarding" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="course/[id]" />
             <Stack.Screen name="player/[id]" options={{ presentation: 'modal' }} />
-            <Stack.Screen
-              name="reflection/[lessonId]"
-              options={{
-                presentation: 'transparentModal',
-                animation: 'fade',
-                contentStyle: { backgroundColor: 'transparent' },
-              }}
-            />
-            <Stack.Screen name="dialogue/[partId]" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
           </Stack>
         </ThemeProvider>
-        </AccountPlayedLessonIdsProvider>
-      </SafeAreaProvider>
-    </Sentry.TouchEventBoundary>
+      </AccountPlayedLessonIdsProvider>
+    </SafeAreaProvider>
   );
 }
 
-export default Sentry.wrap(RootLayout);
+export default RootLayout;

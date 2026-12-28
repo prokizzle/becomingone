@@ -57,29 +57,10 @@ module.exports = {
       functions: 11,
       lines: 13,
     },
-    // The session bind, Shanks (GOO-1009) and BecomingOne (BOI-24): held to 100% like GoodParts' copies.
-    './src/navigation/launchAuth.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/jwtClaims.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/launchBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/sessionBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/appSessionBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/signInActivity.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The per-catalog app bind (BOI-33).
-    './src/supabase/catalogBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The account folder: Delete my data and its dialogs (SAT-139, BOI-42), and the playback hold.
+    // The account folder: Start fresh on this phone.
     './src/account/': { statements: 100, branches: 100, functions: 100, lines: 100 },
     './src/screens/Settings.tsx': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The first-launch onboarding gate (BOI-33).
-    './src/state/onboardingGate.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/navigation/OnboardingGate.tsx': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The practice-log switch and the device log: practice data stays on the phone (SAT-135, BOI-42).
+    // The practice-log switch and the device log: practice data stays on the phone.
     './src/practiceLog/': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The Sentry content scrubber and its wiring (BOI-25), held to 100% like the GoodParts copy.
-    './src/observability/': {
-      statements: 100,
-      branches: 100,
-      functions: 100,
-      lines: 100,
-    },
   },
 };

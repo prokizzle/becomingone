@@ -12,16 +12,10 @@ export interface Stat {
   icon: IconName;
 }
 
-export interface Reflection {
-  id: string;
-  weekday: string;
-  body: string;
-}
-
 export const STATS: readonly Stat[] = [
   { value: '12', label: 'day streak', icon: 'flame' },
   { value: '54', label: 'min / week', icon: 'clock' },
-  { value: '4', label: 'parts met', icon: 'parts' },
+  { value: '21', label: 'sessions', icon: 'leaf' },
 ];
 
 export const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -45,9 +39,3 @@ export function buildCalendar(): readonly (readonly DayCell[])[] {
     }),
   );
 }
-
-export const RECENT_REFLECTIONS: readonly Reflection[] = [
-  { id: 'tue', weekday: 'Tue', body: 'Settled, and a little tender' },
-  { id: 'mon', weekday: 'Mon', body: 'Foggy at first, then clearer' },
-  { id: 'sat', weekday: 'Sat', body: 'Tired — kept it short' },
-];

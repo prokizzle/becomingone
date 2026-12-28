@@ -5,8 +5,8 @@ import path from 'node:path';
 /**
  * BecomingOne's iOS privacy manifest and sign-in config (BOI-42). Anonymous-only: no Sign in with
  * Apple entitlement and no Apple or Google sign-in plugin. It collects the anonymous user ID (linked,
- * to run the account) and Sentry's crash and performance data (not linked: no setUser, no default
- * PII). Practice data stays on the phone and is not collected.
+ * to run the account). There is no crash reporter, so no diagnostics are collected. Practice data
+ * stays on the phone and is not collected.
  */
 type Collected = { NSPrivacyCollectedDataType: string; NSPrivacyCollectedDataTypeLinked: boolean; NSPrivacyCollectedDataTypeTracking: boolean; NSPrivacyCollectedDataTypePurposes: string[] };
 const app = JSON.parse(readFileSync(path.join(__dirname, '..', 'app.json'), 'utf8')) as {
@@ -35,7 +35,7 @@ describe('BecomingOne privacy manifest (BOI-42)', () => {
     expect(extra).not.toHaveProperty('googleWebClientId');
   });
 
-  it('declares no tracking, the linked anonymous user ID and unlinked Sentry diagnostics', () => {
+  it('declares no tracking and only the linked anonymous user ID', () => {
     const manifest = ios.privacyManifests;
     expect(manifest.NSPrivacyTracking).toBe(false);
     expect(manifest.NSPrivacyTrackingDomains).toEqual([]);
@@ -45,7 +45,7 @@ describe('BecomingOne privacy manifest (BOI-42)', () => {
       NSPrivacyCollectedDataTypeTracking: false,
       NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
     });
-    expect(manifest.NSPrivacyCollectedDataTypes).toEqual([row('UserID', true), row('CrashData', false), row('PerformanceData', false)]);
+    expect(manifest.NSPrivacyCollectedDataTypes).toEqual([row('UserID', true)]);
   });
 
   it('declares the required-reason APIs GoodParts and Shanks declare', () => {

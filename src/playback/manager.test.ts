@@ -1,4 +1,4 @@
-jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
+jest.mock('./reportError', () => ({ reportError: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn() }));
 jest.mock('@feelingmindful/meditation-audio', () => ({ MeditationAudio: {
   startAmbient: jest.fn().mockResolvedValue(undefined),

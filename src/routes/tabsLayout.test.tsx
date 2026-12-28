@@ -1,11 +1,11 @@
-// The tabs layout is where launch lands (`/` matches (tabs)/index), so it holds the onboarding
-// gate (BOI-33): a fresh install is redirected to onboarding and never sees Today.
+// The tabs layout is where launch lands (`/` matches (tabs)/index): it shows the tabs at once,
+// with no onboarding gate in front.
 import type React from 'react';
 
 import TabLayout from '../../app/(tabs)/_layout';
 import { allText, render } from '../testing/render.testutil';
 
-let mockRoute: 'onboarding' | 'tabs' = 'onboarding';
+const mockScreens: string[] = [];
 
 jest.mock('expo-router', () => {
   const { Text: MockText } = jest.requireActual('react-native');
@@ -17,33 +17,19 @@ jest.mock('expo-router', () => {
       </>
     );
   }
-  Tabs.Screen = function TabsScreen() {
+  Tabs.Screen = function TabsScreen({ name }: { name: string }) {
+    mockScreens.push(name);
     return null;
   };
-  function Redirect({ href }: { href: string }) {
-    return <MockText>{`redirect:${href}`}</MockText>;
-  }
-  return { Tabs, Redirect };
+  return { Tabs };
 });
 jest.mock('../playback/MiniPlayerHost', () => ({ MiniPlayerHost: () => null }));
-jest.mock('../navigation/onboardingGateInstance', () => ({
-  onboardingGate: {
-    cachedRoute: () => null,
-    resolveLaunchRoute: async () => mockRoute,
-    markComplete: async () => undefined,
-  },
-}));
 
-describe('(tabs) layout (BOI-33)', () => {
-  it('redirects a fresh install to onboarding instead of showing the tabs', async () => {
-    mockRoute = 'onboarding';
-    const screen = await render(<TabLayout />);
-    expect(allText(screen)).toBe('redirect:/onboarding');
-  });
-
-  it('shows the tabs to someone who has finished onboarding', async () => {
-    mockRoute = 'tabs';
+describe('(tabs) layout', () => {
+  it('shows the Today, Library and You tabs on launch', async () => {
+    mockScreens.length = 0;
     const screen = await render(<TabLayout />);
     expect(allText(screen)).toBe('TABS');
+    expect(mockScreens).toEqual(['index', 'library', 'you']);
   });
 });

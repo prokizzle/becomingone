@@ -1,5 +1,5 @@
 import { getAuth, signInAnonymously } from '@react-native-firebase/auth';
-import { ensureAnonymousAuth, hasPermanentAccount } from './auth';
+import { ensureAnonymousAuth } from './auth';
 
 // Anonymous-only (BOI-42): the Firebase path signs in anonymously and nothing else.
 jest.mock('@react-native-firebase/auth', () => ({
@@ -32,15 +32,4 @@ it('retries a failed bootstrap and shares a pending sign-in', async () => {
 it('returns the current user without signing in again', async () => {
   jest.mocked(getAuth).mockReturnValue({ currentUser: anonymous } as never);
   await expect(ensureAnonymousAuth()).resolves.toBe(anonymous);
-});
-
-describe('hasPermanentAccount on Firebase (BOI-33)', () => {
-  it('is false with no user, or an anonymous one, and true for a permanent account from an earlier build', async () => {
-    jest.mocked(getAuth).mockReturnValue({ currentUser: null } as never);
-    await expect(hasPermanentAccount()).resolves.toBe(false);
-    jest.mocked(getAuth).mockReturnValue({ currentUser: anonymous } as never);
-    await expect(hasPermanentAccount()).resolves.toBe(false);
-    jest.mocked(getAuth).mockReturnValue({ currentUser: account } as never);
-    await expect(hasPermanentAccount()).resolves.toBe(true);
-  });
 });

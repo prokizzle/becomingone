@@ -1,10 +1,9 @@
-// useAccountKey and the root played-set provider (BOI-33): the account-scoped lists are keyed to the
-// signed-in uid and the merge version, and BecomingOne's root provider passes that key down.
+// useAccountKey and the root played-set provider: the played list is keyed to the signed-in uid,
+// and the root provider passes that key down.
 import React from 'react';
 import { Text } from 'react-native';
 import { act } from 'react-test-renderer';
 
-import { bumpAccountDataVersion, getAccountDataVersion } from '../account/accountDataVersion';
 import { allText, render } from '../testing/render.testutil';
 import type * as Provider from './AccountPlayedLessonIdsProvider';
 import type * as Key from './useAccountKey';
@@ -29,20 +28,15 @@ beforeEach(() => {
   mockUser = { uid: 'uid-a' };
 });
 
-describe('useAccountKey (BOI-33)', () => {
-  it('follows the uid and the merge version, and is null between accounts', async () => {
-    const version = getAccountDataVersion();
+describe('useAccountKey', () => {
+  it('follows the uid, and is null without a user', async () => {
     const screen = await render(<Probe />);
-    expect(allText(screen)).toBe(`uid-a#${version}`);
-    await act(async () => {
-      bumpAccountDataVersion();
-    });
-    expect(allText(screen)).toBe(`uid-a#${version + 1}`);
+    expect(allText(screen)).toBe('uid-a');
     mockUser = { uid: 'uid-b' };
     await act(async () => {
       screen.update(<Probe />);
     });
-    expect(allText(screen)).toBe(`uid-b#${version + 1}`);
+    expect(allText(screen)).toBe('uid-b');
     mockUser = null;
     await act(async () => {
       screen.update(<Probe />);
@@ -51,16 +45,15 @@ describe('useAccountKey (BOI-33)', () => {
   });
 });
 
-describe('AccountPlayedLessonIdsProvider (BOI-33)', () => {
+describe('AccountPlayedLessonIdsProvider', () => {
   it('keys the played set to the signed-in account', async () => {
-    const version = getAccountDataVersion();
     const screen = await render(
       <AccountPlayedLessonIdsProvider>
         <Text>child</Text>
       </AccountPlayedLessonIdsProvider>,
     );
     expect(allText(screen)).toBe('child');
-    expect(mockUsePlayedLessonIds).toHaveBeenLastCalledWith(`uid-a#${version}`);
+    expect(mockUsePlayedLessonIds).toHaveBeenLastCalledWith('uid-a');
     mockUser = { uid: 'uid-b' };
     await act(async () => {
       screen.update(
@@ -69,6 +62,6 @@ describe('AccountPlayedLessonIdsProvider (BOI-33)', () => {
         </AccountPlayedLessonIdsProvider>,
       );
     });
-    expect(mockUsePlayedLessonIds).toHaveBeenLastCalledWith(`uid-b#${version}`);
+    expect(mockUsePlayedLessonIds).toHaveBeenLastCalledWith('uid-b');
   });
 });

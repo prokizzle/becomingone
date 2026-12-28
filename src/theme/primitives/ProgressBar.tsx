@@ -1,4 +1,4 @@
-// Thin filled track used in course rows + onboarding meters.
+// Thin filled track used in course rows and progress meters.
 
 import React from 'react';
 import { View } from 'react-native';

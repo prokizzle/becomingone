@@ -9,7 +9,6 @@
 // playing, the Library MiniPlayer can pause without reopening the
 // player, and the Home Continue row is a re-bind point, not a re-mount.
 
-import * as Sentry from '@sentry/react-native';
 import * as Crypto from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -18,6 +17,7 @@ import {
   type SessionMetadata,
 } from '@feelingmindful/meditation-audio';
 import { usePlaybackStore, type NowPlayingSnapshot } from './store';
+import { reportError } from './reportError';
 import { playbackLog } from './log';
 import { isLoadedSessionReusable } from './utils/sessionReuse';
 import { redactUrl } from './redactUrl';
@@ -154,10 +154,10 @@ class PlaybackManager {
   /**
    * A decode or load failure the engine could not recover from after its own retry. Reported
    * here because it arrives as an event, not as a rejected call: without this it never reaches
-   * Sentry. The player shows its error state from the store.
+   * the reporter. The player shows its error state from the store.
    */
   private reportNativeFailure(state: string, message: string | undefined): void {
-    Sentry.captureException(new Error(nativeFailureMessage(message)), {
+    reportError(new Error(nativeFailureMessage(message)), {
       tags: { area: 'playback', stage: 'native' },
       extra: { lessonId: this.currentLessonId, nativeState: state },
     });
@@ -432,9 +432,9 @@ class PlaybackManager {
       // A newer loadSession (or a stop) may have started meanwhile. Only the owner cleans up;
       // otherwise the cleanup would clobber the concurrent session's audio and store state.
       if (!this.owns(generation, args.lessonId)) return;
-      // Surface the failure to Sentry — every silent catch here was
+      // Surface the failure to the reporter — every silent catch here was
       // making playback errors invisible in production.
-      Sentry.captureException(err, {
+      reportError(err, {
         tags: { area: 'playback', stage: 'prepare' },
         extra: {
           lessonId: args.lessonId,

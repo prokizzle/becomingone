@@ -16,16 +16,16 @@ import {
 } from './records';
 
 /**
- * A device practice log (SAT-135, Shanks; BOI-42, BecomingOne): reflections and session history kept
- * on this phone, one AsyncStorage record per entry, never on a server. Records are device-wide, not
- * keyed by account. Each app passes its own key prefix and the prefixes "Delete my data" clears. The
- * storage is injected so this runs under jest.
+ * A device practice log: session history (and, until it is removed, reflections) kept on this
+ * phone, one AsyncStorage record per entry, never on a server. Records are device-wide, not keyed by
+ * account. The app passes its own key prefix and the prefixes "Start fresh" clears. The storage is
+ * injected so this runs under jest.
  */
 
 /** Extra loads after a failed refresh, so one storage hiccup does not leave a stale list. */
 const MAX_REFRESH_RETRIES = 2;
 
-/** The storage keys of one app's log, under `logPrefix` (for example 'shanks-log-v1:'). */
+/** The storage keys of one app's log, under `logPrefix` (for example 'meditation-app-log-v1:'). */
 export function practiceLogKeys(logPrefix: string) {
   const reflectionPrefix = `${logPrefix}reflection:`;
   const sessionPrefix = `${logPrefix}session:`;
@@ -52,7 +52,7 @@ export interface DevicePracticeLogDeps {
   now: () => Date;
   /** Told about an unreadable record or a failed refresh. Never given record content. */
   report: (error: Error) => void;
-  /** This app's log key prefix, for example 'shanks-log-v1:'. */
+  /** This app's log key prefix, for example 'meditation-app-log-v1:'. */
   logPrefix: string;
   /** Every key prefix clearAll removes: the log's and the app's other on-phone practice data. */
   clearPrefixes: readonly string[];
@@ -64,8 +64,8 @@ export interface DevicePracticeLog extends PracticeLogStore {
   /** Deletes every key under clearPrefixes on this phone. */
   clearAll(): Promise<void>;
   /**
-   * The lesson ids with a completed session on this phone (a finished meditation or talk), now and
-   * after every change, until unsubscribed. SAT-147 reads a finished talk from it.
+   * The lesson ids with a completed session on this phone, now and after every change, until
+   * unsubscribed.
    */
   subscribeFinishedLessons(onChange: (lessonIds: ReadonlySet<string>) => void): Promise<() => void>;
 }
@@ -196,7 +196,7 @@ export function createDevicePracticeLog(deps: DevicePracticeLogDeps): DevicePrac
         await storage.setItem(key, JSON.stringify(record));
         return true;
       });
-      // A new record tells the finished-lesson subscribers (SAT-147); a repeat delivery does not.
+      // A new record tells the finished-lesson subscribers; a repeat delivery does not.
       return write.then((written) => {
         if (written) notify();
       });

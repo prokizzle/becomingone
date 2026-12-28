@@ -1,10 +1,9 @@
 import type { ReflectionRecord } from '../firebase/reflections';
 
 /**
- * Where an app keeps its practice log (SAT-135): the reflections a listener writes and the record of
- * each finished session. BecomingOne keeps them in its Supabase tables. Shanks keeps them on the
- * phone, in a store that lives in apps/shanks-awareness and registers here at startup, so this
- * shared code never imports the storage it uses.
+ * Where the app keeps its practice log: the record of each finished session (and, until it is
+ * removed, the reflections API). The app keeps it on the phone, in a device store that registers
+ * here at startup, so this code never imports the storage it uses.
  */
 export interface PracticeReflectionInput {
   lessonId: string;

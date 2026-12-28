@@ -11,7 +11,7 @@ let mockFinishedCb: (() => void) | null = null;
 let mockState: Record<string, unknown>;
 let mockNow = 1_000_000;
 
-jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
+jest.mock('./reportError', () => ({ reportError: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'client-1' }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,

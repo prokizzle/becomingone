@@ -1,8 +1,7 @@
 // Home / Today — daily entry point.
 //
-// Composes the home/* sub-components — top nav, greeting, today card,
-// continue row, and the editorial note. Each sub-component owns its
-// own StyleSheet.
+// Composes the home/* sub-components — top nav, greeting, today card
+// and continue row. Each sub-component owns its own StyleSheet.
 
 import React from 'react';
 import { ScrollView, View } from 'react-native';
@@ -13,7 +12,6 @@ import { HomeTopNav } from './home/HomeTopNav';
 import { HomeGreeting } from './home/HomeGreeting';
 import { HomeTodayCard } from './home/HomeTodayCard';
 import { HomeContinueRow } from './home/HomeContinueRow';
-import { HomeNoteCard } from './home/HomeNoteCard';
 
 export interface HomeContinueLesson {
   title: string;
@@ -23,8 +21,7 @@ export interface HomeContinueLesson {
 
 /**
  * Data for the Today's Practice card. The route computes this from the
- * Firestore catalog + the current user's reflections; the screen stays
- * presentational.
+ * catalog and the finished sessions; the screen stays presentational.
  */
 export interface HomeTodayPractice {
   title: string;
@@ -85,7 +82,6 @@ export function Home({
         <HomeGreeting name={displayName} dayNumber={dayNumber} />
         <HomeTodayCard practice={todayPractice} onBeginSession={onBeginSession} />
         <HomeContinueRow lesson={continueLesson} onResume={onResumeContinue} />
-        <HomeNoteCard />
         <View style={{ flex: 1 }} />
       </ScrollView>
     </Screen>

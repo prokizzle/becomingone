@@ -2,7 +2,7 @@
 // signs the audio again once and prepares the session again, resuming at the prior position and
 // playing if it was playing. Because it lives outside the React tree, it works with the player
 // closed too (the mini player).
-import * as Sentry from '@sentry/react-native';
+import { reportError } from './reportError';
 import { MeditationAudio } from '@feelingmindful/meditation-audio';
 import { playbackManager } from './manager';
 
@@ -11,7 +11,7 @@ let mockStateCb: ((e: StateEvent) => void) | null = null;
 let mockState: Record<string, unknown>;
 let mockPrepareResults: ('ok' | 'reject')[] = [];
 
-jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
+jest.mock('./reportError', () => ({ reportError: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'client-1' }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -94,8 +94,8 @@ test('a mid-session failure while playing re-signs, resumes at the prior positio
   });
   expect(MeditationAudio.seek).toHaveBeenLastCalledWith(0.5);
   expect(MeditationAudio.play).toHaveBeenCalledTimes(2);
-  // The failure still reaches Sentry with the engine's message.
-  expect((jest.mocked(Sentry.captureException).mock.calls[0][0] as Error).message).toBe('Chunk c1 could not be loaded');
+  // The failure still reaches the reporter with the engine's message.
+  expect((jest.mocked(reportError).mock.calls[0][0] as Error).message).toBe('Chunk c1 could not be loaded');
 });
 
 test('a fresh prepare is not a resume: native starts a new mindful sample', async () => {
@@ -118,7 +118,7 @@ test('a failure during the resume seek or play is reported and fails the session
   mockStateCb?.({ state: 'error', message: 'first failure' });
   await flush();
   expect(resign).toHaveBeenCalledTimes(1);
-  const messages = jest.mocked(Sentry.captureException).mock.calls.map(([e]) => (e as Error).message);
+  const messages = jest.mocked(reportError).mock.calls.map(([e]) => (e as Error).message);
   expect(messages).toEqual(['first failure', 'resume failed']);
   expect(mockState.playbackState).toBe('failed');
   expect(playbackManager.currentLesson).toBeNull();

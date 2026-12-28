@@ -1,19 +1,16 @@
-// Standalone Metro config for BecomingOne.
+// Standalone Metro config for the app.
 //
 // The app repo owns its copied local packages under ./packages, so Metro only
 // needs to watch this repo and the local package directory.
 //
 // See: https://docs.expo.dev/guides/monorepos/
 
-const { getSentryExpoConfig } = require('@sentry/react-native/metro');
+const { getDefaultConfig } = require('expo/metro-config');
 const path = require('path');
 
 const projectRoot = __dirname;
 
-// getSentryExpoConfig wraps getDefaultConfig and wires the Sentry Metro
-// serializer for source-map generation so JS stack frames are symbolicated
-// in the Sentry UI.
-const config = getSentryExpoConfig(projectRoot);
+const config = getDefaultConfig(projectRoot);
 
 // Watch the local packages directory for native module changes.
 config.watchFolders = [path.resolve(projectRoot, 'packages')];
