@@ -80,9 +80,13 @@ These come from `@prokizzle/expo-meditation-audio` and `@prokizzle/expo-meditati
 - `npx expo-doctor` reports 19/20 checks with `Missing peer dependency: expo-modules-core`.
   The `expo` package already provides it. Do not install `expo-modules-core` directly, because
   that fails a different doctor check. `npm install` works with strict peers.
-- On Android, the app can crash with `ForegroundServiceDidNotStartInTimeException` when a very
-  short track ends, or a session stays paused, before the playback service shows its
-  notification. Long recordings rarely hit it.
+- On Android, the 0.1.0 playback service can crash the app with
+  `ForegroundServiceDidNotStartInTimeException` when a short track ends, or a session stays
+  paused, before the service shows its notification. This template fixes it with
+  `patches/@prokizzle+expo-meditation-audio+0.1.0.patch`, which `patch-package` applies on
+  `npm install` (the `postinstall` script). When you move to a kit release with the fix, delete
+  the patch, `scripts/kit-patches.test.mjs`, the `postinstall` script and the `patch-package`
+  dev dependency.
 
 ## Commands
 
