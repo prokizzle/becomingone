@@ -20,7 +20,7 @@ jest.mock('../screens/History', () => ({ History: (props: HistoryProps) => mockH
 jest.mock('../practiceLog/appLog', () => ({
   appPracticeLog: { subscribeRecentSessions: (limit: number, cb: (s: unknown[]) => void) => mockSubscribe(limit, cb) },
 }));
-jest.mock('../firebase', () => ({
+jest.mock('../data/catalogHooks', () => ({
   useMeditations: () => ({ status: 'ready', data: [{ id: 'lesson-a', title: 'Morning breath' }] }),
   useSingleMeditations: () => ({ status: 'ready', data: [{ id: 'single-b', title: 'Evening wind-down' }] }),
 }));

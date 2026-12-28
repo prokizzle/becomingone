@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Course, type CourseData, type Lesson, type LessonStatus } from '../../src/screens/Course';
-import { computeLessonStatuses, useCourseDetail } from '../../src/firebase';
+import type { Course as CatalogCourse, Meditation } from '@prokizzle/meditation-catalog';
+import { useCourseDetail } from '../../src/data/catalogHooks';
+import { computeLessonStatuses } from '../../src/data/progress';
 import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
-import type { Course as FirestoreCourse, Meditation } from '../../src/firebase';
 import config from '../../meditation.config';
 import { coverKeyForTheme } from '../../src/theme/themes';
 
@@ -18,7 +19,7 @@ function meditationToLesson(m: Meditation, status: LessonStatus): Lesson {
 }
 
 function mapToCourseData(
-  course: FirestoreCourse,
+  course: CatalogCourse,
   meditations: readonly Meditation[],
   playedLessonIds: ReadonlySet<string>,
 ): CourseData {
@@ -58,8 +59,8 @@ export default function CourseRoute() {
 
   const courseData = useMemo<CourseData | undefined>(() => {
     if (detail.status !== 'ready') return undefined;
-    if (detail.data.meditations.length === 0) return undefined;
-    return mapToCourseData(detail.data.course, detail.data.meditations, playedLessonIds);
+    if (detail.data.lessons.length === 0) return undefined;
+    return mapToCourseData(detail.data.course, detail.data.lessons, playedLessonIds);
   }, [detail, playedLessonIds]);
 
   return (

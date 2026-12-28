@@ -1,5 +1,5 @@
 import type { ChunkSpec } from '@feelingmindful/meditation-audio';
-import type { Chunk } from '../firebase';
+import type { Chunk } from '@prokizzle/meditation-catalog';
 
 /** A chunk whose audio could not be resolved even after signing it again. */
 export class ChunkResolveError extends Error {

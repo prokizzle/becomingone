@@ -1,8 +1,7 @@
-import { sessionChunks } from './sessionChunks';
-import { MIN_FLOORED_CHUNKS, chunkedRecordedMs } from './chunkFloor';
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ChunkSpec } from '@feelingmindful/meditation-audio';
+import { type Chunk, type Meditation, MIN_FLOORED_CHUNKS, chunkedRecordedMs } from '@prokizzle/meditation-catalog';
 import {
   Player,
   type PlayerProps,
@@ -10,14 +9,12 @@ import {
   type PlayerAmbientController,
   type PlayerPlaybackController,
 } from '../screens/Player';
-import { useMeditationDetail, getDownloadURL } from '../firebase';
-import type { MeditationDetail } from '../firebase/useMeditationDetail';
-import type { Async } from '../firebase/asyncResult';
-import type { Chunk, Meditation } from '../firebase';
+import { type MeditationDetail, useMeditationDetail } from '../data/catalogHooks';
+import type { AsyncResult } from '../data/asyncResult';
+import { catalogFloor } from '../wiring';
 import { playbackManager } from '../playback/manager';
 import { playbackLog } from '../playback/log';
 import { redactUrl } from '../playback/redactUrl';
-import { GCS_BUCKET_PREFIX, isPlayableWithoutSigning } from '../playback/chunkUrl';
 import { usePlaybackStore } from '../playback/store';
 import {
   selectAmbientAvailable,
@@ -28,14 +25,10 @@ import {
 import config from '../../meditation.config';
 import type { CoverKind } from '../theme/tokens';
 import { coverKeyForTheme, themeLabelFor as configuredThemeLabel } from '../theme/themes';
-import { CHUNK_BELL_RESERVE_MS, CHUNK_MIN_GAP_MS, USE_FIREBASE_CATALOG } from '../supabase/config';
-import { parseCatalogAudioRef } from '../supabase/catalogAudio';
-import { catalogAudio } from '../supabase/catalogAudioClient';
+import { sessionChunks } from './sessionChunks';
 import { sessionMetadataFor } from './sessionMetadata';
 import { sessionArtworkUrl } from './artworkUrl';
 import { resolveChunkSpecs } from './resolveChunkSpecs';
-import { sessionBell, withClosingBell, type ClosingBell } from './closingBell';
-import { canResignAudio } from './resignOnFailure';
 import { playerStatus } from './playerStatus';
 
 const DEFAULT_TARGET_DURATION_MS = 10 * 60 * 1000;
@@ -71,84 +64,37 @@ function mapToLesson(
   };
 }
 
-// Chunk URL shapes and the GCS 403 rule are documented in src/playback/chunkUrl.ts.
 const redact = (url: string): string => redactUrl(url) ?? '[redacted]';
 
+/**
+ * A playable URL for a stored audio value. The catalog reader resolves every catalog path to an
+ * absolute URL, so only an http(s) or file URL plays; anything else (such as a bare default
+ * ambient path) has no audio, and the caller hides it or fails the load.
+ */
 async function resolveChunkUrl(audioUrl: string): Promise<string> {
-  // Catalog audio in a private bucket (SAT-126): signed as the reader, for a few hours.
-  if (parseCatalogAudioRef(audioUrl)) {
-    playbackLog('info', 'resolveChunkUrl: catalog→sign');
-    return catalogAudio.signOne(audioUrl);
-  }
-  // Supabase and static content store absolute, ready-to-play URLs, except raw GCS values copied
-  // over from Firestore by the seed; those fall through to the signing branch below.
-  if (isPlayableWithoutSigning(audioUrl, !USE_FIREBASE_CATALOG)) {
-    return audioUrl;
-  }
-  // Already a signed download URL — use as-is.
-  if (/firebasestorage\.googleapis\.com/i.test(audioUrl)) {
-    playbackLog('info', 'resolveChunkUrl: passthrough signed (token redacted)');
-    return audioUrl;
-  }
-  // Raw GCS URL — extract the storage path and sign it.
-  if (audioUrl.startsWith(GCS_BUCKET_PREFIX)) {
-    const path = audioUrl.slice(GCS_BUCKET_PREFIX.length);
-    playbackLog('info', 'resolveChunkUrl: GCS→sign', { path });
-    try {
-      const signed = await getDownloadURL(path);
-      playbackLog('info', 'resolveChunkUrl: GCS→signed OK', { url: redact(signed) });
-      return signed;
-    } catch (err) {
-      playbackLog('error', 'resolveChunkUrl: GCS→sign FAILED', {
-        path,
-        error: err instanceof Error ? err.message : String(err),
-      });
-      throw err;
-    }
-  }
-  // Bare storage path (or any other non-http value).
-  // Ambient assets often hit this path with paths that may not exist yet
-  // (e.g. ambient/rain-loop.mp3). The ambient effect catches and hides the toggle.
-  playbackLog('info', 'resolveChunkUrl: bare path→sign', { audioUrl: redact(audioUrl) });
-  try {
-    const signed = await getDownloadURL(audioUrl);
-    playbackLog('info', 'resolveChunkUrl: bare→signed OK', { url: redact(signed) });
-    return signed;
-  } catch (err) {
-    playbackLog('info', 'resolveChunkUrl: bare→sign FAILED (ok if ambient)', {
-      audioUrl: redact(audioUrl),
-      error: String(err),
-    });
-    throw err;
-  }
+  if (/^(https?|file):\/\//i.test(audioUrl)) return audioUrl;
+  throw new Error(`not a playable URL: ${redact(audioUrl)}`);
 }
 
 async function toChunkSpecs(chunks: readonly Chunk[]): Promise<ChunkSpec[]> {
   playbackLog('info', 'toChunkSpecs: input', { total: chunks.length });
-  // One signing call for every private catalog object; each chunk below then reads it from the
-  // signer's cache. A failure here is not fatal: each chunk signs alone, and once more on failure.
-  await catalogAudio.signAll(chunks.map(c => c.audioUrl).filter(Boolean)).catch((err: unknown) => {
-    playbackLog('error', 'toChunkSpecs: batch sign failed', {
-      error: err instanceof Error ? err.message : String(err),
-    });
-  });
-  // A chunk that still fails fails the whole load (visible error state), never silence.
+  // A chunk that fails fails the whole load (visible error state), never silence.
   return resolveChunkSpecs(chunks, {
     resolve: async (audioUrl) => resolveChunkUrl(audioUrl),
-    forget: (audioUrls) => catalogAudio.forget(audioUrls),
+    // Nothing is cached: catalog URLs are not signed.
+    forget: () => undefined,
     report: (err, c) => {
       playbackLog('error', 'toChunkSpecs: chunk failed after a retry', {
         chunkId: c.id,
         error: err instanceof Error ? err.message : String(err),
       });
-      // Firestore can hold an already-signed URL; never log its token.
       console.warn('[playback] resolve-chunk-url failed', {
         chunkId: c.id,
         audioUrl: redact(c.audioUrl),
         meditationId: c.meditationId,
       });
     },
-    // A chunk doc with no audio becomes silence in the composed session; make that visible.
+    // A chunk with no audio becomes silence in the composed session; make that visible.
     reportMissing: (missing) => {
       const chunkIds = missing.map((c) => c.id);
       playbackLog('error', 'toChunkSpecs: chunks with no audio skipped', { chunkIds });
@@ -160,24 +106,6 @@ async function toChunkSpecs(chunks: readonly Chunk[]): Promise<ChunkSpec[]> {
   });
 }
 
-/** Re-signs a session's audio after a failure: forget the cached URLs, then resolve again. */
-function resignerFor(chunks: readonly Chunk[]): (() => Promise<ChunkSpec[]>) | undefined {
-  const audio = chunks.map(c => c.audioUrl);
-  if (!canResignAudio(audio)) return undefined;
-  return () => {
-    catalogAudio.forget(audio);
-    return toChunkSpecs(chunks);
-  };
-}
-
-/** A re-signer whose session still ends with its bell (SAT-146). */
-function withBell(
-  resign: (() => Promise<ChunkSpec[]>) | undefined,
-  bell: ClosingBell | null,
-): (() => Promise<ChunkSpec[]>) | undefined {
-  return resign && (async () => withClosingBell(await resign(), bell));
-}
-
 export default function PlayerRoute({
   PlayerView = Player,
   appName = config.app.name,
@@ -185,16 +113,15 @@ export default function PlayerRoute({
   useDetail = useMeditationDetail,
   findCover,
   autoplay = true,
-  findClosingBell,
 }: {
   PlayerView?: ComponentType<PlayerProps>;
   appName?: string;
   defaultAmbientPath?: string | null;
   /** Loads what this route plays. Fixed per route: it is called as a hook. */
-  useDetail?: (id: string | null | undefined) => Async<MeditationDetail>;
+  useDetail?: (id: string | null | undefined) => AsyncResult<MeditationDetail>;
   /**
    * The cover the app shows for this lesson (a session's cover wins over the lesson's own), as a
-   * catalog ref or URL. Signed and handed to the native engine as lock-screen artwork.
+   * URL. Handed to the native engine as lock-screen artwork.
    * Without it the lesson's own cover is used; without either, the engine shows the app icon.
    */
   findCover?: (lessonId: string, ownAsset: string | undefined) => Promise<string | undefined>;
@@ -203,11 +130,6 @@ export default function PlayerRoute({
    * already loaded keeps its play/pause state: the manager plays only after a fresh prepare.
    */
   autoplay?: boolean;
-  /**
-   * The closing bell to ring after the last spoken chunk, read as each session loads; null for
-   * none. Without it no bell rings.
-   */
-  findClosingBell?: () => Promise<ClosingBell | null>;
 }) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -215,15 +137,12 @@ export default function PlayerRoute({
 
   const [resolving, setResolving] = useState(true);
   const [chunkSpecs, setChunkSpecs] = useState<readonly ChunkSpec[]>([]);
-  // The bell the loaded chunks end with (SAT-146): its length counts toward the session's.
-  const [closingBell, setClosingBell] = useState<ClosingBell | null>(null);
   const [artworkUrl, setArtworkUrl] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     playbackLog('info', 'detail effect', { id, status: detail.status });
     // Drop stale specs whenever the lesson id changes.
     setChunkSpecs([]);
-    setClosingBell(null);
     setArtworkUrl(undefined);
     setResolving(detail.status !== 'error');
     if (detail.status !== 'ready') {
@@ -251,22 +170,14 @@ export default function PlayerRoute({
         const meditation = detail.data.meditation;
         // The cover resolves beside the chunks, so the session loads once with its artwork; it
         // never fails and settles within ARTWORK_TIMEOUT_MS.
-        const [specs, artwork, bell] = await Promise.all([
+        const [specs, artwork] = await Promise.all([
           toChunkSpecs(sessionChunks(meditation, detail.data.chunks)),
-          sessionArtworkUrl({
-            lessonId: meditation.id,
-            ownAsset: meditation.coverAsset,
-            findCover,
-            signOne: (ref) => catalogAudio.signOne(ref),
-          }),
-          // A reopen keeps the bell the session loaded with, whatever the setting says now.
-          sessionBell(undefined, findClosingBell, playbackManager.loadedChunks(meditation.id)),
+          sessionArtworkUrl({ lessonId: meditation.id, ownAsset: meditation.coverAsset, findCover }),
         ]);
         playbackLog('info', 'toChunkSpecs: done', { specs: specs.length, artwork: !!artwork });
         if (!cancelled) {
           setArtworkUrl(artwork);
-          setClosingBell(specs.length > 0 ? bell : null);
-          setChunkSpecs(withClosingBell(specs, bell));
+          setChunkSpecs(specs);
           setResolving(false);
         }
       } catch (err) {
@@ -279,7 +190,7 @@ export default function PlayerRoute({
     return () => {
       cancelled = true;
     };
-  }, [id, detail, findCover, findClosingBell]);
+  }, [id, detail, findCover]);
 
   // Compose to the meditation's own audio length (raw seconds) so the scrubber
   // total and session length match the actual content instead of a flat
@@ -294,22 +205,16 @@ export default function PlayerRoute({
         ? detail.data.meditation.duration
         : detail.data.chunks.reduce((sum, c) => sum + (c.duration || 0), 0);
     if (rawSeconds <= 0) return DEFAULT_TARGET_DURATION_MS;
-    // A chunk-built Shanks meditation of two or more chunks is already floored at 10:00 (SAT-143,
-    // content.ts); the chunks also keep at least CHUNK_MIN_GAP_MS between them (SAT-142). From two
-    // spoken chunks the length keeps the closing bell's room whether it rings or not (SAT-146,
-    // Nick 2026-11-01, review of #1225), the length the row shows; with the bell off the room is
-    // silence between the parts. A lone chunk plays no longer than its speech: Android pads only
-    // between chunks, so there the bell, when it rings, counts as the second chunk.
+    // The catalog already floored a chunk-built meditation's listed length (config.catalog.floor);
+    // the chunks also keep the floor's minimum gap between them, and from two spoken chunks its
+    // closing room, so the player and the row agree on one length. No bell rings in that room: it
+    // is silence. A lone chunk plays no longer than its speech.
     const recorded = Math.round(rawSeconds * 1000);
     const spoken = sessionChunks(detail.data.meditation, detail.data.chunks).map((c) => c.duration);
     return spoken.length >= MIN_FLOORED_CHUNKS
-      ? chunkedRecordedMs(recorded, spoken, CHUNK_MIN_GAP_MS, CHUNK_BELL_RESERVE_MS)
-      : chunkedRecordedMs(
-        recorded,
-        closingBell ? [...spoken, closingBell.durationMs / 1000] : spoken,
-        CHUNK_MIN_GAP_MS,
-      );
-  }, [id, detail, closingBell]);
+      ? chunkedRecordedMs(recorded, spoken, catalogFloor.minGapMs, catalogFloor.bellReserveMs)
+      : chunkedRecordedMs(recorded, spoken, catalogFloor.minGapMs);
+  }, [id, detail]);
   const targetDurationMs = recordedMs;
 
   // Per-meditation ambient soundscape, falling back to the app default when the
@@ -379,16 +284,6 @@ export default function PlayerRoute({
   // HealthKit is never requested here: the system sheet would cover the session as it starts and
   // race its prepare. The manager asks once, after the first meditation finishes.
 
-  // Re-signs this lesson's audio after a failure (SAT-126); the manager calls it, so it works with
-  // the player closed too. Undefined when the audio is not signed per session.
-  const resign = useMemo(
-    () =>
-      detail.status === 'ready' && detail.data.meditation.id === id
-        ? withBell(resignerFor(sessionChunks(detail.data.meditation, detail.data.chunks)), closingBell)
-        : undefined,
-    [id, detail, closingBell],
-  );
-
   // Bind the route to whatever lesson it's pointing at. The manager
   // no-ops if the SDK already has this lessonId loaded — relaunches +
   // re-opens via MiniPlayer reuse the same engine state.
@@ -409,11 +304,10 @@ export default function PlayerRoute({
       metadata: sessionMetadata,
       // Plays once prepared; a re-bind of the loaded session (mini player) never restarts it.
       autoplay,
-      ...(resign ? { resign } : {}),
     });
     // NB: no cleanup. Audio survives this route unmounting so the user
     // can keep listening while browsing Library / Home.
-  }, [id, lesson, chunkSpecs, targetDurationMs, sessionMetadata, autoplay, resign]);
+  }, [id, lesson, chunkSpecs, targetDurationMs, sessionMetadata, autoplay]);
 
   // Mirror live SDK state into the UI by reading the store the manager
   // writes to.

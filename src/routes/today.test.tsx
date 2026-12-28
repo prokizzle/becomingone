@@ -1,4 +1,4 @@
-// Home's top nav (BOI-33): the gear opens Settings. The account button went with sign-in (BOI-42).
+// Home's top nav: the gear opens Settings.
 import React from 'react';
 
 import TodayRoute from '../../app/(tabs)/index';
@@ -19,11 +19,11 @@ jest.mock('../playback/selectors', () => ({
   selectNowPlaying: jest.fn(),
   selectSessionMeta: jest.fn(),
 }));
-jest.mock('../firebase', () => ({
-  pickTodayCardData: jest.fn(),
+jest.mock('../data/catalogHooks', () => ({
   useCourses: () => ({ status: 'loading' }),
   useMeditations: () => ({ status: 'loading' }),
 }));
+jest.mock('../data/progress', () => ({ pickTodayCardData: jest.fn() }));
 jest.mock('../practiceLog/PlayedLessonsProvider', () => ({ usePlayedLessonIds: () => new Set<string>() }));
 jest.mock('../theme/themes', () => ({ coverKeyForTheme: jest.fn() }));
 
@@ -31,7 +31,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('Today route top nav (BOI-33)', () => {
+describe('Today route top nav', () => {
   it('opens Settings from the gear', async () => {
     const screen = await render(<TodayRoute />);
     await press(getByLabel(screen, 'Settings'));

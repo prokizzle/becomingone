@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { useMeditations, useSingleMeditations } from '../../src/firebase';
+import { useMeditations, useSingleMeditations } from '../../src/data/catalogHooks';
 import { appPracticeLog } from '../../src/practiceLog/appLog';
 import type { StoredSession } from '../../src/practiceLog/deviceLog';
 import { History } from '../../src/screens/History';

@@ -11,13 +11,10 @@ import {
   selectNowPlaying,
   selectSessionMeta,
 } from '../../src/playback/selectors';
-import {
-  pickTodayCardData,
-  useCourses,
-  useMeditations,
-} from '../../src/firebase';
+import type { Meditation } from '@prokizzle/meditation-catalog';
+import { useCourses, useMeditations } from '../../src/data/catalogHooks';
+import { pickTodayCardData } from '../../src/data/progress';
 import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
-import type { Meditation } from '../../src/firebase';
 import { coverKeyForTheme } from '../../src/theme/themes';
 
 export default function TodayRoute() {

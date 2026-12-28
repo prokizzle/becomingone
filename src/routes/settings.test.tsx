@@ -11,7 +11,7 @@ const mockBack = jest.fn();
 const mockLaunchLicenses = jest.fn();
 const mockClearAll = jest.fn(async () => undefined);
 const mockForgetPlayback = jest.fn(async () => undefined);
-const mockRemoveItem = jest.fn(async (_key: string) => undefined);
+const mockClearCatalogCache = jest.fn(async () => undefined);
 
 jest.mock('expo-router', () => {
   function Screen() {
@@ -30,10 +30,7 @@ jest.mock('react-native-legal', () => ({
 }));
 jest.mock('../playback/forgetPlayback', () => ({ forgetPlayback: () => mockForgetPlayback() }));
 jest.mock('../practiceLog/appLog', () => ({ appPracticeLog: { clearAll: () => mockClearAll() } }));
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  __esModule: true,
-  default: { removeItem: (key: string) => mockRemoveItem(key) },
-}));
+jest.mock('../wiring', () => ({ clearCatalogCache: () => mockClearCatalogCache() }));
 
 type AlertButton = { text?: string; onPress?: () => void };
 
@@ -66,7 +63,7 @@ describe('Settings route', () => {
     await confirm('Start fresh');
     expect(mockClearAll).toHaveBeenCalledTimes(1);
     expect(mockForgetPlayback).toHaveBeenCalledTimes(1);
-    expect(mockRemoveItem).toHaveBeenCalledWith('static-catalog:v1');
+    expect(mockClearCatalogCache).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith('/');
     // No done dialog: landing on Today is the confirmation.
     expect(jest.mocked(Alert.alert)).toHaveBeenCalledTimes(1);
@@ -88,7 +85,7 @@ describe('Settings route', () => {
     expect(jest.mocked(Alert.alert)).toHaveBeenLastCalledWith('Couldn’t start fresh', expect.any(String));
     expect(console.warn).toHaveBeenCalledWith('[reset] clear_device_data_failed', expect.any(Error));
     expect(mockForgetPlayback).toHaveBeenCalledTimes(1);
-    expect(mockRemoveItem).toHaveBeenCalledTimes(1);
+    expect(mockClearCatalogCache).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

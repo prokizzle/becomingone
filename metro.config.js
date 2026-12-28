@@ -1,24 +1,6 @@
-// Standalone Metro config for the app.
-//
-// The app repo owns its copied local packages under ./packages, so Metro only
-// needs to watch this repo and the local package directory.
-//
-// See: https://docs.expo.dev/guides/monorepos/
+// Metro config for the app: Expo's defaults.
+// See: https://docs.expo.dev/guides/customizing-metro/
 
 const { getDefaultConfig } = require('expo/metro-config');
-const path = require('path');
 
-const projectRoot = __dirname;
-
-const config = getDefaultConfig(projectRoot);
-
-// Watch the local packages directory for native module changes.
-config.watchFolders = [path.resolve(projectRoot, 'packages')];
-
-// Resolve modules only from this repo.
-config.resolver.nodeModulesPaths = [path.resolve(projectRoot, 'node_modules')];
-
-// Prevent Metro from climbing above the repo root.
-config.resolver.disableHierarchicalLookup = true;
-
-module.exports = config;
+module.exports = getDefaultConfig(__dirname);

@@ -6,16 +6,10 @@ import {
   type LibraryNowPlaying,
   type LibrarySingle,
 } from '../../src/screens/Library';
-import {
-  computeCourseLocks,
-  countDoneInCourse,
-  sortCoursesForLibrary,
-  useCourses,
-  useMeditations,
-  useSingleMeditations,
-} from '../../src/firebase';
+import type { Course, Meditation } from '@prokizzle/meditation-catalog';
+import { useCourses, useMeditations, useSingleMeditations } from '../../src/data/catalogHooks';
+import { computeCourseLocks, countDoneInCourse, sortCoursesForLibrary } from '../../src/data/progress';
 import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
-import type { Course, Meditation } from '../../src/firebase';
 import { usePlaybackStore } from '../../src/playback/store';
 import {
   selectHasActiveSession,
