@@ -26,18 +26,18 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('../navigation/useSessionLifecycle', () => ({ useSessionLifecycle: jest.fn() }));
-jest.mock('../practiceLog/becomingOneLog', () => ({ becomingOnePracticeLog: { marker: 'device log' } }));
-jest.mock('../firebase', () => ({
-  AccountPlayedLessonIdsProvider: ({ children }: { children: React.ReactNode }) => children,
+jest.mock('../practiceLog/appLog', () => ({ appPracticeLog: { marker: 'device log' } }));
+jest.mock('../practiceLog/PlayedLessonsProvider', () => ({
+  PlayedLessonsProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 describe('root layout', () => {
   it('renders the Stack inside the played-set provider', async () => {
-    const { AccountPlayedLessonIdsProvider } = jest.requireMock<{
-      AccountPlayedLessonIdsProvider: React.ComponentType<{ children: React.ReactNode }>;
-    }>('../firebase');
+    const { PlayedLessonsProvider } = jest.requireMock<{
+      PlayedLessonsProvider: React.ComponentType<{ children: React.ReactNode }>;
+    }>('../practiceLog/PlayedLessonsProvider');
     const screen = await render(<RootLayout />);
-    const [provider] = screen.root.findAll((node) => node.type === AccountPlayedLessonIdsProvider);
+    const [provider] = screen.root.findAll((node) => node.type === PlayedLessonsProvider);
     expect(provider).toBeDefined();
     expect(allText(screen)).toContain('stack');
     expect(provider.findAll((node) => node.type === Text).map((node) => node.props.children)).toContain('stack');

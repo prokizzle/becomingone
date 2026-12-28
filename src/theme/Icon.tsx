@@ -194,6 +194,14 @@ export function Icon({ name, size = 22, color = BO.text, strokeWidth = 1.7, styl
         </>
       );
     }
+    case 'calendar': {
+      return svg(
+        <>
+          <Rect x={4} y={5.5} width={16} height={14.5} rx={2.5} {...stroke} />
+          <Path {...stroke} d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+        </>
+      );
+    }
     case 'ellipsis': {
       return svg(
         <>

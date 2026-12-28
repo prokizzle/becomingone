@@ -5,7 +5,7 @@ export type IconName =
   | 'plus' | 'flame' | 'wave' | 'mic' | 'book'
   | 'home' | 'parts' | 'link' | 'sun' | 'moon'
   | 'leaf' | 'sparkle' | 'clock' | 'ellipsis' | 'xmark'
-  | 'arrow.right' | 'refresh' | 'waveform';
+  | 'arrow.right' | 'refresh' | 'waveform' | 'calendar';
 
 export const ICON_NAMES: readonly IconName[] = [
   'gear', 'person', 'search', 'heart', 'heart.fill',
@@ -14,5 +14,5 @@ export const ICON_NAMES: readonly IconName[] = [
   'plus', 'flame', 'wave', 'mic', 'book',
   'home', 'parts', 'link', 'sun', 'moon',
   'leaf', 'sparkle', 'clock', 'ellipsis', 'xmark',
-  'arrow.right', 'refresh', 'waveform',
+  'arrow.right', 'refresh', 'waveform', 'calendar',
 ];

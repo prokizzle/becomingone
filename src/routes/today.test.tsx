@@ -23,8 +23,8 @@ jest.mock('../firebase', () => ({
   pickTodayCardData: jest.fn(),
   useCourses: () => ({ status: 'loading' }),
   useMeditations: () => ({ status: 'loading' }),
-  usePlayedLessonIdsCtx: () => ({ status: 'loading' }),
 }));
+jest.mock('../practiceLog/PlayedLessonsProvider', () => ({ usePlayedLessonIds: () => new Set<string>() }));
 jest.mock('../theme/coverFromTheme', () => ({ coverKindForTheme: jest.fn() }));
 
 beforeEach(() => {

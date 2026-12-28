@@ -7,13 +7,13 @@ import 'react-native-reanimated';
 
 import { useSessionLifecycle } from '../src/navigation/useSessionLifecycle';
 import { BO } from '../src/theme/tokens';
-import { AccountPlayedLessonIdsProvider } from '../src/firebase';
+import { appPracticeLog } from '../src/practiceLog/appLog';
+import { PlayedLessonsProvider } from '../src/practiceLog/PlayedLessonsProvider';
 import { setPracticeLogStore } from '../src/practiceLog/store';
-import { becomingOnePracticeLog } from '../src/practiceLog/becomingOneLog';
 
-// Session history stays on this phone. Registered before any provider mounts, so the played set
-// and the session record read and write it.
-setPracticeLogStore(becomingOnePracticeLog);
+// Session history stays on this phone. Registered before any provider mounts, so the session
+// record writes to it.
+setPracticeLogStore(appPracticeLog);
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -65,7 +65,7 @@ function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AccountPlayedLessonIdsProvider>
+      <PlayedLessonsProvider>
         <ThemeProvider value={WarmTheme}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: BO.bg } }}>
             <Stack.Screen name="(tabs)" />
@@ -73,7 +73,7 @@ function RootLayout() {
             <Stack.Screen name="player/[id]" options={{ presentation: 'modal' }} />
           </Stack>
         </ThemeProvider>
-      </AccountPlayedLessonIdsProvider>
+      </PlayedLessonsProvider>
     </SafeAreaProvider>
   );
 }

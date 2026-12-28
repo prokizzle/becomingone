@@ -65,10 +65,10 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
-          name="you"
+          name="history"
           options={{
-            title: 'You',
-            tabBarIcon: (props) => <TabIcon name="person" color={props.color} focused={props.focused} />,
+            title: 'History',
+            tabBarIcon: (props) => <TabIcon name="calendar" color={props.color} focused={props.focused} />,
           }}
         />
       </Tabs>

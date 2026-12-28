@@ -1,4 +1,4 @@
-// Settings: Start fresh on this phone, and the licenses.
+// Settings: Start fresh on this phone (playback, practice log, catalog cache), and the licenses.
 import React from 'react';
 import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
@@ -11,6 +11,7 @@ const mockBack = jest.fn();
 const mockLaunchLicenses = jest.fn();
 const mockClearAll = jest.fn(async () => undefined);
 const mockForgetPlayback = jest.fn(async () => undefined);
+const mockRemoveItem = jest.fn(async (_key: string) => undefined);
 
 jest.mock('expo-router', () => {
   function Screen() {
@@ -28,9 +29,10 @@ jest.mock('react-native-legal', () => ({
   ReactNativeLegal: { launchLicenseListScreen: (title: string) => mockLaunchLicenses(title) },
 }));
 jest.mock('../playback/forgetPlayback', () => ({ forgetPlayback: () => mockForgetPlayback() }));
-jest.mock('../practiceLog/becomingOneLog', () => ({
-  BECOMINGONE_LOG_PREFIX: 'test-log-v1:',
-  becomingOnePracticeLog: { clearAll: () => mockClearAll() },
+jest.mock('../practiceLog/appLog', () => ({ appPracticeLog: { clearAll: () => mockClearAll() } }));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: { removeItem: (key: string) => mockRemoveItem(key) },
 }));
 
 type AlertButton = { text?: string; onPress?: () => void };
@@ -64,6 +66,7 @@ describe('Settings route', () => {
     await confirm('Start fresh');
     expect(mockClearAll).toHaveBeenCalledTimes(1);
     expect(mockForgetPlayback).toHaveBeenCalledTimes(1);
+    expect(mockRemoveItem).toHaveBeenCalledWith('static-catalog:v1');
     expect(mockReplace).toHaveBeenCalledWith('/');
     // No done dialog: landing on Today is the confirmation.
     expect(jest.mocked(Alert.alert)).toHaveBeenCalledTimes(1);
@@ -85,6 +88,7 @@ describe('Settings route', () => {
     expect(jest.mocked(Alert.alert)).toHaveBeenLastCalledWith('Couldn’t start fresh', expect.any(String));
     expect(console.warn).toHaveBeenCalledWith('[reset] clear_device_data_failed', expect.any(Error));
     expect(mockForgetPlayback).toHaveBeenCalledTimes(1);
+    expect(mockRemoveItem).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

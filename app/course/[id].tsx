@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Course, type CourseData, type Lesson, type LessonStatus } from '../../src/screens/Course';
-import { computeLessonStatuses, useCourseDetail, usePlayedLessonIdsCtx } from '../../src/firebase';
+import { computeLessonStatuses, useCourseDetail } from '../../src/firebase';
+import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
 import type { Course as FirestoreCourse, Meditation } from '../../src/firebase';
 import { coverKindForTheme } from '../../src/theme/coverFromTheme';
 
@@ -20,8 +21,8 @@ function mapToCourseData(
   meditations: readonly Meditation[],
   playedLessonIds: ReadonlySet<string>,
 ): CourseData {
-  // Status is derived from the user's reflections — lessons they've
-  // reflected on are 'done', the first unreflected is 'current', and
+  // Status is derived from the practice log — finished lessons are
+  // 'done', the first unfinished is 'current', and
   // everything after the current is 'lock'.
   const statuses = computeLessonStatuses(
     meditations.map((m) => m.id),
@@ -52,11 +53,7 @@ export default function CourseRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const detail = useCourseDetail(id);
-  const playedResult = usePlayedLessonIdsCtx();
-  const playedLessonIds = useMemo<ReadonlySet<string>>(
-    () => (playedResult.status === 'ready' ? playedResult.data : new Set<string>()),
-    [playedResult],
-  );
+  const playedLessonIds = usePlayedLessonIds();
 
   const courseData = useMemo<CourseData | undefined>(() => {
     if (detail.status !== 'ready') return undefined;

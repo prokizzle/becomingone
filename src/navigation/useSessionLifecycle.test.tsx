@@ -38,6 +38,7 @@ describe('useSessionLifecycle', () => {
     expect(mockRecordSession).toHaveBeenCalledWith({
       lessonId: 'lesson-1',
       durationSeconds: 600,
+      completed: true,
       clientSessionId: 'client-session-1',
     });
   });

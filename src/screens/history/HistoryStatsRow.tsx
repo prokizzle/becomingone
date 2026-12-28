@@ -1,15 +1,28 @@
-// Three-up stat cards (sessions / streak / minutes etc).
+// Three-up stat cards: streak, minutes and sessions.
 
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BO } from '../../theme/tokens';
 import { Icon } from '../../theme/Icon';
-import { STATS } from '../youData';
+import type { IconName } from '../../theme/iconNames';
+import type { HistoryStats } from '../historyData';
 
-export function YouStatsRow() {
+interface HistoryStatsRowProps {
+  stats: HistoryStats;
+}
+
+function statCards(stats: HistoryStats): { value: string; label: string; icon: IconName }[] {
+  return [
+    { value: String(stats.streakDays), label: 'day streak', icon: 'flame' },
+    { value: String(stats.minutes), label: 'minutes', icon: 'clock' },
+    { value: String(stats.sessions), label: 'sessions', icon: 'leaf' },
+  ];
+}
+
+export function HistoryStatsRow({ stats }: HistoryStatsRowProps) {
   return (
     <View style={styles.statRow}>
-      {STATS.map((stat) => (
+      {statCards(stats).map((stat) => (
         <View key={stat.label} style={styles.statCard}>
           <Icon name={stat.icon} size={19} color={BO.primary} strokeWidth={1.7} />
           <Text style={styles.statValue}>{stat.value}</Text>

@@ -3,20 +3,20 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BO } from '../../theme/tokens';
-import type { DayCell } from '../youData';
+import type { CalendarDay } from '../historyData';
 
 interface CalendarCellProps {
-  cell: DayCell;
+  cell: CalendarDay;
 }
 
-function backgroundFor(cell: DayCell): string {
+function backgroundFor(cell: CalendarDay): string {
   if (cell.today) return 'transparent';
   if (cell.done) return BO.primary;
   if (cell.future) return 'transparent';
   return BO.surfaceSunk;
 }
 
-function borderWidthFor(cell: DayCell): number {
+function borderWidthFor(cell: CalendarDay): number {
   if (cell.today) return 2;
   if (cell.future) return 1;
   return 0;

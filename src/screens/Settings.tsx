@@ -9,7 +9,7 @@ import { NavBtn, OutlineButton, Screen, Serif } from '../theme/primitives';
 interface SettingsProps {
   onBack: () => void;
   onOpenLicenses: () => void;
-  /** Start fresh on this phone: clears the practice log and the playback positions. */
+  /** Start fresh on this phone: clears playback, the practice log and the catalog cache. */
   reset?: { label: string; onReset: () => void; disabled?: boolean };
 }
 

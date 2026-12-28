@@ -15,8 +15,8 @@ import {
   pickTodayCardData,
   useCourses,
   useMeditations,
-  usePlayedLessonIdsCtx,
 } from '../../src/firebase';
+import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
 import type { Meditation } from '../../src/firebase';
 import { coverKindForTheme } from '../../src/theme/coverFromTheme';
 
@@ -34,7 +34,7 @@ export default function TodayRoute() {
 
   const coursesResult = useCourses();
   const meditationsResult = useMeditations();
-  const playedResult = usePlayedLessonIdsCtx();
+  const playedLessonIds = usePlayedLessonIds();
 
   const meditationsById = useMemo(() => {
     const map = new Map<string, Meditation>();
@@ -44,31 +44,19 @@ export default function TodayRoute() {
     return map;
   }, [meditationsResult]);
 
-  const playedLessonIds = useMemo<ReadonlySet<string>>(
-    () => (playedResult.status === 'ready' ? playedResult.data : new Set<string>()),
-    [playedResult],
-  );
-
   // pickTodayCardData walks library-ordered courses + computes the
   // segmented progress for the Today card. Same source of truth as
   // useNextUnplayedMeditation, just returns the surrounding context
   // (course title, lesson index, done count) the card needs to render.
-  //
-  // Wait for the played-set subscription to leave the loading state
-  // before computing — an empty-set fallback during load would let
-  // pickTodayCardData surface stale lessons on cold start. If the
-  // reflections query errors, we degrade gracefully with an empty set
-  // rather than disabling the Today CTA entirely.
   const todayCard = useMemo(() => {
     if (
       coursesResult.status !== 'ready' ||
-      meditationsResult.status !== 'ready' ||
-      playedResult.status === 'loading'
+      meditationsResult.status !== 'ready'
     ) {
       return undefined;
     }
     return pickTodayCardData(coursesResult.data, meditationsById, playedLessonIds);
-  }, [coursesResult, meditationsResult, meditationsById, playedResult, playedLessonIds]);
+  }, [coursesResult, meditationsResult, meditationsById, playedLessonIds]);
 
   const todayPractice = useMemo<HomeTodayPractice | undefined>(() => {
     if (!todayCard) return undefined;
@@ -85,19 +73,15 @@ export default function TodayRoute() {
 
   const continueLesson = useMemo<HomeContinueLesson | undefined>(() => {
     if (!hasActiveSession || !nowPlaying) return undefined;
-    // Wait for the reflections subscription before deciding whether to
-    // show the Continue card — the empty-set fallback during loading
-    // would otherwise briefly resurrect a completed lesson on cold
-    // launch. Hide Continue once the user has reflected on the lesson
-    // (reflection is the implicit completion event).
-    if (playedResult.status !== 'ready') return undefined;
-    if (playedResult.data.has(nowPlaying.lessonId)) return undefined;
+    // Hide Continue once the lesson is finished (a completed session in
+    // the practice log).
+    if (playedLessonIds.has(nowPlaying.lessonId)) return undefined;
     return {
       title: nowPlaying.title,
       meta: sessionMeta,
       coverKind: nowPlaying.coverKind,
     };
-  }, [hasActiveSession, nowPlaying, sessionMeta, playedResult]);
+  }, [hasActiveSession, nowPlaying, sessionMeta, playedLessonIds]);
 
   // Begin Session is disabled until the catalog read resolves to a real
   // lessonId. The hardcoded 'meeting-protector' slug the route used to
@@ -109,8 +93,7 @@ export default function TodayRoute() {
   const miniPlayerVisible =
     hasActiveSession &&
     nowPlaying != null &&
-    playedResult.status === 'ready' &&
-    !playedResult.data.has(nowPlaying.lessonId);
+    !playedLessonIds.has(nowPlaying.lessonId);
 
   return (
     <Home

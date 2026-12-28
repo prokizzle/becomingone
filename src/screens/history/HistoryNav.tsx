@@ -1,21 +1,17 @@
-// Top nav row of the You / Profile tab — settings on the left, add on
-// the right.
+// Top nav row of the History tab: settings on the left.
 
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NavBtn } from '../../theme/primitives';
 
-interface YouNavProps {
+interface HistoryNavProps {
   onOpenSettings?: () => void;
-  onAdd?: () => void;
 }
 
-export function YouNav({ onOpenSettings, onAdd }: YouNavProps) {
+export function HistoryNav({ onOpenSettings }: HistoryNavProps) {
   return (
     <View style={styles.nav}>
       <NavBtn name="gear" onPress={onOpenSettings} accessibilityLabel="Settings" />
-      <View style={{ flex: 1 }} />
-      <NavBtn name="plus" onPress={onAdd} accessibilityLabel="Add a new session" />
     </View>
   );
 }

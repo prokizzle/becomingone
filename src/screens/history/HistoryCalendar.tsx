@@ -4,21 +4,30 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BO } from '../../theme/tokens';
 import { Eyebrow, Sans } from '../../theme/primitives';
-import { buildCalendar, WEEKDAY_LABELS } from '../youData';
+import { WEEKDAY_LABELS, type CalendarDay } from '../historyData';
 import { CalendarCell } from './CalendarCell';
 
-interface YouCalendarProps {
+interface HistoryCalendarProps {
+  days: readonly CalendarDay[];
   totalSessions: number;
 }
 
-export function YouCalendar({ totalSessions }: YouCalendarProps) {
-  const weeks = buildCalendar();
+const DAYS_PER_WEEK = 7;
+
+function weeksOf(days: readonly CalendarDay[]): CalendarDay[][] {
+  return Array.from({ length: Math.ceil(days.length / DAYS_PER_WEEK) }, (_, i) =>
+    days.slice(i * DAYS_PER_WEEK, (i + 1) * DAYS_PER_WEEK),
+  );
+}
+
+export function HistoryCalendar({ days, totalSessions }: HistoryCalendarProps) {
+  const weeks = weeksOf(days);
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <Eyebrow>Last 5 weeks</Eyebrow>
         <Sans size={11.5} color={BO.textTer}>
-          {totalSessions} sessions
+          {`${totalSessions} ${totalSessions === 1 ? 'session' : 'sessions'}`}
         </Sans>
       </View>
       <View style={styles.weekdayRow}>
@@ -29,10 +38,10 @@ export function YouCalendar({ totalSessions }: YouCalendarProps) {
         ))}
       </View>
       <View style={styles.weekStack}>
-        {weeks.map((week, wi) => (
-          <View key={wi} style={styles.weekRow}>
-            {week.map((cell, di) => (
-              <CalendarCell key={di} cell={cell} />
+        {weeks.map((week) => (
+          <View key={week[0].date} style={styles.weekRow}>
+            {week.map((cell) => (
+              <CalendarCell key={cell.date} cell={cell} />
             ))}
           </View>
         ))}

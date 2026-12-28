@@ -1,15 +1,12 @@
 // Persistent MiniPlayer that rides above the tab bar on every (tabs)
-// screen. Reads the playback store + the user's reflections directly so
+// screen. Reads the playback store + the finished lessons directly so
 // the parent layout doesn't have to thread the data through.
 //
 // Hides whenever any of:
 //   - the playback store hasn't hydrated yet (avoids a flash of stale state)
-//   - the user's reflections haven't loaded yet (would otherwise flash the
-//     pill for a lesson the user already reflected on)
 //   - there is no `nowPlaying` snapshot (nothing has ever loaded this session)
-//   - the user has already reflected on `nowPlaying.lessonId` (completed →
-//     submitting a reflection is the implicit completion signal we use
-//     across Home + Library + Course)
+//   - `nowPlaying.lessonId` is finished (a completed session in the practice
+//     log, the completion signal across Home + Library + Course)
 //   - the session finished, failed beyond recovery, or was ended (idle with
 //     no saved position): see isMiniPlayerVisible, shared with Shanks
 
@@ -28,7 +25,7 @@ import {
   selectPlaybackState,
 } from './selectors';
 import { isMiniPlayerVisible, miniPlayerToggleAction } from './miniPlayer';
-import { usePlayedLessonIdsCtx } from '../firebase';
+import { usePlayedLessonIds } from '../practiceLog/PlayedLessonsProvider';
 
 // Matches the tabBarStyle.height in app/(tabs)/_layout.tsx. Kept in
 // sync by visual inspection — if the tab bar height changes there, bump
@@ -45,7 +42,7 @@ export function MiniPlayerHost(): React.ReactElement | null {
   const isPlaying = usePlaybackStore(selectIsPlaying);
   const playbackState = usePlaybackStore(selectPlaybackState);
   const progressByLesson = usePlaybackStore(selectLastProgressByLesson);
-  const played = usePlayedLessonIdsCtx();
+  const played = usePlayedLessonIds();
 
   // Hoist hook calls above any early return so React's hook order stays stable.
   const lessonId = nowPlaying?.lessonId;
@@ -68,11 +65,8 @@ export function MiniPlayerHost(): React.ReactElement | null {
   if (!hasHydrated || !nowPlaying) return null;
   const savedProgress = progressByLesson[nowPlaying.lessonId];
   if (!isMiniPlayerVisible({ nowPlaying, playbackState, savedProgress })) return null;
-  // Wait for the reflections subscription before deciding whether to
-  // show the pill — otherwise the empty-set fallback briefly resurrects
-  // a completed lesson on cold start.
-  if (played.status !== 'ready') return null;
-  if (played.data.has(nowPlaying.lessonId)) return null;
+  // A finished lesson's session is over: no pill for it.
+  if (played.has(nowPlaying.lessonId)) return null;
 
   return (
     <MiniPlayer

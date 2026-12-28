@@ -22,19 +22,6 @@ const FORBIDDEN: ReadonlyArray<{ readonly label: string; readonly pattern: RegEx
   { label: 'Parts', pattern: /(^|\/)parts(\/|$)|(^|\/)Parts[A-Za-z]*$|partsRoles|partsData/ },
 ];
 
-// The practice log's reflection data API (and the backend modules behind it) stays until the
-// practice log and backend are replaced. These data-layer importers may still name it; no route,
-// screen or navigation module may.
-const REFLECTION_DATA_IMPORTERS: ReadonlySet<string> = new Set([
-  'src/firebase/index.ts',
-  'src/firebase/reflections.ts',
-  'src/firebase/useRecentReflections.ts',
-  'src/practiceLog/records.ts',
-  'src/practiceLog/router.ts',
-  'src/practiceLog/store.ts',
-  'src/supabase/reflections.ts',
-]);
-
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -59,7 +46,6 @@ function violations(): string[] {
     return FORBIDDEN.flatMap(({ label, pattern }) =>
       found
         .filter((specifier) => pattern.test(specifier))
-        .filter((specifier) => !(label === 'reflection' && REFLECTION_DATA_IMPORTERS.has(file)))
         .map((specifier) => `${file} imports ${specifier} (${label})`),
     );
   });
@@ -74,9 +60,9 @@ describe('stripped template scope', () => {
     expect(violations()).toEqual([]);
   });
 
-  it('declares exactly the index, library and you tabs', () => {
+  it('declares exactly the index, library and history tabs', () => {
     const layout = readFileSync(join(ROOT, 'app/(tabs)/_layout.tsx'), 'utf8');
     const tabs = [...layout.matchAll(/<Tabs\.Screen[\s\S]*?name="([^"]+)"/g)].map((m) => m[1]);
-    expect(tabs).toEqual(['index', 'library', 'you']);
+    expect(tabs).toEqual(['index', 'library', 'history']);
   });
 });

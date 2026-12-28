@@ -1,35 +1,18 @@
-import type { ReflectionRecord } from '../firebase/reflections';
-
 /**
- * Where the app keeps its practice log: the record of each finished session (and, until it is
- * removed, the reflections API). The app keeps it on the phone, in a device store that registers
- * here at startup, so this code never imports the storage it uses.
+ * Where the app records each finished session. The app keeps its practice log on the phone, in a
+ * device store that registers here at startup, so the session lifecycle never imports the storage
+ * it uses.
  */
-export interface PracticeReflectionInput {
-  lessonId: string;
-  body: string;
-  moods: readonly string[];
-}
-
 export interface PracticeSessionInput {
   lessonId: string;
   durationSeconds: number;
+  completed: boolean;
   clientSessionId: string;
-  completed?: boolean;
 }
 
 export interface PracticeLogStore {
-  /** Saves a reflection and resolves with its id once it is stored. */
-  saveReflection(input: PracticeReflectionInput): Promise<string>;
   /** Records a finished session once per clientSessionId; resolves once it is stored. */
   recordSession(input: PracticeSessionInput): Promise<void>;
-  /** Calls onChange with every lesson id that has a reflection, now and after each change. */
-  subscribePlayedLessons(onChange: (lessonIds: ReadonlySet<string>) => void): Promise<() => void>;
-  /** Calls onChange with the newest `limit` reflections, newest first, now and after each change. */
-  subscribeRecentReflections(
-    limit: number,
-    onChange: (records: readonly ReflectionRecord[]) => void,
-  ): Promise<() => void>;
 }
 
 let registered: PracticeLogStore | null = null;
@@ -39,7 +22,7 @@ export function setPracticeLogStore(store: PracticeLogStore | null): void {
   registered = store;
 }
 
-/** The registered device store. Throws when none is registered, never falling back to the server. */
+/** The registered device store. Throws when none is registered. */
 export function practiceLogStore(): PracticeLogStore {
   if (!registered) throw new Error('No practice log store is registered for this app.');
   return registered;

@@ -26,10 +26,10 @@ jest.mock('expo-router', () => {
 jest.mock('../playback/MiniPlayerHost', () => ({ MiniPlayerHost: () => null }));
 
 describe('(tabs) layout', () => {
-  it('shows the Today, Library and You tabs on launch', async () => {
+  it('shows the Today, Library and History tabs on launch', async () => {
     mockScreens.length = 0;
     const screen = await render(<TabLayout />);
     expect(allText(screen)).toBe('TABS');
-    expect(mockScreens).toEqual(['index', 'library', 'you']);
+    expect(mockScreens).toEqual(['index', 'library', 'history']);
   });
 });

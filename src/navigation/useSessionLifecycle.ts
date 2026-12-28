@@ -22,6 +22,7 @@ function recordFinishedSession(lessonId: string | null, snap: NowPlayingSnapshot
   void recordSession({
     lessonId,
     durationSeconds: snap.totalSeconds,
+    completed: true,
     clientSessionId: snap.clientSessionId,
   }).catch((err: unknown) => {
     console.warn('[session] recordSession failed', err);

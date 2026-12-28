@@ -1,38 +1,22 @@
-import type {
-  PracticeLogStore,
-  PracticeReflectionInput,
-  PracticeSessionInput,
-} from './store';
-import {
-  isId,
-  isMoods,
-  newestFirst,
-  readReflection,
-  readSession,
-  toRecord,
-  MAX_BODY,
-  type StoredReflection,
-  type StoredSession,
-} from './records';
+import type { PracticeLogStore, PracticeSessionInput } from './store';
+import { isId, newestFirst, readSession, type StoredSession } from './records';
+
+export type { StoredSession } from './records';
 
 /**
- * A device practice log: session history (and, until it is removed, reflections) kept on this
- * phone, one AsyncStorage record per entry, never on a server. Records are device-wide, not keyed by
- * account. The app passes its own key prefix and the prefixes "Start fresh" clears. The storage is
- * injected so this runs under jest.
+ * A device practice log: the session history kept on this phone, one AsyncStorage record per
+ * finished session, never on a server. The app passes its own key prefix and the prefixes "Start
+ * fresh" clears. The storage is injected so this runs under jest.
  */
 
 /** Extra loads after a failed refresh, so one storage hiccup does not leave a stale list. */
 const MAX_REFRESH_RETRIES = 2;
 
-/** The storage keys of one app's log, under `logPrefix` (for example 'meditation-app-log-v1:'). */
+/** The storage keys of one app's log, under `logPrefix` (for example 'meditation-app:log-v1:'). */
 export function practiceLogKeys(logPrefix: string) {
-  const reflectionPrefix = `${logPrefix}reflection:`;
   const sessionPrefix = `${logPrefix}session:`;
   return {
-    reflectionPrefix,
     sessionPrefix,
-    reflectionKey: (id: string) => `${reflectionPrefix}${id}`,
     sessionKey: (clientSessionId: string) => `${sessionPrefix}${clientSessionId}`,
   };
 }
@@ -48,37 +32,44 @@ export interface LogStorage {
 
 export interface DevicePracticeLogDeps {
   storage: LogStorage;
-  newId: () => string;
   now: () => Date;
-  /** Told about an unreadable record or a failed refresh. Never given record content. */
+  /** Told about an unreadable record or a failed load. Never given record content. */
   report: (error: Error) => void;
-  /** This app's log key prefix, for example 'meditation-app-log-v1:'. */
+  /** This app's log key prefix, for example 'meditation-app:log-v1:'. */
   logPrefix: string;
   /** Every key prefix clearAll removes: the log's and the app's other on-phone practice data. */
   clearPrefixes: readonly string[];
-  /** Names the app in the unreadable-record message. */
-  appName: string;
 }
 
 export interface DevicePracticeLog extends PracticeLogStore {
+  /**
+   * The lesson ids with a completed session on this phone, soon after subscribing and after every
+   * change, until unsubscribed.
+   */
+  subscribeFinishedLessons(onChange: (lessonIds: ReadonlySet<string>) => void): () => void;
+  /**
+   * The newest `limit` sessions, newest first, soon after subscribing and after every change, until
+   * unsubscribed. Pass Infinity for every session.
+   */
+  subscribeRecentSessions(limit: number, onChange: (sessions: StoredSession[]) => void): () => void;
   /** Deletes every key under clearPrefixes on this phone. */
   clearAll(): Promise<void>;
-  /**
-   * The lesson ids with a completed session on this phone, now and after every change, until
-   * unsubscribed.
-   */
-  subscribeFinishedLessons(onChange: (lessonIds: ReadonlySet<string>) => void): Promise<() => void>;
+}
+
+function isValidSession(input: PracticeSessionInput): boolean {
+  return (
+    isId(input.clientSessionId) &&
+    isId(input.lessonId) &&
+    Number.isFinite(input.durationSeconds) &&
+    input.durationSeconds >= 0 &&
+    typeof input.completed === 'boolean'
+  );
 }
 
 export function createDevicePracticeLog(deps: DevicePracticeLogDeps): DevicePracticeLog {
   const { storage, report } = deps;
-  const {
-    reflectionPrefix: REFLECTION_PREFIX,
-    sessionPrefix: SESSION_PREFIX,
-    reflectionKey,
-    sessionKey,
-  } = practiceLogKeys(deps.logPrefix);
-  const unreadable = () => new Error(`Unreadable ${deps.appName} practice log record skipped`);
+  const { sessionPrefix: SESSION_PREFIX, sessionKey } = practiceLogKeys(deps.logPrefix);
+  const unreadable = () => new Error('Unreadable practice log record skipped');
   const listeners = new Set<() => void>();
   let writes: Promise<unknown> = Promise.resolve();
 
@@ -94,91 +85,53 @@ export function createDevicePracticeLog(deps: DevicePracticeLogDeps): DevicePrac
     for (const listener of [...listeners]) listener();
   }
 
-  async function loadReflections(): Promise<StoredReflection[]> {
-    const keys = (await storage.getAllKeys()).filter((k) => k.startsWith(REFLECTION_PREFIX));
+  async function loadSessions(): Promise<StoredSession[]> {
+    const keys = (await storage.getAllKeys()).filter((k) => k.startsWith(SESSION_PREFIX));
     const entries = await storage.multiGet(keys);
-    const out: StoredReflection[] = [];
+    const out: StoredSession[] = [];
     for (const [key, raw] of entries) {
       if (raw === null) continue;
-      const record = readReflection(key.slice(REFLECTION_PREFIX.length), raw);
+      const record = readSession(key.slice(SESSION_PREFIX.length), raw);
       if (record) out.push(record);
       else report(unreadable());
     }
     return out.sort(newestFirst);
   }
 
-  async function loadFinishedLessons(): Promise<ReadonlySet<string>> {
-    const keys = (await storage.getAllKeys()).filter((k) => k.startsWith(SESSION_PREFIX));
-    const entries = await storage.multiGet(keys);
-    const out = new Set<string>();
-    for (const [key, raw] of entries) {
-      if (raw === null) continue;
-      const record = readSession(key.slice(SESSION_PREFIX.length), raw);
-      if (!record) report(unreadable());
-      else if (record.completed) out.add(record.lessonId);
-    }
-    return out;
-  }
-
   /**
-   * Emits now, then again after every change, until unsubscribed. Only the newest load emits. The
-   * listener is added before the first load, so a save that lands during it is not missed.
+   * Loads now, then again after every change, until unsubscribed. Only the newest load emits. The
+   * listener is added before the first load, so a save that lands during it is not missed. A failed
+   * load is reported and retried a bounded number of times.
    */
-  async function subscribe<T>(load: () => Promise<T>, emit: (records: T) => void): Promise<() => void> {
+  function subscribe(emit: (sessions: StoredSession[]) => void): () => void {
     let active = true;
     let latest = 0;
-    const refresh = async (ticket: number) => {
-      const records = await load();
-      if (active && ticket === latest) emit(records);
-    };
-    const refreshAfterChange = (retriesLeft: number) => {
+    const refresh = (retriesLeft: number) => {
       const ticket = ++latest;
-      refresh(ticket).catch((err: unknown) => {
-        report(err instanceof Error ? err : new Error('Practice log refresh failed'));
-        // An older load that finished meanwhile was dropped for this one, so its list would stay
-        // showing. Load again, a bounded number of times. A newer load in flight emits by itself.
-        if (active && ticket === latest && retriesLeft > 0) refreshAfterChange(retriesLeft - 1);
-      });
+      loadSessions().then(
+        (sessions) => {
+          if (active && ticket === latest) emit(sessions);
+        },
+        (err: unknown) => {
+          report(err instanceof Error ? err : new Error('Practice log refresh failed'));
+          // An older load that finished meanwhile was dropped for this one, so its list would stay
+          // showing. Load again. A newer load in flight emits by itself.
+          if (active && ticket === latest && retriesLeft > 0) refresh(retriesLeft - 1);
+        },
+      );
     };
-    const listener = () => refreshAfterChange(MAX_REFRESH_RETRIES);
+    const listener = () => refresh(MAX_REFRESH_RETRIES);
     listeners.add(listener);
-    const unsubscribe = () => {
+    refresh(MAX_REFRESH_RETRIES);
+    return () => {
       active = false;
       listeners.delete(listener);
     };
-    try {
-      await refresh(++latest);
-    } catch (err) {
-      unsubscribe();
-      throw err;
-    }
-    return unsubscribe;
   }
 
   return {
-    async saveReflection(input: PracticeReflectionInput) {
-      if (!isId(input.lessonId) || input.body.length > MAX_BODY || !isMoods([...input.moods]))
-        throw new Error('This reflection cannot be saved.');
-      const record: StoredReflection = {
-        id: deps.newId(),
-        lessonId: input.lessonId,
-        body: input.body,
-        moods: [...input.moods],
-        createdAt: deps.now().toISOString(),
-      };
-      await serial(() => storage.setItem(reflectionKey(record.id), JSON.stringify(record)));
-      notify();
-      return record.id;
-    },
-
     recordSession(input: PracticeSessionInput) {
-      if (
-        !isId(input.clientSessionId) ||
-        !isId(input.lessonId) ||
-        !Number.isFinite(input.durationSeconds) ||
-        input.durationSeconds < 0
-      )
-        return Promise.reject(new Error('This session cannot be recorded.'));
+      if (!isValidSession(input)) return Promise.reject(new Error('This session cannot be recorded.'));
       const key = sessionKey(input.clientSessionId);
       const write = serial(async () => {
         const existing = await storage.getItem(key);
@@ -190,28 +143,26 @@ export function createDevicePracticeLog(deps: DevicePracticeLogDeps): DevicePrac
           clientSessionId: input.clientSessionId,
           lessonId: input.lessonId,
           durationSeconds: Math.round(input.durationSeconds),
-          completed: input.completed ?? true,
+          completed: input.completed,
           createdAt: deps.now().toISOString(),
         };
         await storage.setItem(key, JSON.stringify(record));
         return true;
       });
-      // A new record tells the finished-lesson subscribers; a repeat delivery does not.
+      // A new record tells the subscribers; a repeat delivery does not.
       return write.then((written) => {
         if (written) notify();
       });
     },
 
-    subscribePlayedLessons(onChange) {
-      return subscribe(loadReflections, (records) => onChange(new Set(records.map((r) => r.lessonId))));
-    },
-
-    subscribeRecentReflections(limit, onChange) {
-      return subscribe(loadReflections, (records) => onChange(records.slice(0, limit).map(toRecord)));
-    },
-
     subscribeFinishedLessons(onChange) {
-      return subscribe(loadFinishedLessons, onChange);
+      return subscribe((sessions) =>
+        onChange(new Set(sessions.filter((s) => s.completed).map((s) => s.lessonId))),
+      );
+    },
+
+    subscribeRecentSessions(limit, onChange) {
+      return subscribe((sessions) => onChange(sessions.slice(0, Math.max(0, limit))));
     },
 
     async clearAll() {

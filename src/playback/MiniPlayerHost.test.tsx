@@ -11,8 +11,8 @@ let mockStore: Record<string, unknown>;
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0, top: 0 }) }));
-jest.mock('../firebase', () => ({
-  usePlayedLessonIdsCtx: () => ({ status: 'ready', data: new Set<string>() }),
+jest.mock('../practiceLog/PlayedLessonsProvider', () => ({
+  usePlayedLessonIds: () => new Set<string>(),
 }));
 jest.mock('../theme/primitives', () => ({
   MiniPlayer: (props: { onTogglePlay: () => void; title: string }) => {

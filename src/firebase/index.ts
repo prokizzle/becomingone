@@ -10,8 +10,6 @@ export {
 export type { Meditation, Chunk, Course, ChunkFunction, CourseSession, Talk } from './firestore';
 export { getDownloadURL } from './storage';
 export { callable } from './functions';
-export { saveReflection } from './reflections';
-export type { ReflectionRecord } from './reflections';
 
 // Async-result primitives — every Firestore hook returns one of these.
 export { loading, ready, failed } from './asyncResult';
@@ -26,12 +24,6 @@ export type { CourseDetail } from './useCourseDetail';
 export { useMeditations } from './useMeditations';
 export { useMeditationDetail } from './useMeditationDetail';
 export type { MeditationDetail } from './useMeditationDetail';
-export { useNextUnplayedMeditation } from './useNextUnplayedMeditation';
-export { usePlayedLessonIds } from './usePlayedLessonIds';
-export { PlayedLessonIdsProvider, usePlayedLessonIdsCtx } from './PlayedLessonIdsContext';
-export { AccountPlayedLessonIdsProvider } from './AccountPlayedLessonIdsProvider';
-export { useAccountKey } from './useAccountKey';
-export { useRecentReflections } from './useRecentReflections';
 export { useSingleMeditations } from './useSingleMeditations';
 
 // Pure progression helpers — live in nextLesson.ts because they're

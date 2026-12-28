@@ -1,15 +1,4 @@
-import type { ReflectionRecord } from '../firebase/reflections';
-import { timestampLike } from '../supabase/mappers';
-
-/** Records stored by the device-wide practice log. */
-export interface StoredReflection {
-  id: string;
-  lessonId: string;
-  body: string;
-  moods: string[];
-  createdAt: string;
-}
-
+/** A finished session, as the device practice log stores it. */
 export interface StoredSession {
   clientSessionId: string;
   lessonId: string;
@@ -19,20 +8,12 @@ export interface StoredSession {
 }
 
 const MAX_ID = 200;
-export const MAX_BODY = 50_000;
-const MAX_MOODS = 20;
-const MAX_MOOD = 100;
 
 export const isId = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= MAX_ID;
 
 const isTime = (value: unknown): value is string =>
   typeof value === 'string' && !Number.isNaN(Date.parse(value));
-
-export const isMoods = (value: unknown): value is string[] =>
-  Array.isArray(value) &&
-  value.length <= MAX_MOODS &&
-  value.every((m) => typeof m === 'string' && m.length <= MAX_MOOD);
 
 function parse(raw: string): Record<string, unknown> | null {
   try {
@@ -43,21 +24,7 @@ function parse(raw: string): Record<string, unknown> | null {
   }
 }
 
-export function readReflection(id: string, raw: string): StoredReflection | null {
-  const r = parse(raw);
-  if (
-    !r ||
-    r.id !== id ||
-    !isId(r.lessonId) ||
-    typeof r.body !== 'string' ||
-    r.body.length > MAX_BODY ||
-    !isMoods(r.moods) ||
-    !isTime(r.createdAt)
-  )
-    return null;
-  return { id, lessonId: r.lessonId, body: r.body, moods: r.moods, createdAt: r.createdAt };
-}
-
+/** The stored session under `clientSessionId`, or null when the record is unreadable. */
 export function readSession(clientSessionId: string, raw: string): StoredSession | null {
   const s = parse(raw);
   if (
@@ -70,18 +37,15 @@ export function readSession(clientSessionId: string, raw: string): StoredSession
     !isTime(s.createdAt)
   )
     return null;
-  return s as unknown as StoredSession;
-}
-
-export function toRecord(r: StoredReflection): ReflectionRecord {
   return {
-    id: r.id,
-    lessonId: r.lessonId,
-    body: r.body,
-    moods: r.moods,
-    createdAt: timestampLike(r.createdAt) as ReflectionRecord['createdAt'],
+    clientSessionId,
+    lessonId: s.lessonId,
+    durationSeconds: s.durationSeconds as number,
+    completed: s.completed,
+    createdAt: s.createdAt,
   };
 }
 
-export const newestFirst = (a: StoredReflection, b: StoredReflection) =>
-  Date.parse(b.createdAt) - Date.parse(a.createdAt) || (a.id < b.id ? 1 : -1);
+/** Newest first; sessions stored in the same millisecond order by id, so the list is stable. */
+export const newestFirst = (a: StoredSession, b: StoredSession): number =>
+  Date.parse(b.createdAt) - Date.parse(a.createdAt) || (a.clientSessionId < b.clientSessionId ? 1 : -1);
