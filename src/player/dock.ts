@@ -1,6 +1,7 @@
 // Mounts the native player's bar and full player at most once. A session start and the dock hook
 // both ask for the bar; a second mount while one is shown would present it again.
 import { MeditationPlayer, type PlayerMountProps } from '@prokizzle/expo-meditation-player';
+import { TAB_BAR_HEIGHT } from '../navigation/tabBar';
 import { PLAYER_BAR, PLAYER_FULL } from './viewNames';
 
 export interface PlayerDock {
@@ -20,10 +21,12 @@ export function createPlayerDock(player: NativePlayer): PlayerDock {
   return {
     mount() {
       if (!mounting) {
-        mounting = player.mount({ barComponent: PLAYER_BAR, playerComponent: PLAYER_FULL }).catch((err: unknown) => {
-          mounting = null;
-          throw err;
-        });
+        mounting = player
+          .mount({ barComponent: PLAYER_BAR, playerComponent: PLAYER_FULL, bottomOffset: TAB_BAR_HEIGHT })
+          .catch((err: unknown) => {
+            mounting = null;
+            throw err;
+          });
       }
       return mounting;
     },

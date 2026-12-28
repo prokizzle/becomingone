@@ -5,6 +5,7 @@ import type { LoadSessionArgs } from '@prokizzle/meditation-playback';
 import { createPlayerDock } from './dock';
 import { createStartSession } from './startSession';
 import { PLAYER_BAR, PLAYER_FULL } from './viewNames';
+import { TAB_BAR_HEIGHT } from '../navigation/tabBar';
 
 // The bound startSession reads the app's wiring; these tests build their own.
 jest.mock('../wiring', () => ({}));
@@ -67,7 +68,11 @@ describe('startSession', () => {
   it('mounts and opens the native player', async () => {
     const { manager, start } = build();
     await start('arriving');
-    expect(MeditationPlayer.mount).toHaveBeenCalledWith({ barComponent: PLAYER_BAR, playerComponent: PLAYER_FULL });
+    expect(MeditationPlayer.mount).toHaveBeenCalledWith({
+      barComponent: PLAYER_BAR,
+      playerComponent: PLAYER_FULL,
+      bottomOffset: TAB_BAR_HEIGHT,
+    });
     expect(MeditationPlayer.open).toHaveBeenCalledTimes(1);
     // The session is loaded before the player shows it.
     expect(manager.loadSession.mock.invocationCallOrder[0]).toBeLessThan(

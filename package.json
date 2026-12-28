@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "dependencies": {
     "@expo/ui": "^58.2.1",
-    "@prokizzle/expo-meditation-audio": "^0.1.0",
-    "@prokizzle/expo-meditation-player": "^0.1.0",
+    "@prokizzle/expo-meditation-audio": "^0.1.1",
+    "@prokizzle/expo-meditation-player": "^0.1.1",
     "@prokizzle/meditation-catalog": "^0.1.0",
     "@prokizzle/meditation-health": "^0.1.0",
     "@prokizzle/meditation-playback": "^0.1.0",
@@ -48,7 +48,6 @@
     "jest": "~30.5.2",
     "jest-expo": "~58.0.18",
     "jsdom": "^30.1.1",
-    "patch-package": "8.0.1",
     "react-test-renderer": "19.3.0",
     "typescript": "~6.0.3"
   },
@@ -56,7 +55,6 @@
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "postinstall": "patch-package",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",

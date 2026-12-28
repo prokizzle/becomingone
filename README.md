@@ -72,22 +72,6 @@ bundled sample catalog in `assets/catalog/`. Regenerate the sample with
 Finished sessions are saved to Apple Health as mindful minutes, with the permission text from
 `health` in the config. This needs the HealthKit capability on your iOS app id.
 
-## Known issues with the 0.1.0 kit packages
-
-These come from `@prokizzle/expo-meditation-audio` and `@prokizzle/expo-meditation-player`
-0.1.0. A later kit release fixes them. Until then:
-
-- `npx expo-doctor` reports 19/20 checks with `Missing peer dependency: expo-modules-core`.
-  The `expo` package already provides it. Do not install `expo-modules-core` directly, because
-  that fails a different doctor check. `npm install` works with strict peers.
-- On Android, the 0.1.0 playback service can crash the app with
-  `ForegroundServiceDidNotStartInTimeException` when a short track ends, or a session stays
-  paused, before the service shows its notification. This template fixes it with
-  `patches/@prokizzle+expo-meditation-audio+0.1.0.patch`, which `patch-package` applies on
-  `npm install` (the `postinstall` script). When you move to a kit release with the fix, delete
-  the patch, `scripts/kit-patches.test.mjs`, the `postinstall` script and the `patch-package`
-  dev dependency.
-
 ## Commands
 
 ```bash

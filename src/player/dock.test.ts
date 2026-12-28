@@ -1,5 +1,6 @@
 import { createPlayerDock } from './dock';
 import { PLAYER_BAR, PLAYER_FULL } from './viewNames';
+import { TAB_BAR_HEIGHT } from '../navigation/tabBar';
 
 function fakePlayer() {
   let settle: () => void = () => undefined;
@@ -25,7 +26,11 @@ describe('player dock', () => {
     await Promise.all([first, second]);
     await dock.mount();
     expect(player.mount).toHaveBeenCalledTimes(1);
-    expect(player.mount).toHaveBeenCalledWith({ barComponent: PLAYER_BAR, playerComponent: PLAYER_FULL });
+    expect(player.mount).toHaveBeenCalledWith({
+      barComponent: PLAYER_BAR,
+      playerComponent: PLAYER_FULL,
+      bottomOffset: TAB_BAR_HEIGHT,
+    });
   });
 
   it('mounts again after a dismiss', async () => {

@@ -21,6 +21,7 @@ jest.mock('@prokizzle/expo-meditation-player', () => ({
     open: jest.fn(),
     close: jest.fn(),
     setProgress: jest.fn(),
+    setBottomOffset: jest.fn(),
     addStateListener: jest.fn(() => ({ remove: jest.fn() })),
   },
 }));

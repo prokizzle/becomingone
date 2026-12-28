@@ -1,6 +1,8 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
+import { MeditationPlayer } from '@prokizzle/expo-meditation-player';
+import { Tabs, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import type { ColorValue } from 'react-native';
+import { TAB_BAR_HEIGHT } from '../../src/navigation/tabBar';
 import { INTER_FACE } from '../../src/theme/primitives';
 import { BO } from '../../src/theme/tokens';
 import type { IconName } from '../../src/theme/Icon';
@@ -27,7 +29,15 @@ function TabIcon({ name, color, focused }: TabIconProps) {
 }
 
 export default function TabLayout() {
-  // The mini player is native: src/player/useNativePlayerDock docks it above these tabs.
+  // The mini player is native: src/player/useNativePlayerDock docks it above these tabs. On Android
+  // the bar is lifted by the tab bar height while the tabs are on screen, and drops to the bottom on
+  // a root Stack screen without them. Both calls are no-ops on iOS.
+  useFocusEffect(
+    useCallback(() => {
+      MeditationPlayer.setBottomOffset(TAB_BAR_HEIGHT);
+      return () => MeditationPlayer.setBottomOffset(0);
+    }, []),
+  );
   return (
     <Tabs
       screenOptions={{
@@ -38,7 +48,7 @@ export default function TabLayout() {
           backgroundColor: BO.tabBarBg,
           borderTopWidth: 0.5,
           borderTopColor: BO.line,
-          height: 76,
+          height: TAB_BAR_HEIGHT,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
