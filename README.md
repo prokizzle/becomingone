@@ -76,9 +76,12 @@ Finished sessions are saved to Apple Health as mindful minutes, with the permiss
 
 ```bash
 npm run typecheck           # tsc --noEmit
-npm test                    # Jest
+npm test                    # Jest (npm run test:coverage for coverage)
 npx expo config --type public
-node --test scripts/*.test.mjs
+npm run lint                # Biome
+npm run check:brand         # no names from the app this was cut from
+npm run test:scripts        # node --test on scripts/*.test.mjs
+npm run smoke:template      # generate an app with create-expo, install, typecheck, test
 ```
 
 ## License

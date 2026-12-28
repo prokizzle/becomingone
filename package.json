@@ -38,6 +38,7 @@
     "@babel/core": "^7.29.7",
     "@babel/plugin-transform-dynamic-import": "^7.29.7",
     "@babel/plugin-transform-flow-strip-types": "^7.27.1",
+    "@biomejs/biome": "2.6.12",
     "@react-native/jest-preset": "^0.88.0",
     "@testing-library/react-native": "^14.0.1",
     "@types/jest": "30.0.0",
@@ -59,7 +60,10 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "init": "node scripts/init.mjs",
-    "lint": "tools/biome/node_modules/.bin/biome lint src app"
+    "lint": "biome lint",
+    "test:scripts": "node --test 'scripts/*.test.mjs'",
+    "check:brand": "node scripts/check-brand.mjs",
+    "smoke:template": "bash scripts/smoke-template.sh"
   },
   "private": true,
   "license": "AGPL-3.0-only",

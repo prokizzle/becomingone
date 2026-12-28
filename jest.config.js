@@ -33,6 +33,9 @@ module.exports = {
       testMatch: ['<rootDir>/src/**/*.test.tsx'],
     },
   ],
+  // V8 coverage: the Babel instrumenter fails on files no test loads (the unit project's dynamic-import
+  // plugin needs a modules transform) and reports them as empty.
+  coverageProvider: 'v8',
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     '!src/**/*.test.*',

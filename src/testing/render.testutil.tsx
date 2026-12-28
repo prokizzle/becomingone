@@ -1,4 +1,4 @@
-// Async render helpers for the `components` Jest project (BOI-33).
+// Async render helpers for the `components` Jest project.
 //
 // @testing-library/react-native v14 needs the `test-renderer` peer, which the lockfile does not
 // carry, so these wrap react-test-renderer (already a devDependency) with the same async shape:

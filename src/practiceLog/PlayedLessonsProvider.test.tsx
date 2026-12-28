@@ -35,6 +35,15 @@ describe('PlayedLessonsProvider', () => {
     expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 
+  it('reads the app practice log when no log is passed', async () => {
+    const screen = await render(
+      <PlayedLessonsProvider>
+        <Probe />
+      </PlayedLessonsProvider>,
+    );
+    expect(allText(screen)).toBe('none');
+  });
+
   it('throws when used outside the provider', async () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(render(<Probe />)).rejects.toThrow('inside <PlayedLessonsProvider>');

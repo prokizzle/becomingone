@@ -34,7 +34,10 @@ backend: practice history stays on the phone in AsyncStorage. People start from 
 npm run typecheck
 npm test
 npx expo config --type public
-node --test scripts/*.test.mjs
+npm run lint                # Biome
+npm run check:brand         # no names from the app this was cut from
+npm run test:scripts        # node --test on scripts/*.test.mjs
+npm run smoke:template      # generate an app with create-expo, install, typecheck, test
 ```
 
 ## Conventions

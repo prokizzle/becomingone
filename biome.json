@@ -1,5 +1,5 @@
 {
-  "$schema": "./tools/biome/node_modules/@biomejs/biome/configuration_schema.json",
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "root": true,
   "vcs": {
     "enabled": true,
@@ -161,18 +161,6 @@
           "suspicious": {
             "noConsole": "off",
             "noExplicitAny": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "src/observability/sentryScrub.ts"
-      ],
-      "linter": {
-        "rules": {
-          "style": {
-            "useNumberNamespace": "off"
           }
         }
       }
