@@ -43,11 +43,20 @@ describe('wiring', () => {
   test('the catalog cache is kept under config.storageNamespace, and clearCatalogCache removes it', async () => {
     const { content, clearCatalogCache } = loadWiring();
     await content.listCourses();
-    const keys = [...mockStore.keys()];
-    expect(keys).toHaveLength(1);
-    expect(keys[0].startsWith(`${config.storageNamespace}:`)).toBe(true);
+    const catalogKeys = () => [...mockStore.keys()].filter((key) => key.includes('catalog'));
+    expect(catalogKeys()).toHaveLength(1);
+    expect(catalogKeys()[0].startsWith(`${config.storageNamespace}:`)).toBe(true);
     await clearCatalogCache();
-    expect(mockStore.size).toBe(0);
+    expect(catalogKeys()).toHaveLength(0);
+  });
+
+  test('every key the app writes starts with config.storageNamespace, the playback store included', async () => {
+    const { content, playbackStore } = loadWiring();
+    await content.listCourses();
+    playbackStore.setState({ lastProgressByLesson: { l1: 0.5 } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect([...mockStore.keys()]).toContain(`${config.storageNamespace}:playback`);
+    for (const key of mockStore.keys()) expect(key.startsWith(`${config.storageNamespace}:`)).toBe(true);
   });
 
   test('storage passes through to AsyncStorage', async () => {

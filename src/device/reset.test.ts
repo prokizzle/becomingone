@@ -52,3 +52,28 @@ describe('RESET_COPY', () => {
     expect(RESET_COPY.confirm.length).toBeGreaterThan(0);
   });
 });
+
+describe('Start fresh with the app wiring', () => {
+  it('Start fresh dismisses the native player', async () => {
+    jest.resetModules();
+    jest.doMock('@react-native-async-storage/async-storage', () => ({
+      __esModule: true,
+      default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
+    }));
+    jest.doMock('react-native', () => ({
+      AppState: { currentState: 'active', addEventListener: jest.fn() },
+      Platform: { OS: 'ios' },
+    }));
+    const { MeditationPlayer } = require('@prokizzle/expo-meditation-player') as typeof import('@prokizzle/expo-meditation-player');
+    const { clearPlayback, playbackStore } = require('../wiring') as typeof import('../wiring');
+    const { resetDevice: reset } = require('./reset') as typeof import('./reset');
+    playbackStore.setState({ lastProgressByLesson: { l1: 0.5 } });
+    await reset({
+      clearPlayback,
+      clearLog: async () => undefined,
+      clearCatalogCache: async () => undefined,
+    });
+    expect(MeditationPlayer.dismiss).toHaveBeenCalledTimes(1);
+    expect(playbackStore.getState().lastProgressByLesson).toEqual({});
+  });
+});

@@ -11,8 +11,6 @@ expo-env.d.ts
 
 # Native
 .kotlin/
-# Gradle output of the local native packages; bare build/ stays tracked for TypeScript outputs.
-packages/*/android/build/
 *.orig.*
 *.jks
 *.p8

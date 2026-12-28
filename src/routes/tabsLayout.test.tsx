@@ -23,7 +23,6 @@ jest.mock('expo-router', () => {
   };
   return { Tabs };
 });
-jest.mock('../playback/MiniPlayerHost', () => ({ MiniPlayerHost: () => null }));
 
 describe('(tabs) layout', () => {
   it('shows the Today, Library and History tabs on launch', async () => {

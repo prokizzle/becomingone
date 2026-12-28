@@ -1,5 +1,7 @@
-// Builds the kit's pieces once for the app. Every app service (storage, fetch, foreground state)
-// is passed in here; the kit libraries import none of them.
+// Builds the kit's pieces once for the app: the catalog reader and content, the persisted playback
+// store, and the playback manager over the native audio module. Every app service (storage,
+// fetch, foreground state) is passed in here; the kit libraries import none of them.
+import { MeditationAudio } from '@prokizzle/expo-meditation-audio';
 import {
   type CatalogFetch,
   catalogCacheKey,
@@ -8,10 +10,18 @@ import {
   NO_FLOOR,
   STANDARD_FLOOR,
 } from '@prokizzle/meditation-catalog';
-import type { AppEnvironment, KeyValueStorage } from '@prokizzle/meditation-playback';
+import {
+  type AppEnvironment,
+  createPlaybackManager,
+  createPlaybackStore,
+  forgetPlayback,
+  type KeyValueStorage,
+} from '@prokizzle/meditation-playback';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { randomUUID } from 'expo-crypto';
 import { AppState, Platform } from 'react-native';
 import config from '../meditation.config';
+import { playerDock } from './player/dock';
 
 /** AsyncStorage as the kit's key-value storage. */
 export const storage: KeyValueStorage = {
@@ -58,22 +68,48 @@ const sampleCatalogFetch: CatalogFetch = async () => {
 
 const catalogName = catalogUrl ? config.catalog.name : SAMPLE_CATALOG_NAME;
 
-/** The kit names its cache key; the app files it under its own namespace like every other key. */
-const catalogStorageKey = (key: string): string => `${config.storageNamespace}:${key}`;
-const catalogStorage = {
-  getItem: (key: string) => storage.getItem(catalogStorageKey(key)),
-  setItem: (key: string, value: string) => storage.setItem(catalogStorageKey(key), value),
+/** The kit names its own keys; the app files them under its namespace like every other key. */
+const namespacedKey = (key: string): string => `${config.storageNamespace}:${key}`;
+const namespacedStorage: KeyValueStorage = {
+  getItem: (key) => storage.getItem(namespacedKey(key)),
+  setItem: (key, value) => storage.setItem(namespacedKey(key), value),
+  removeItem: (key) => storage.removeItem(namespacedKey(key)),
 };
 
 export const catalogReader = createCatalogReader(
   catalogUrl
-    ? { url: catalogUrl, catalog: catalogName, fetch: (url, init) => fetch(url, init), storage: catalogStorage }
-    : { url: SAMPLE_CATALOG_URL, catalog: catalogName, fetch: sampleCatalogFetch, storage: catalogStorage },
+    ? { url: catalogUrl, catalog: catalogName, fetch: (url, init) => fetch(url, init), storage: namespacedStorage }
+    : { url: SAMPLE_CATALOG_URL, catalog: catalogName, fetch: sampleCatalogFetch, storage: namespacedStorage },
 );
 
 export const content = createCatalogContent(() => catalogReader.read(), catalogFloor);
 
 /** Forgets the saved catalog document, so the next launch reads the catalog fresh. */
 export function clearCatalogCache(): Promise<void> {
-  return storage.removeItem(catalogStorageKey(catalogCacheKey(catalogName)));
+  return storage.removeItem(namespacedKey(catalogCacheKey(catalogName)));
+}
+
+/** The playback store, persisted under the app's namespace. */
+export const playbackStore = createPlaybackStore(storage, { key: `${config.storageNamespace}:playback` });
+
+// No reporter: playback errors go nowhere. Pass one (an error reporter) to see them.
+export const playbackManager = createPlaybackManager({
+  engine: MeditationAudio,
+  store: playbackStore,
+  // The health prompt keeps whether it asked, and its pending sessions, here.
+  storage: namespacedStorage,
+  env,
+  randomId: randomUUID,
+});
+
+/**
+ * Forgets everything playback keeps (the session, where each meditation stopped) and takes the
+ * native player off screen. For Start fresh.
+ */
+export async function clearPlayback(): Promise<void> {
+  try {
+    await forgetPlayback(playbackManager, playbackStore, (event, error) => console.warn(`[reset] ${event}`, error));
+  } finally {
+    playerDock.dismiss();
+  }
 }

@@ -1,7 +1,7 @@
+import type { NowPlayingSnapshot } from '@prokizzle/meditation-playback';
 import { useEffect } from 'react';
-import { playbackManager } from '../playback/manager';
-import type { NowPlayingSnapshot } from '../playback/store';
-import { recordSession } from '../practiceLog/router';
+import { appPracticeLog } from '../practiceLog/appLog';
+import { playbackManager } from '../wiring';
 
 /**
  * Mounted once at the app's root. The manager lives outside the route tree, so the root owns its
@@ -19,12 +19,14 @@ export function useSessionLifecycle(): void {
  */
 function recordFinishedSession(lessonId: string | null, snap: NowPlayingSnapshot | null): void {
   if (!lessonId || !snap || snap.lessonId !== lessonId || !snap.clientSessionId) return;
-  void recordSession({
-    lessonId,
-    durationSeconds: snap.totalSeconds,
-    completed: true,
-    clientSessionId: snap.clientSessionId,
-  }).catch((err: unknown) => {
-    console.warn('[session] recordSession failed', err);
-  });
+  void appPracticeLog
+    .recordSession({
+      lessonId,
+      durationSeconds: snap.totalSeconds,
+      completed: true,
+      clientSessionId: snap.clientSessionId,
+    })
+    .catch((err: unknown) => {
+      console.warn('[session] recordSession failed', err);
+    });
 }

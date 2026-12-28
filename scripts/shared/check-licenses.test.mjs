@@ -252,9 +252,9 @@ describe('inventory', () => {
         label: 'l',
         text: lock({
           '': { name: 'app' },
-          'packages/meditation-audio': { version: '1.0.0', license: 'MIT' },
-          '../becomingone/packages/meditation-popup': { version: '1.0.0', license: 'MIT' },
-          'node_modules/@feelingmindful/meditation-audio': { link: true, resolved: 'packages/meditation-audio' },
+          'modules/local-audio': { version: '1.0.0', license: 'MIT' },
+          '../other-app/modules/local-popup': { version: '1.0.0', license: 'MIT' },
+          'node_modules/@local/audio': { link: true, resolved: 'modules/local-audio' },
           'node_modules/real-dep': { version: '1.0.0', license: 'MIT' },
         }),
       },

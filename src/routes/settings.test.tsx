@@ -10,7 +10,7 @@ const mockReplace = jest.fn();
 const mockBack = jest.fn();
 const mockLaunchLicenses = jest.fn();
 const mockClearAll = jest.fn(async () => undefined);
-const mockForgetPlayback = jest.fn(async () => undefined);
+const mockClearPlayback = jest.fn(async () => undefined);
 const mockClearCatalogCache = jest.fn(async () => undefined);
 
 jest.mock('expo-router', () => {
@@ -28,9 +28,11 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('react-native-legal', () => ({
   ReactNativeLegal: { launchLicenseListScreen: (title: string) => mockLaunchLicenses(title) },
 }));
-jest.mock('../playback/forgetPlayback', () => ({ forgetPlayback: () => mockForgetPlayback() }));
 jest.mock('../practiceLog/appLog', () => ({ appPracticeLog: { clearAll: () => mockClearAll() } }));
-jest.mock('../wiring', () => ({ clearCatalogCache: () => mockClearCatalogCache() }));
+jest.mock('../wiring', () => ({
+  clearCatalogCache: () => mockClearCatalogCache(),
+  clearPlayback: () => mockClearPlayback(),
+}));
 
 type AlertButton = { text?: string; onPress?: () => void };
 
@@ -62,7 +64,7 @@ describe('Settings route', () => {
     expect(jest.mocked(Alert.alert).mock.lastCall?.[0]).toBe('Start fresh?');
     await confirm('Start fresh');
     expect(mockClearAll).toHaveBeenCalledTimes(1);
-    expect(mockForgetPlayback).toHaveBeenCalledTimes(1);
+    expect(mockClearPlayback).toHaveBeenCalledTimes(1);
     expect(mockClearCatalogCache).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith('/');
     // No done dialog: landing on Today is the confirmation.
@@ -84,7 +86,7 @@ describe('Settings route', () => {
     await confirm('Start fresh');
     expect(jest.mocked(Alert.alert)).toHaveBeenLastCalledWith('Couldn’t start fresh', expect.any(String));
     expect(console.warn).toHaveBeenCalledWith('[reset] clear_device_data_failed', expect.any(Error));
-    expect(mockForgetPlayback).toHaveBeenCalledTimes(1);
+    expect(mockClearPlayback).toHaveBeenCalledTimes(1);
     expect(mockClearCatalogCache).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
   });

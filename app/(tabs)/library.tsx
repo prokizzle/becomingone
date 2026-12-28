@@ -3,20 +3,15 @@ import { useRouter } from 'expo-router';
 import {
   Library,
   type LibraryCourse,
-  type LibraryNowPlaying,
   type LibrarySingle,
 } from '../../src/screens/Library';
 import type { Course, Meditation } from '@prokizzle/meditation-catalog';
 import { useCourses, useMeditations, useSingleMeditations } from '../../src/data/catalogHooks';
 import { computeCourseLocks, countDoneInCourse, sortCoursesForLibrary } from '../../src/data/progress';
 import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
-import { usePlaybackStore } from '../../src/playback/store';
-import {
-  selectHasActiveSession,
-  selectIsPlaying,
-  selectNowPlaying,
-  selectSessionMeta,
-} from '../../src/playback/selectors';
+import { beginSession } from '../../src/player/beginSession';
+import { selectMiniPlayerVisible } from '../../src/player/miniPlayer';
+import { playbackStore } from '../../src/wiring';
 import { coverKeyForTheme } from '../../src/theme/themes';
 
 function courseToLibrary(
@@ -53,7 +48,6 @@ function singleToLibrary(m: Meditation): LibrarySingle {
 
 export default function LibraryRoute() {
   const router = useRouter();
-  const openPlayer = (id: string) => router.push(`/player/${id}`);
 
   const coursesResult = useCourses();
   const meditationsResult = useMeditations();
@@ -104,31 +98,16 @@ export default function LibraryRoute() {
     return singlesResult.data.map(singleToLibrary);
   }, [liveCatalogReady, singlesResult]);
 
-  const nowPlayingSnapshot = usePlaybackStore(selectNowPlaying);
-  const isStoreIsPlaying = usePlaybackStore(selectIsPlaying);
-  const hasActiveSession = usePlaybackStore(selectHasActiveSession);
-  const sessionMeta = usePlaybackStore(selectSessionMeta);
-
-  const nowPlaying: LibraryNowPlaying | undefined = useMemo(() => {
-    if (!hasActiveSession || !nowPlayingSnapshot) return undefined;
-    // No pill (and no reserved scroll-bottom space) for a finished
-    // lesson. Mirrors MiniPlayerHost.
-    if (playedLessonIds.has(nowPlayingSnapshot.lessonId)) return undefined;
-    return {
-      title: nowPlayingSnapshot.title,
-      meta: sessionMeta,
-      coverKind: nowPlayingSnapshot.coverKind,
-      isPlaying: isStoreIsPlaying,
-    };
-  }, [hasActiveSession, nowPlayingSnapshot, isStoreIsPlaying, sessionMeta, playedLessonIds]);
+  // The native bar shows on the same rule, so the scroll view reserves room exactly while it is up.
+  const miniPlayerVisible = playbackStore(selectMiniPlayerVisible);
 
   return (
     <Library
       courses={libraryCourses}
       singles={librarySingles}
-      nowPlaying={nowPlaying}
+      miniPlayerVisible={miniPlayerVisible}
       onOpenCourse={(id) => router.push(`/course/${id}`)}
-      onOpenSingle={openPlayer}
+      onOpenSingle={(id) => void beginSession(id)}
     />
   );
 }

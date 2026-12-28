@@ -18,7 +18,7 @@ import {
   View,
 } from 'react-native';
 import { BO } from '../../theme/tokens';
-import { clampProgress, formatClock } from '../../playback/utils';
+import { clampProgress, formatClock } from '@prokizzle/meditation-playback';
 import {
   isHorizontalScrub,
   scrubberAccessibilityText,

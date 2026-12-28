@@ -7,8 +7,10 @@ import { render } from '../testing/render.testutil';
 let mockFinished: ((lessonId: string | null, session?: unknown) => void) | null = null;
 const mockRecordSession = jest.fn(async (_input: unknown) => undefined);
 
-jest.mock('../practiceLog/router', () => ({ recordSession: (input: unknown) => mockRecordSession(input) }));
-jest.mock('../playback/manager', () => ({
+jest.mock('../practiceLog/appLog', () => ({
+  appPracticeLog: { recordSession: (input: unknown) => mockRecordSession(input) },
+}));
+jest.mock('../wiring', () => ({
   playbackManager: {
     // The manager delivers the finished session's own snapshot; by default the one now playing.
     addFinishedListener: (cb: (lessonId: string | null, session: unknown) => void) => {

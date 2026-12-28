@@ -47,12 +47,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      # Compares BecomingOne's runtime dependencies with Shanks Awareness', which bundles this
-      # source (GOO-795). Shanks lives in its own repository, so here the check reports that it has
-      # no checkout to compare against and passes; Shanks' CI runs it with --shanks.
-      - name: Shared dependency guard
-        run: node scripts/shared/check-meditation-shared-deps.mjs
-
       # Fails when fingerprint.config.cjs throws (Expo swallows it and still prints a hash) or a
       # platform's sources fall below scripts/shared/fingerprint-floors.json.
       - name: Fingerprint config loads and sources are complete

@@ -245,10 +245,10 @@ export function licenseOf(entry) {
  *
  * That exclusion is deliberate twice over. For the license gate, our own code is not a
  * dependency whose license we are policing. For the inventory that feeds a notices screen it
- * matters more: `@feelingmindful/meditation-audio` and `meditation-popup` appear here as
- * `link: true` entries pointing at `packages/...` and `../becomingone/packages/...`, and
- * they are first-party modules, part of this repository and under its license. Listing them
- * as third-party notices would misattribute our own code.
+ * matters more: a local `file:` package appears here as a `link: true` entry pointing at a
+ * path such as `modules/...` or `../other-app/modules/...`. It is a first-party module, part
+ * of this repository and under its license. Listing it as a third-party notice would
+ * misattribute our own code.
  */
 function lockfileEntries(text) {
   const lock = JSON.parse(text);

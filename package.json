@@ -1,11 +1,9 @@
 {
   "name": "meditation-app-template",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "version": "1.0.0",
   "dependencies": {
     "@expo/ui": "^58.2.1",
-    "@feelingmindful/meditation-audio": "file:./packages/meditation-audio",
-    "@feelingmindful/meditation-popup": "file:./packages/meditation-popup",
     "@prokizzle/expo-meditation-audio": "^0.1.0",
     "@prokizzle/expo-meditation-player": "^0.1.0",
     "@prokizzle/meditation-catalog": "^0.1.0",

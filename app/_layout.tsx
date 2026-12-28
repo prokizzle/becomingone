@@ -6,15 +6,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
 import { useSessionLifecycle } from '../src/navigation/useSessionLifecycle';
+import { useNativePlayerDock } from '../src/player/useNativePlayerDock';
 import { FONT_ASSETS } from '../src/theme/fonts';
 import { BO } from '../src/theme/tokens';
-import { appPracticeLog } from '../src/practiceLog/appLog';
 import { PlayedLessonsProvider } from '../src/practiceLog/PlayedLessonsProvider';
-import { setPracticeLogStore } from '../src/practiceLog/store';
-
-// Session history stays on this phone. Registered before any provider mounts, so the session
-// record writes to it.
-setPracticeLogStore(appPracticeLog);
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -41,6 +36,7 @@ const AppTheme = {
 
 function RootLayout() {
   useSessionLifecycle();
+  useNativePlayerDock();
   const [loaded, error] = useFonts(FONT_ASSETS);
 
   useEffect(() => {
@@ -64,7 +60,6 @@ function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: BO.bg } }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="course/[id]" />
-            <Stack.Screen name="player/[id]" options={{ presentation: 'modal' }} />
           </Stack>
         </ThemeProvider>
       </PlayedLessonsProvider>

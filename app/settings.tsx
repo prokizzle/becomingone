@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 import { ReactNativeLegal } from 'react-native-legal';
 import { RESET_BUTTON_LABEL, RESET_COPY, RESET_FAILED_COPY, resetDevice } from '../src/device/reset';
-import { forgetPlayback } from '../src/playback/forgetPlayback';
 import { appPracticeLog } from '../src/practiceLog/appLog';
 import { Settings } from '../src/screens/Settings';
-import { clearCatalogCache } from '../src/wiring';
+import { clearCatalogCache, clearPlayback } from '../src/wiring';
 
 /**
  * Settings: Start fresh on this phone clears playback, the practice log and the catalog cache, then
@@ -18,9 +17,8 @@ export default function SettingsRoute() {
   const startFresh = async () => {
     setResetting(true);
     try {
-      // Task 5 rewires the playback clear to the kit packages.
       await resetDevice({
-        clearPlayback: () => forgetPlayback((event, error) => console.warn(`[reset] ${event}`, error)),
+        clearPlayback,
         clearLog: () => appPracticeLog.clearAll(),
         clearCatalogCache,
       });

@@ -26,7 +26,7 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('../navigation/useSessionLifecycle', () => ({ useSessionLifecycle: jest.fn() }));
-jest.mock('../practiceLog/appLog', () => ({ appPracticeLog: { marker: 'device log' } }));
+jest.mock('../player/useNativePlayerDock', () => ({ useNativePlayerDock: jest.fn() }));
 jest.mock('../practiceLog/PlayedLessonsProvider', () => ({
   PlayedLessonsProvider: ({ children }: { children: React.ReactNode }) => children,
 }));

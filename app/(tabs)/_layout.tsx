@@ -1,11 +1,10 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { View, type ColorValue } from 'react-native';
+import type { ColorValue } from 'react-native';
 import { INTER_FACE } from '../../src/theme/primitives';
 import { BO } from '../../src/theme/tokens';
 import type { IconName } from '../../src/theme/Icon';
 import { Icon } from '../../src/theme/Icon';
-import { MiniPlayerHost } from '../../src/playback/MiniPlayerHost';
 
 interface TabIconProps {
   name: IconName;
@@ -28,51 +27,47 @@ function TabIcon({ name, color, focused }: TabIconProps) {
 }
 
 export default function TabLayout() {
-  // Flex wrapper so MiniPlayerHost can render absolutely above the tabs. The Player modal is pushed
-  // from the root Stack and covers this wrapper entirely, so the MiniPlayer is hidden while it is open.
+  // The mini player is native: src/player/useNativePlayerDock docks it above these tabs.
   return (
-    <View style={{ flex: 1 }}>
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: BO.primary,
-          tabBarInactiveTintColor: BO.textTer,
-          tabBarStyle: {
-            backgroundColor: BO.tabBarBg,
-            borderTopWidth: 0.5,
-            borderTopColor: BO.line,
-            height: 76,
-            paddingTop: 8,
-          },
-          tabBarLabelStyle: {
-            fontFamily: INTER_FACE['600'],
-            fontSize: 10.5,
-          },
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: BO.primary,
+        tabBarInactiveTintColor: BO.textTer,
+        tabBarStyle: {
+          backgroundColor: BO.tabBarBg,
+          borderTopWidth: 0.5,
+          borderTopColor: BO.line,
+          height: 76,
+          paddingTop: 8,
+        },
+        tabBarLabelStyle: {
+          fontFamily: INTER_FACE['600'],
+          fontSize: 10.5,
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Today',
+          tabBarIcon: (props) => <TabIcon name="home" color={props.color} focused={props.focused} />,
         }}
-      >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: 'Today',
-            tabBarIcon: (props) => <TabIcon name="home" color={props.color} focused={props.focused} />,
-          }}
-        />
-        <Tabs.Screen
-          name="library"
-          options={{
-            title: 'Library',
-            tabBarIcon: (props) => <TabIcon name="book" color={props.color} focused={props.focused} />,
-          }}
-        />
-        <Tabs.Screen
-          name="history"
-          options={{
-            title: 'History',
-            tabBarIcon: (props) => <TabIcon name="calendar" color={props.color} focused={props.focused} />,
-          }}
-        />
-      </Tabs>
-      <MiniPlayerHost />
-    </View>
+      />
+      <Tabs.Screen
+        name="library"
+        options={{
+          title: 'Library',
+          tabBarIcon: (props) => <TabIcon name="book" color={props.color} focused={props.focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: 'History',
+          tabBarIcon: (props) => <TabIcon name="calendar" color={props.color} focused={props.focused} />,
+        }}
+      />
+    </Tabs>
   );
 }

@@ -1,7 +1,19 @@
-import type { PracticeLogStore, PracticeSessionInput } from './store';
 import { isId, newestFirst, readSession, type StoredSession } from './records';
 
 export type { StoredSession } from './records';
+
+/** What the app records for each finished session. */
+export interface PracticeSessionInput {
+  lessonId: string;
+  durationSeconds: number;
+  completed: boolean;
+  clientSessionId: string;
+}
+
+export interface PracticeLogStore {
+  /** Records a finished session once per clientSessionId; resolves once it is stored. */
+  recordSession(input: PracticeSessionInput): Promise<void>;
+}
 
 /**
  * A device practice log: the session history kept on this phone, one AsyncStorage record per

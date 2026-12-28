@@ -5,29 +5,34 @@ import {
   type HomeContinueLesson,
   type HomeTodayPractice,
 } from '../../src/screens/Home';
-import { usePlaybackStore } from '../../src/playback/store';
+import type { Meditation } from '@prokizzle/meditation-catalog';
 import {
   selectHasActiveSession,
   selectNowPlaying,
   selectSessionMeta,
-} from '../../src/playback/selectors';
-import type { Meditation } from '@prokizzle/meditation-catalog';
+} from '@prokizzle/meditation-playback';
+import { beginSession } from '../../src/player/beginSession';
+import { sessionControls } from '../../src/player/controls';
+import { openSessionFor, selectMiniPlayerVisible } from '../../src/player/miniPlayer';
+import { playbackStore } from '../../src/wiring';
 import { useCourses, useMeditations } from '../../src/data/catalogHooks';
 import { pickTodayCardData } from '../../src/data/progress';
 import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
 import { coverKeyForTheme } from '../../src/theme/themes';
+import config from '../../meditation.config';
 
 export default function TodayRoute() {
   const router = useRouter();
-  const openPlayer = (lessonId: string) => router.push(`/player/${lessonId}`);
 
-  const nowPlaying = usePlaybackStore(selectNowPlaying);
+  const nowPlaying = playbackStore(selectNowPlaying);
   // `selectHasActiveSession` composes hydrated + nowPlaying so each
   // surface doesn't have to repeat that guard separately.
-  const hasActiveSession = usePlaybackStore(selectHasActiveSession);
+  const hasActiveSession = playbackStore(selectHasActiveSession);
   // `selectSessionMeta` composes nowPlaying.meta + remainingLabel;
   // re-runs only when either slice changes, not on every render.
-  const sessionMeta = usePlaybackStore(selectSessionMeta);
+  const sessionMeta = playbackStore(selectSessionMeta);
+  // The native bar shows on the same rule, so the scroll view reserves room exactly while it is up.
+  const miniPlayerVisible = playbackStore(selectMiniPlayerVisible);
 
   const coursesResult = useCourses();
   const meditationsResult = useMeditations();
@@ -41,9 +46,8 @@ export default function TodayRoute() {
     return map;
   }, [meditationsResult]);
 
-  // pickTodayCardData walks library-ordered courses + computes the
-  // segmented progress for the Today card. Same source of truth as
-  // useNextUnplayedMeditation, just returns the surrounding context
+  // pickTodayCardData walks library-ordered courses and computes the
+  // segmented progress for the Today card, with the surrounding context
   // (course title, lesson index, done count) the card needs to render.
   const todayCard = useMemo(() => {
     if (
@@ -76,20 +80,13 @@ export default function TodayRoute() {
     return {
       title: nowPlaying.title,
       meta: sessionMeta,
-      coverKind: nowPlaying.coverKind,
+      coverKind: nowPlaying.coverKey ?? config.defaultCover,
     };
   }, [hasActiveSession, nowPlaying, sessionMeta, playedLessonIds]);
 
   // Begin Session is disabled until the catalog read resolves to a real
   // lessonId, so it never opens a placeholder lesson.
-  const onBeginSession = todayCard ? () => openPlayer(todayCard.lessonId) : undefined;
-
-  // Match the MiniPlayerHost's render condition so the scroll view
-  // reserves bottom space exactly when the pill is on screen.
-  const miniPlayerVisible =
-    hasActiveSession &&
-    nowPlaying != null &&
-    !playedLessonIds.has(nowPlaying.lessonId);
+  const onBeginSession = todayCard ? () => void beginSession(todayCard.lessonId) : undefined;
 
   return (
     <Home
@@ -99,8 +96,8 @@ export default function TodayRoute() {
       miniPlayerVisible={miniPlayerVisible}
       onBeginSession={onBeginSession}
       onResumeContinue={
-        miniPlayerVisible && nowPlaying
-          ? () => openPlayer(nowPlaying.lessonId)
+        continueLesson && nowPlaying
+          ? () => void openSessionFor(nowPlaying.lessonId, sessionControls)
           : undefined
       }
     />

@@ -1,22 +1,20 @@
 // Library — course-first browse.
 //
 // Composes the library/* sub-components — top nav, theme chips, course
-// stack, and the horizontal singles strip. The persistent MiniPlayer
-// lives in app/(tabs)/_layout.tsx; this screen just needs to know
-// whether it's visible so the scroll content reserves space for the pill.
+// stack, and the horizontal singles strip. The native player docks its
+// bar above the tab bar; this screen just needs to know whether it's up
+// so the scroll content reserves room for it.
 
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CoverKind } from '../theme/tokens';
-import { Eyebrow, Screen } from '../theme/primitives';
+import { Eyebrow, MINI_PLAYER_BAND, Screen } from '../theme/primitives';
 import { matchesThemeFilter, type ThemeFilter } from './libraryFilters';
 import { CourseRow } from './library/CourseRow';
 import { LibraryNav } from './library/LibraryNav';
 import { LibraryThemeChips } from './library/LibraryThemeChips';
 import { LibrarySingleCard } from './library/LibrarySingleCard';
-
-const MINI_PLAYER_LIFT = 8;
 
 export interface LibraryCourse {
   id: string;
@@ -55,17 +53,11 @@ const SINGLES: readonly SingleMeditation[] = [
   { id: 'return', title: 'Return', duration: '7 min', kind: 'focus' },
 ];
 
-export interface LibraryNowPlaying {
-  title: string;
-  meta: string;
-  coverKind: CoverKind;
-  isPlaying: boolean;
-}
-
 interface LibraryProps {
   courses?: readonly LibraryCourse[];
   singles?: readonly LibrarySingle[];
-  nowPlaying?: LibraryNowPlaying;
+  /** True while the native mini player bar is docked over the bottom of the screen. */
+  miniPlayerVisible?: boolean;
   onOpenSearch?: () => void;
   onOpenCourse?: (id: string) => void;
   onOpenSingle?: (id: string) => void;
@@ -74,7 +66,7 @@ interface LibraryProps {
 export function Library({
   courses,
   singles,
-  nowPlaying,
+  miniPlayerVisible = false,
   onOpenSearch,
   onOpenCourse,
   onOpenSingle,
@@ -90,9 +82,7 @@ export function Library({
     matchesThemeFilter(single.kind, filter),
   );
 
-  const scrollBottomPad = nowPlaying
-    ? insets.bottom + 62 + MINI_PLAYER_LIFT + 24
-    : insets.bottom + 24;
+  const scrollBottomPad = insets.bottom + 24 + (miniPlayerVisible ? MINI_PLAYER_BAND : 0);
 
   return (
     <Screen>

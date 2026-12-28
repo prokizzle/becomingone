@@ -6,6 +6,7 @@ import { useCourseDetail } from '../../src/data/catalogHooks';
 import { computeLessonStatuses } from '../../src/data/progress';
 import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
 import config from '../../meditation.config';
+import { beginSession } from '../../src/player/beginSession';
 import { coverKeyForTheme } from '../../src/theme/themes';
 
 function meditationToLesson(m: Meditation, status: LessonStatus): Lesson {
@@ -68,7 +69,7 @@ export default function CourseRoute() {
       courseId={id}
       course={courseData}
       onBack={() => router.back()}
-      onOpenLesson={(lessonId) => router.push(`/player/${lessonId}`)}
+      onOpenLesson={(lessonId) => void beginSession(lessonId)}
     />
   );
 }
