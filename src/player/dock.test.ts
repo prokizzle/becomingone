@@ -1,6 +1,5 @@
 import { createPlayerDock } from './dock';
 import { PLAYER_BAR, PLAYER_FULL } from './viewNames';
-import { TAB_BAR_HEIGHT } from '../navigation/tabBar';
 
 function fakePlayer() {
   let settle: () => void = () => undefined;
@@ -29,7 +28,6 @@ describe('player dock', () => {
     expect(player.mount).toHaveBeenCalledWith({
       barComponent: PLAYER_BAR,
       playerComponent: PLAYER_FULL,
-      bottomOffset: TAB_BAR_HEIGHT,
     });
   });
 

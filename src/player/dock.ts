@@ -1,7 +1,9 @@
 // Mounts the native player's bar and full player at most once. A session start and the dock hook
 // both ask for the bar; a second mount while one is shown would present it again.
+// The mount passes no bottomOffset on purpose. The kit applies an offset passed at mount, and a
+// lesson can start on a screen with no tab bar (a course page). The tabs layout sets the offset on
+// focus and clears it on blur; a mount without one keeps whatever the tabs last set.
 import { MeditationPlayer, type PlayerMountProps } from '@prokizzle/expo-meditation-player';
-import { TAB_BAR_HEIGHT } from '../navigation/tabBar';
 import { PLAYER_BAR, PLAYER_FULL } from './viewNames';
 
 export interface PlayerDock {
@@ -21,12 +23,10 @@ export function createPlayerDock(player: NativePlayer): PlayerDock {
   return {
     mount() {
       if (!mounting) {
-        mounting = player
-          .mount({ barComponent: PLAYER_BAR, playerComponent: PLAYER_FULL, bottomOffset: TAB_BAR_HEIGHT })
-          .catch((err: unknown) => {
-            mounting = null;
-            throw err;
-          });
+        mounting = player.mount({ barComponent: PLAYER_BAR, playerComponent: PLAYER_FULL }).catch((err: unknown) => {
+          mounting = null;
+          throw err;
+        });
       }
       return mounting;
     },

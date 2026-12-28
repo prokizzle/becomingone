@@ -5,6 +5,7 @@ import type React from 'react';
 import { act } from 'react-test-renderer';
 
 import TabLayout from '../../app/(tabs)/_layout';
+import { playerDock } from '../player/dock';
 import { TAB_BAR_HEIGHT } from '../navigation/tabBar';
 import { allText, render } from '../testing/render.testutil';
 
@@ -48,5 +49,22 @@ describe('(tabs) layout', () => {
       screen.unmount();
     });
     expect(MeditationPlayer.setBottomOffset).toHaveBeenLastCalledWith(0);
+  });
+
+  // A lesson opened from a course (a root Stack screen, so the tabs have blurred) mounts the bar.
+  // The mount must not carry its own offset: the kit applies one passed at mount, which would
+  // lift the bar over a tab bar that is not on screen.
+  it('a mount after the tabs blur leaves the bar at the bottom', async () => {
+    const screen = await render(<TabLayout />);
+    await act(async () => {
+      screen.unmount();
+    });
+    jest.mocked(MeditationPlayer.setBottomOffset).mockClear();
+    jest.mocked(MeditationPlayer.mount).mockClear();
+    await playerDock.mount();
+    expect(MeditationPlayer.mount).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(MeditationPlayer.mount).mock.calls[0][0]).not.toHaveProperty('bottomOffset');
+    expect(MeditationPlayer.setBottomOffset).not.toHaveBeenCalled();
+    playerDock.dismiss();
   });
 });
