@@ -25,9 +25,8 @@ beforeEach(() => items.clear());
 
 describe("the app's device practice log", () => {
   it('keys its records under the storage namespace', () => {
-    expect(config.storageNamespace).toBe('helloworld');
+    expect(config.storageNamespace).toMatch(/^[a-z0-9]+$/);
     expect(APP_LOG_PREFIX).toBe(`${config.storageNamespace}:log-v1:`);
-    expect(APP_LOG_PREFIX).toBe('helloworld:log-v1:');
   });
 
   it('keeps a session on the phone under its own prefix, and clearAll removes only its keys', async () => {

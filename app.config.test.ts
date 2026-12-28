@@ -1,6 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 
 import buildConfig from './app.config';
+import meditationConfig from './meditation.config';
 
 type PluginEntry = string | [string, unknown];
 
@@ -22,15 +23,15 @@ function pluginOptions(config: ExpoConfig, name: string): Record<string, unknown
 describe('app.config.ts', () => {
   it('takes the bundle ids from meditation.config.js', () => {
     const config = build();
-    expect(config.ios?.bundleIdentifier).toBe('com.example.helloworld');
-    expect(config.android?.package).toBe('com.example.helloworld');
+    expect(config.ios?.bundleIdentifier).toBe(meditationConfig.ids.ios);
+    expect(config.android?.package).toBe(meditationConfig.ids.android);
   });
 
   it('takes the name, slug and scheme from meditation.config.js', () => {
     const config = build({ name: 'from app.json', slug: 'from-app-json' });
-    expect(config.name).toBe('Hello App Display Name');
-    expect(config.slug).toBe('helloworld');
-    expect(config.scheme).toBe('helloworld');
+    expect(config.name).toBe(meditationConfig.app.name);
+    expect(config.slug).toBe(meditationConfig.app.slug);
+    expect(config.scheme).toBe(meditationConfig.app.scheme);
   });
 
   it('keeps keys from app.json that meditation.config.js does not set', () => {
@@ -69,8 +70,8 @@ describe('app.config.ts', () => {
       healthShareUsageDescription: string;
       healthUpdateUsageDescription: string;
     };
-    expect(options.healthShareUsageDescription).toContain('Hello App Display Name');
-    expect(options.healthUpdateUsageDescription).toContain('Hello App Display Name');
+    expect(options.healthShareUsageDescription).toContain(meditationConfig.app.name);
+    expect(options.healthUpdateUsageDescription).toContain(meditationConfig.app.name);
   });
 
   it('has no Firebase, Sentry or Supabase plugin', () => {
