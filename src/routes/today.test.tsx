@@ -25,7 +25,7 @@ jest.mock('../firebase', () => ({
   useMeditations: () => ({ status: 'loading' }),
 }));
 jest.mock('../practiceLog/PlayedLessonsProvider', () => ({ usePlayedLessonIds: () => new Set<string>() }));
-jest.mock('../theme/coverFromTheme', () => ({ coverKindForTheme: jest.fn() }));
+jest.mock('../theme/themes', () => ({ coverKeyForTheme: jest.fn() }));
 
 beforeEach(() => {
   jest.clearAllMocks();

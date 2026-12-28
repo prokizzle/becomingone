@@ -16,12 +16,7 @@
         "resourceClass": "m-medium",
         "image": "macos-tahoe-26.6-xcode-27.1"
       },
-      "channel": "development",
-      "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://leedktubqleobkmejral.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_KEY": "REPLACE_WITH_PUBLISHABLE_KEY",
-        "EXPO_PUBLIC_USE_SUPABASE": "false"
-      }
+      "channel": "development"
     },
     "development-testflight": {
       "extends": "development",
@@ -31,12 +26,6 @@
       "android": {
         "buildType": "app-bundle",
         "image": "ubuntu-26.04-jdk-17-ndk-r27b-sdk-58"
-      },
-      "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://leedktubqleobkmejral.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_KEY": "REPLACE_WITH_PUBLISHABLE_KEY",
-        "EXPO_PUBLIC_USE_SUPABASE": "false",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       },
       "ios": {
         "image": "macos-tahoe-26.6-xcode-27.1"
@@ -53,12 +42,7 @@
         "resourceClass": "m-medium",
         "image": "macos-tahoe-26.6-xcode-27.1"
       },
-      "channel": "preview",
-      "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://leedktubqleobkmejral.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_KEY": "REPLACE_WITH_PUBLISHABLE_KEY",
-        "EXPO_PUBLIC_USE_SUPABASE": "false"
-      }
+      "channel": "preview"
     },
     "production": {
       "channel": "production",
@@ -67,29 +51,8 @@
         "resourceClass": "m-medium",
         "image": "macos-tahoe-26.6-xcode-27.1"
       },
-      "env": {
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
-      },
       "android": {
         "image": "ubuntu-26.04-jdk-17-ndk-r27b-sdk-58"
-      }
-    }
-  },
-  "submit": {
-    "development-testflight": {
-      "ios": {
-        "ascAppId": "6761143468",
-        "ascApiKeyPath": "./fastlane/asc-api-key.p8",
-        "ascApiKeyId": "4Q262DD522",
-        "ascApiKeyIssuerId": "31781742-a10b-4b9f-aa0f-e8e52c837289"
-      }
-    },
-    "production": {
-      "ios": {
-        "ascAppId": "6761143468",
-        "ascApiKeyPath": "./fastlane/asc-api-key.p8",
-        "ascApiKeyId": "4Q262DD522",
-        "ascApiKeyIssuerId": "31781742-a10b-4b9f-aa0f-e8e52c837289"
       }
     }
   }

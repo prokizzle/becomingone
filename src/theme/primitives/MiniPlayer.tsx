@@ -4,10 +4,11 @@
 
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BO, type CoverKind } from '../tokens';
+import { BO, type CoverKind, withAlpha } from '../tokens';
 import { Icon } from '../Icon';
 import { INTER_FACE } from '../interFace';
 import { Cover } from './Cover';
+import config from '../../../meditation.config';
 
 interface MiniPlayerProps {
   title: string;
@@ -22,7 +23,7 @@ interface MiniPlayerProps {
 export function MiniPlayer({
   title,
   meta,
-  coverKind = 'grounding',
+  coverKind = config.defaultCover,
   isPlaying = true,
   bottom = 0,
   onTogglePlay,
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
     padding: 9,
     borderRadius: 16,
     backgroundColor: BO.text,
-    shadowColor: 'rgba(41,31,25,0.22)',
+    shadowColor: withAlpha(BO.text, 0.22),
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 1,
     shadowRadius: 22,
@@ -97,7 +98,7 @@ const styles = StyleSheet.create({
   miniPlayerMeta: {
     fontFamily: BO.sans,
     fontSize: 11.5,
-    color: 'rgba(246,233,214,0.6)',
+    color: withAlpha(BO.surface, 0.6),
     marginTop: 1,
   },
   miniPlayerBtn: {

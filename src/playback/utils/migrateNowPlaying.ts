@@ -6,6 +6,7 @@
 // future build with a new kind (or a corrupt slot) falls back to a
 // safe default rather than crashing Cover at render time.
 
+import config from '../../../meditation.config';
 import { COVER_PALETTES, type CoverKind } from '../../theme/tokens';
 import type { NowPlayingSnapshot } from '../store';
 
@@ -13,7 +14,7 @@ function safeCoverKind(value: unknown): CoverKind {
   if (typeof value === 'string' && value in COVER_PALETTES) {
     return value as CoverKind;
   }
-  return 'grounding';
+  return config.defaultCover;
 }
 
 export function migrateNowPlaying(value: unknown): NowPlayingSnapshot | null {

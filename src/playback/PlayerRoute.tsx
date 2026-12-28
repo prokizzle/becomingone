@@ -25,7 +25,9 @@ import {
   selectIsPlaying,
   selectProgress,
 } from '../playback/selectors';
+import config from '../../meditation.config';
 import type { CoverKind } from '../theme/tokens';
+import { coverKeyForTheme, themeLabelFor as configuredThemeLabel } from '../theme/themes';
 import { CHUNK_BELL_RESERVE_MS, CHUNK_MIN_GAP_MS, USE_FIREBASE_CATALOG } from '../supabase/config';
 import { parseCatalogAudioRef } from '../supabase/catalogAudio';
 import { catalogAudio } from '../supabase/catalogAudioClient';
@@ -36,43 +38,19 @@ import { sessionBell, withClosingBell, type ClosingBell } from './closingBell';
 import { canResignAudio } from './resignOnFailure';
 import { playerStatus } from './playerStatus';
 
-const THEME_TO_COVER: Record<string, CoverKind> = {
-  grounding: 'grounding',
-  'self-energy': 'selfEnergy',
-  selfEnergy: 'selfEnergy',
-  'parts-work': 'partsWork',
-  partsWork: 'partsWork',
-  protectors: 'protectors',
-  integration: 'integration',
-  softening: 'softening',
-  dusk: 'dusk',
-};
-
-const THEME_TO_LABEL: Record<string, string> = {
-  grounding: 'Grounding',
-  'self-energy': 'Self Energy',
-  selfEnergy: 'Self Energy',
-  'parts-work': 'Parts Work',
-  partsWork: 'Parts Work',
-  protectors: 'Protectors',
-  integration: 'Integration',
-  softening: 'Softening',
-  dusk: 'Dusk',
-};
-
 const DEFAULT_TARGET_DURATION_MS = 10 * 60 * 1000;
 
-const DEFAULT_AMBIENT_PATH: string | undefined = 'ambient/rain-loop.mp3';
-const DEFAULT_AMBIENT_LABEL = 'Rain';
+const DEFAULT_AMBIENT_PATH: string | undefined =
+  config.player?.defaultAmbientPath ?? 'ambient/rain-loop.mp3';
+const DEFAULT_AMBIENT_LABEL = config.player?.defaultAmbientLabel ?? 'Rain';
 
 function coverKindFor(theme: string | undefined): CoverKind {
-  if (!theme) return 'grounding';
-  return THEME_TO_COVER[theme] ?? 'grounding';
+  return coverKeyForTheme(theme);
 }
 
 function themeLabelFor(theme: string | undefined): string {
   if (!theme) return 'Meditation';
-  return THEME_TO_LABEL[theme] ?? theme.replaceAll(/[-_]/g, ' ');
+  return configuredThemeLabel(theme);
 }
 
 function mapToLesson(
@@ -202,7 +180,7 @@ function withBell(
 
 export default function PlayerRoute({
   PlayerView = Player,
-  appName = 'BecomingOne',
+  appName = config.app.name,
   defaultAmbientPath = DEFAULT_AMBIENT_PATH,
   useDetail = useMeditationDetail,
   findCover,

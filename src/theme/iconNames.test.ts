@@ -2,7 +2,7 @@ import { ICON_NAMES, type IconName } from './iconNames';
 
 describe('ICON_NAMES', () => {
   it('has 33 icons', () => {
-    expect(ICON_NAMES).toHaveLength(34);
+    expect(ICON_NAMES).toHaveLength(33);
   });
 
   it('has no duplicates', () => {

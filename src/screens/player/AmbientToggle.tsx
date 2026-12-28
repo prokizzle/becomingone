@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BO } from '../../theme/tokens';
+import { BO, withAlpha } from '../../theme/tokens';
 import { Icon } from '../../theme/Icon';
 
 interface AmbientToggleProps {
@@ -22,7 +22,7 @@ export function AmbientToggle({ label, isOn, onToggle }: AmbientToggleProps) {
         style={({ pressed }) => [
           styles.ambientPill,
           {
-            backgroundColor: isOn ? 'rgba(160,114,89,0.14)' : 'transparent',
+            backgroundColor: isOn ? withAlpha(BO.primary, 0.14) : 'transparent',
             borderColor: isOn ? BO.primary : BO.line,
             opacity: pressed ? 0.78 : 1,
           },

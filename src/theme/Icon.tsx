@@ -146,15 +146,6 @@ export function Icon({ name, size = 22, color = BO.text, strokeWidth = 1.7, styl
     case 'home': {
       return svg(<Path {...stroke} d="M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5" />);
     }
-    case 'parts': {
-      return svg(
-        <>
-          <Circle cx={7} cy={7.5} r={3} {...stroke} />
-          <Circle cx={17} cy={7.5} r={3} {...stroke} />
-          <Circle cx={12} cy={16.5} r={3} {...stroke} />
-        </>
-      );
-    }
     case 'link': {
       return svg(
         <>

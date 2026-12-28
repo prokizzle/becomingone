@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BO } from '../../theme/tokens';
+import { BO, withAlpha } from '../../theme/tokens';
 import { Icon } from '../../theme/Icon';
 import type { IconName } from '../../theme/iconNames';
 import type { HistoryStats } from '../historyData';
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
     borderColor: BO.line,
     alignItems: 'center',
-    shadowColor: 'rgba(41,31,25,0.06)',
+    shadowColor: withAlpha(BO.text, 0.06),
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 1,
     shadowRadius: 12,

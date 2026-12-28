@@ -16,6 +16,7 @@ import { AmbientToggle } from './player/AmbientToggle';
 import { Scrubber } from './player/Scrubber';
 import { TransportControls } from './player/TransportControls';
 import { EndSessionButton } from './player/EndSessionButton';
+import config from '../../meditation.config';
 
 export interface LessonContent {
   id: string;
@@ -37,7 +38,7 @@ const LESSON_FALLBACK: LessonContent = {
   title: 'Arriving',
   author: 'Your guide',
   course: 'Foundations',
-  coverKind: 'grounding',
+  coverKind: config.defaultCover,
   mantra: '“Let the breath come and go on its own.”',
   elapsedSeconds: 4 * 60 + 48,
   totalSeconds: 14 * 60,

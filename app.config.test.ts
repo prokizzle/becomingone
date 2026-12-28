@@ -1,0 +1,118 @@
+import type { ExpoConfig } from 'expo/config';
+
+import buildConfig from './app.config';
+
+type PluginEntry = string | [string, unknown];
+
+function build(incoming: Partial<ExpoConfig> = {}): ExpoConfig {
+  return buildConfig({ config: incoming } as Parameters<typeof buildConfig>[0]);
+}
+
+function pluginNames(config: ExpoConfig): string[] {
+  return ((config.plugins ?? []) as PluginEntry[]).map((p) => (typeof p === 'string' ? p : p[0]));
+}
+
+function pluginOptions(config: ExpoConfig, name: string): Record<string, unknown> | undefined {
+  const entry = ((config.plugins ?? []) as PluginEntry[]).find(
+    (p) => Array.isArray(p) && p[0] === name,
+  ) as [string, Record<string, unknown>] | undefined;
+  return entry?.[1];
+}
+
+describe('app.config.ts', () => {
+  it('takes the bundle ids from meditation.config.js', () => {
+    const config = build();
+    expect(config.ios?.bundleIdentifier).toBe('com.example.helloworld');
+    expect(config.android?.package).toBe('com.example.helloworld');
+  });
+
+  it('takes the name, slug and scheme from meditation.config.js', () => {
+    const config = build({ name: 'from app.json', slug: 'from-app-json' });
+    expect(config.name).toBe('Hello App Display Name');
+    expect(config.slug).toBe('helloworld');
+    expect(config.scheme).toBe('helloworld');
+  });
+
+  it('keeps keys from app.json that meditation.config.js does not set', () => {
+    const config = build({ description: 'kept' });
+    expect(config.description).toBe('kept');
+  });
+
+  it('always builds iOS with CocoaPods', () => {
+    const config = build({ ios: { useCocoaPods: false } as ExpoConfig['ios'] });
+    expect((config.ios as { useCocoaPods?: boolean }).useCocoaPods).toBe(true);
+  });
+
+  it('applies the kit, license and build-properties plugins', () => {
+    const names = pluginNames(build());
+    expect(names).toEqual(
+      expect.arrayContaining([
+        '@prokizzle/expo-meditation-audio',
+        '@prokizzle/meditation-health',
+        'react-native-legal',
+        'expo-build-properties',
+      ]),
+    );
+  });
+
+  it('targets iOS 17.0 and Android API 26', () => {
+    const options = pluginOptions(build(), 'expo-build-properties') as {
+      ios: { deploymentTarget: string };
+      android: { minSdkVersion: number };
+    };
+    expect(options.ios.deploymentTarget).toBe('17.0');
+    expect(options.android.minSdkVersion).toBe(26);
+  });
+
+  it('writes the health usage strings with the app name', () => {
+    const options = pluginOptions(build(), '@prokizzle/meditation-health') as {
+      healthShareUsageDescription: string;
+      healthUpdateUsageDescription: string;
+    };
+    expect(options.healthShareUsageDescription).toContain('Hello App Display Name');
+    expect(options.healthUpdateUsageDescription).toContain('Hello App Display Name');
+  });
+
+  it('has no Firebase, Sentry or Supabase plugin', () => {
+    for (const name of pluginNames(build())) {
+      expect(name).not.toMatch(/firebase|sentry|supabase/i);
+    }
+  });
+
+  it('has no web target and no Firebase service files', () => {
+    const config = build();
+    expect(config).not.toHaveProperty('web');
+    expect(config.ios).not.toHaveProperty('googleServicesFile');
+    expect(config.android).not.toHaveProperty('googleServicesFile');
+  });
+
+  it('declares no tracking and collects no data', () => {
+    const manifest = build().ios?.privacyManifests;
+    expect(manifest?.NSPrivacyTracking).toBe(false);
+    expect(manifest?.NSPrivacyTrackingDomains).toEqual([]);
+    expect(manifest?.NSPrivacyCollectedDataTypes).toEqual([]);
+  });
+
+  it('declares the required-reason APIs the app and its libraries use', () => {
+    expect(build().ios?.privacyManifests?.NSPrivacyAccessedAPITypes).toEqual([
+      { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
+      { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+      { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+    ]);
+  });
+
+  it('has no sign-in entitlement or plugin', () => {
+    const config = build();
+    expect(config.ios?.entitlements ?? {}).not.toHaveProperty('com.apple.developer.applesignin');
+    const names = pluginNames(config);
+    expect(names).not.toContain('expo-apple-authentication');
+    expect(names).not.toContain('@react-native-google-signin/google-signin');
+  });
+
+  it('sets no EAS project, owner or update URL until the config names a project', () => {
+    const config = build();
+    expect(config).not.toHaveProperty('owner');
+    expect(config).not.toHaveProperty('updates');
+    expect(config.extra ?? {}).not.toHaveProperty('eas');
+  });
+});

@@ -4,7 +4,8 @@ import { Course, type CourseData, type Lesson, type LessonStatus } from '../../s
 import { computeLessonStatuses, useCourseDetail } from '../../src/firebase';
 import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
 import type { Course as FirestoreCourse, Meditation } from '../../src/firebase';
-import { coverKindForTheme } from '../../src/theme/coverFromTheme';
+import config from '../../meditation.config';
+import { coverKeyForTheme } from '../../src/theme/themes';
 
 function meditationToLesson(m: Meditation, status: LessonStatus): Lesson {
   const minutes = Math.max(1, Math.round(m.duration / 60));
@@ -38,13 +39,13 @@ function mapToCourseData(
     id: course.id,
     eyebrow: 'Course',
     title: course.title,
-    author: 'BecomingOne',
+    author: config.app.name,
     totalLessons: meditations.length,
     totalMinutes,
     description:
       course.description ??
       'A grounded series of practices for noticing what arises and meeting it with curiosity.',
-    coverKind: coverKindForTheme(meditations[0]?.theme, course.id),
+    coverKind: coverKeyForTheme(meditations[0]?.theme, course.id),
     lessons,
   };
 }

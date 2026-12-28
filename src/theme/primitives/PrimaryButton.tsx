@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import React from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { BO } from '../tokens';
+import { BO, withAlpha } from '../tokens';
 import type { IconName } from '../Icon';
 import { Icon } from '../Icon';
 import { INTER_FACE } from '../interFace';
@@ -35,7 +35,7 @@ export function PrimaryButton({
         styles.primaryButton,
         {
           backgroundColor: dark ? BO.text : BO.primary,
-          shadowColor: dark ? 'rgba(41,31,25,0.22)' : 'rgba(160,114,89,0.30)',
+          shadowColor: dark ? withAlpha(BO.text, 0.22) : withAlpha(BO.primary, 0.30),
           opacity: enabled ? (pressed ? 0.86 : 1) : 0.45,
         },
         style,

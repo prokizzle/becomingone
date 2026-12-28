@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
 import { useSessionLifecycle } from '../src/navigation/useSessionLifecycle';
+import { FONT_ASSETS } from '../src/theme/fonts';
 import { BO } from '../src/theme/tokens';
 import { appPracticeLog } from '../src/practiceLog/appLog';
 import { PlayedLessonsProvider } from '../src/practiceLog/PlayedLessonsProvider';
@@ -24,9 +25,9 @@ export {
 // Fast Refresh, which would otherwise surface as an unhandled promise warning.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-// Force the warm earth theme on top of expo-router's defaults so the
-// background stays cream instead of flashing to white between screens.
-const WarmTheme = {
+// Put the configured palette on top of expo-router's defaults so the
+// background keeps its color instead of flashing to white between screens.
+const AppTheme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
@@ -40,14 +41,7 @@ const WarmTheme = {
 
 function RootLayout() {
   useSessionLifecycle();
-  const [loaded, error] = useFonts({
-    Lora: require('../assets/fonts/Lora-Regular.ttf'),
-    LoraItalic: require('../assets/fonts/Lora-Italic.ttf'),
-    Inter: require('../assets/fonts/Inter-Regular.otf'),
-    'Inter-Medium': require('../assets/fonts/Inter-Medium.otf'),
-    'Inter-SemiBold': require('../assets/fonts/Inter-SemiBold.otf'),
-    'Inter-Bold': require('../assets/fonts/Inter-Bold.otf'),
-  });
+  const [loaded, error] = useFonts(FONT_ASSETS);
 
   useEffect(() => {
     if (error) throw error;
@@ -66,7 +60,7 @@ function RootLayout() {
   return (
     <SafeAreaProvider>
       <PlayedLessonsProvider>
-        <ThemeProvider value={WarmTheme}>
+        <ThemeProvider value={AppTheme}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: BO.bg } }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="course/[id]" />

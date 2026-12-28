@@ -23,7 +23,7 @@ import {
   selectNowPlaying,
   selectSessionMeta,
 } from '../../src/playback/selectors';
-import { coverKindForTheme } from '../../src/theme/coverFromTheme';
+import { coverKeyForTheme } from '../../src/theme/themes';
 
 function courseToLibrary(
   course: Course,
@@ -35,7 +35,7 @@ function courseToLibrary(
   const firstMeditation = course.meditationIds.length > 0
     ? meditationsById.get(course.meditationIds[0])
     : undefined;
-  const kind = coverKindForTheme(firstMeditation?.theme ?? course.id);
+  const kind = coverKeyForTheme(firstMeditation?.theme ?? course.id);
   return {
     id: course.id,
     title: course.title,
@@ -53,7 +53,7 @@ function singleToLibrary(m: Meditation): LibrarySingle {
     id: m.id,
     title: m.title,
     duration: `${minutes} min`,
-    kind: coverKindForTheme(m.theme),
+    kind: coverKeyForTheme(m.theme),
   };
 }
 

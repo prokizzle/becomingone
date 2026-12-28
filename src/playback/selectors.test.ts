@@ -21,7 +21,7 @@ const baseState = {
     lessonId: 'L1',
     title: 'Test',
     meta: 'Author',
-    coverKind: 'selfEnergy' as const,
+    coverKind: 'focus' as const,
     totalSeconds: 600,
     clientSessionId: 'sess-1',
   },

@@ -44,7 +44,7 @@ module.exports = {
     '!src/**/*.testutil.*',
     // Supabase network glue is integration-shaped (native client construction +
     // module-load env throw), not pure units — tested via the typed mappers and
-    // manual smoke. Mirrors goodparts excluding src/supabase/config.ts.
+    // manual smoke.
     '!src/supabase/config.ts',
     '!src/supabase/content.ts',
     '!src/supabase/reflections.ts',

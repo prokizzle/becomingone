@@ -54,7 +54,7 @@ describe('CourseDetail type', () => {
       },
       meditations: [
         { id: 'm1', title: 'Intro', theme: 'grounding', hasChunks: true, duration: 120 },
-        { id: 'm2', title: 'Body Scan', theme: 'selfEnergy', hasChunks: true, duration: 180 },
+        { id: 'm2', title: 'Body Scan', theme: 'breath', hasChunks: true, duration: 180 },
       ],
     };
     expect(detail.course.meditationIds).toHaveLength(2);
@@ -69,7 +69,7 @@ describe('CourseDetail type', () => {
         meditationIds: ['m1', 'm2', 'm3'],
       },
       meditations: [
-        { id: 'm1', title: 'Deepening', theme: 'partsWork', hasChunks: true, duration: 300 },
+        { id: 'm1', title: 'Deepening', theme: 'focus', hasChunks: true, duration: 300 },
       ],
     };
     // meditationIds has 3, but only 1 meditation resolved — valid state
@@ -84,7 +84,7 @@ describe('MeditationDetail type', () => {
       meditation: {
         id: 'm1',
         title: 'Meeting a Protector',
-        theme: 'partsWork',
+        theme: 'focus',
         hasChunks: true,
         duration: 240,
       },

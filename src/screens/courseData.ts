@@ -1,3 +1,4 @@
+import config from '../../meditation.config';
 import type { CoverKind } from '../theme/tokens';
 
 export type LessonStatus = 'done' | 'current' | 'lock';
@@ -26,17 +27,17 @@ export const FOUNDATIONS: CourseData = {
   id: 'foundations',
   eyebrow: 'Course 1 · Foundations',
   title: 'Settle in.',
-  author: 'Susanna Holt',
+  author: 'Your guide',
   totalLessons: 7,
   totalMinutes: 62,
   description:
-    'A gentle first course in meeting your inner system — learning to notice the parts that carry you, and to sit with them from a place of calm.',
-  coverKind: 'grounding',
+    'A gentle first course in sitting still — learning to notice the breath, the body and the mind, and to rest there with calm attention.',
+  coverKind: config.defaultCover,
   lessons: [
     { id: 'settle-in', title: 'Settle In', duration: '7 min', status: 'done' },
     { id: 'body-breath', title: 'Body & Breath', duration: '9 min', status: 'done' },
-    { id: 'first-part', title: 'A First Part', duration: '11 min', status: 'done' },
-    { id: 'meeting-protector', title: 'Meeting a Protector', duration: '14 min', status: 'current' },
+    { id: 'noticing-thoughts', title: 'Noticing Thoughts', duration: '11 min', status: 'done' },
+    { id: 'staying-with-it', title: 'Staying With It', duration: '14 min', status: 'current' },
     { id: 'witness-not-fix', title: 'Witness, Not Fix', duration: '12 min', status: 'lock' },
     { id: 'softening', title: 'Softening', duration: '11 min', status: 'lock' },
     { id: 'return', title: 'Return', duration: '7 min', status: 'lock' },

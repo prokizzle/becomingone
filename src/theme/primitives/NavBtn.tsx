@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { BO } from '../tokens';
+import { BO, withAlpha } from '../tokens';
 import type { IconName } from '../Icon';
 import { Icon } from '../Icon';
 
@@ -25,7 +25,7 @@ export function NavBtn({ name, onPress, accessibilityLabel }: NavBtnProps) {
       style={({ pressed }) => [
         styles.navBtn,
         {
-          backgroundColor: 'rgba(160,114,89,0.10)',
+          backgroundColor: withAlpha(BO.primary, 0.10),
           opacity: enabled ? (pressed ? 0.7 : 1) : 0.45,
         },
       ]}

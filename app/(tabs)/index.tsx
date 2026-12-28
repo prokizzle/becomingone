@@ -18,7 +18,7 @@ import {
 } from '../../src/firebase';
 import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
 import type { Meditation } from '../../src/firebase';
-import { coverKindForTheme } from '../../src/theme/coverFromTheme';
+import { coverKeyForTheme } from '../../src/theme/themes';
 
 export default function TodayRoute() {
   const router = useRouter();
@@ -63,7 +63,7 @@ export default function TodayRoute() {
     return {
       title: todayCard.title,
       durationLabel: `${todayCard.durationMin} min`,
-      coverKind: coverKindForTheme(todayCard.theme),
+      coverKind: coverKeyForTheme(todayCard.theme),
       courseTitle: todayCard.courseTitle,
       lessonIndex: todayCard.lessonIndex,
       lessonsTotal: todayCard.lessonsTotal,
@@ -84,8 +84,7 @@ export default function TodayRoute() {
   }, [hasActiveSession, nowPlaying, sessionMeta, playedLessonIds]);
 
   // Begin Session is disabled until the catalog read resolves to a real
-  // lessonId. The hardcoded 'meeting-protector' slug the route used to
-  // push was a placeholder that no Firestore doc matched.
+  // lessonId, so it never opens a placeholder lesson.
   const onBeginSession = todayCard ? () => openPlayer(todayCard.lessonId) : undefined;
 
   // Match the MiniPlayerHost's render condition so the scroll view

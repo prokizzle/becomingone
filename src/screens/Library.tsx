@@ -43,16 +43,16 @@ type Course = LibraryCourse;
 type SingleMeditation = LibrarySingle;
 
 const COURSES: readonly Course[] = [
-  { id: 'foundations', title: 'Foundations', meta: '7 lessons · 62 min', kind: 'grounding', done: 3, total: 7, current: true },
-  { id: 'meeting-parts', title: 'Meeting Your Parts', meta: '12 lessons · 2h 14m', kind: 'partsWork', done: 0, total: 12 },
-  { id: 'unburdening', title: 'Unburdening', meta: '9 lessons · 1h 38m', kind: 'protectors', done: 0, total: 9 },
-  { id: 'self-energy-daily', title: 'Self Energy, Daily', meta: '21 daily practices', kind: 'selfEnergy', done: 0, total: 21 },
+  { id: 'foundations', title: 'Foundations', meta: '7 lessons · 62 min', kind: 'breath', done: 3, total: 7, current: true },
+  { id: 'steady-attention', title: 'Steady Attention', meta: '12 lessons · 2h 14m', kind: 'focus', done: 0, total: 12 },
+  { id: 'body-at-ease', title: 'Body at Ease', meta: '9 lessons · 1h 38m', kind: 'body', done: 0, total: 9 },
+  { id: 'winding-down', title: 'Winding Down', meta: '21 evening practices', kind: 'sleep', done: 0, total: 21 },
 ];
 
 const SINGLES: readonly SingleMeditation[] = [
-  { id: 'finding-self', title: 'Finding Self', duration: '9 min', kind: 'selfEnergy' },
-  { id: 'softening', title: 'Softening', duration: '11 min', kind: 'softening' },
-  { id: 'return', title: 'Return', duration: '7 min', kind: 'integration' },
+  { id: 'three-breaths', title: 'Three Breaths', duration: '9 min', kind: 'breath' },
+  { id: 'softening', title: 'Softening', duration: '11 min', kind: 'body' },
+  { id: 'return', title: 'Return', duration: '7 min', kind: 'focus' },
 ];
 
 export interface LibraryNowPlaying {
