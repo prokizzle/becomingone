@@ -40,3 +40,9 @@ jest.mock('@prokizzle/expo-meditation-audio', () => ({
     addFinishedListener: jest.fn(() => ({ remove: jest.fn() })),
   },
 }));
+
+// The bundled sample catalog is installed on the device's file system from bundled assets, which
+// need native modules. A test of the install path overrides these with its own jest.mock.
+jest.mock('expo-asset', () => ({ Asset: { fromModule: jest.fn() } }));
+jest.mock('expo-file-system', () => ({ Directory: jest.fn(), File: jest.fn(), Paths: { document: 'documents' } }));
+jest.mock('./src/data/catalogAssets.generated', () => ({ catalogDocument: {}, catalogFiles: {} }));

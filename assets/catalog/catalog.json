@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "catalog": "sample",
+  "generated_at": "2026-12-28T00:00:00+00:00",
+  "meditations": [
+    {
+      "id": "sample-body-scan",
+      "title": "Body scan",
+      "theme": "body",
+      "has_chunks": false,
+      "duration": 6,
+      "audio_url": "audio/9ec10ac7d77adf8dde4af57833cb53670defe0f373207eaacecdf4970bf5e864.mp3",
+      "cover_asset": null,
+      "mantra": "Ease",
+      "author": "Sample",
+      "ambient_url": null,
+      "ambient_label": null
+    },
+    {
+      "id": "sample-calm-start-lesson-1",
+      "title": "Lesson 1: Noticing the breath",
+      "theme": "breath",
+      "has_chunks": false,
+      "duration": 6,
+      "audio_url": "audio/19d1d988f8aef35401d9b0612cf6c44fe78b4c885266c5f4bf4c4d4e76ddcc1a.mp3",
+      "cover_asset": null,
+      "mantra": "In, out",
+      "author": "Sample",
+      "ambient_url": null,
+      "ambient_label": null
+    },
+    {
+      "id": "sample-calm-start-lesson-2",
+      "title": "Lesson 2: Staying with one thing",
+      "theme": "focus",
+      "has_chunks": false,
+      "duration": 6,
+      "audio_url": "audio/d6742a9050d3d7b158e2f31eba42b441f8dc364de58e25d022eb05483b4b721e.mp3",
+      "cover_asset": null,
+      "mantra": "Here",
+      "author": "Sample",
+      "ambient_url": null,
+      "ambient_label": null
+    },
+    {
+      "id": "sample-easing-into-sleep-lesson-1",
+      "title": "Lesson 1: Letting the day go",
+      "theme": "sleep",
+      "has_chunks": false,
+      "duration": 6,
+      "audio_url": "audio/51b4d7a8e3ddc8d46b9c92938b51a181e5475e080d1d9f18ba83f4e055f92f31.mp3",
+      "cover_asset": null,
+      "mantra": "Rest",
+      "author": "Sample",
+      "ambient_url": null,
+      "ambient_label": null
+    },
+    {
+      "id": "sample-easing-into-sleep-lesson-2",
+      "title": "Lesson 2: A quiet body",
+      "theme": "body",
+      "has_chunks": false,
+      "duration": 6,
+      "audio_url": "audio/4ae40cf90cd26fcd23aab0d0770ca74da848f8cbb64ecf9c70ca1800eb378768.mp3",
+      "cover_asset": null,
+      "mantra": "Soften",
+      "author": "Sample",
+      "ambient_url": null,
+      "ambient_label": null
+    },
+    {
+      "id": "sample-focus-reset",
+      "title": "Focus reset",
+      "theme": "focus",
+      "has_chunks": false,
+      "duration": 6,
+      "audio_url": "audio/afea4b85d3e4a84531035068dbd1a611bb77a192ff39e65112331ad47f15c76d.mp3",
+      "cover_asset": null,
+      "mantra": "Begin again",
+      "author": "Sample",
+      "ambient_url": null,
+      "ambient_label": null
+    }
+  ],
+  "chunks": [],
+  "courses": [
+    {
+      "id": "sample-calm-start",
+      "title": "A Calm Start",
+      "meditation_ids": [
+        "sample-calm-start-lesson-1",
+        "sample-calm-start-lesson-2"
+      ],
+      "description": "Two short lessons to settle the breath and the mind.",
+      "cover_asset": null,
+      "sort_order": 1,
+      "published_at": "2026-12-28T00:00:00+00:00"
+    },
+    {
+      "id": "sample-easing-into-sleep",
+      "title": "Easing Into Sleep",
+      "meditation_ids": [
+        "sample-easing-into-sleep-lesson-1",
+        "sample-easing-into-sleep-lesson-2"
+      ],
+      "description": "Two short lessons for winding down at the end of the day.",
+      "cover_asset": null,
+      "sort_order": 2,
+      "published_at": "2026-12-28T00:00:00+00:00"
+    }
+  ],
+  "talks": [],
+  "course_sessions": []
+}

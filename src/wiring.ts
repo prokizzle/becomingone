@@ -3,10 +3,8 @@
 // fetch, foreground state) is passed in here; the kit libraries import none of them.
 import { MeditationAudio } from '@prokizzle/expo-meditation-audio';
 import {
-  type CatalogFetch,
   catalogCacheKey,
   createCatalogContent,
-  createCatalogReader,
   NO_FLOOR,
   STANDARD_FLOOR,
 } from '@prokizzle/meditation-catalog';
@@ -21,6 +19,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
 import { AppState, Platform } from 'react-native';
 import config from '../meditation.config';
+import {
+  BUNDLED_CATALOG_NAME,
+  bundledCatalogUrl,
+  createFallbackCatalogReader,
+  fileCatalogFetch,
+} from './data/bundledCatalog';
 import { playerDock } from './player/dock';
 
 /** AsyncStorage as the kit's key-value storage. */
@@ -56,17 +60,7 @@ export const catalogFloor = config.catalog.floor === 'none' ? NO_FLOOR : STANDAR
 /** Where the catalog lives: the build's EXPO_PUBLIC_CATALOG_URL wins over meditation.config.js. */
 const catalogUrl: string | null = process.env.EXPO_PUBLIC_CATALOG_URL ?? config.catalog.url;
 
-// With no catalog URL the app reads the kit's sample catalog. Its audio paths resolve against
-// SAMPLE_CATALOG_URL, which no host serves: the library lists, but the audio is not bundled yet.
-const SAMPLE_CATALOG_NAME = 'demo';
-const SAMPLE_CATALOG_URL = 'https://sample-catalog.invalid/catalog.json';
-const sampleCatalogFetch: CatalogFetch = async () => {
-  // A relative path, because the package's `exports` map does not list its fixtures.
-  const document: unknown = require('../node_modules/@prokizzle/meditation-catalog/fixtures/catalog.json');
-  return { ok: true, status: 200, json: async () => document };
-};
-
-const catalogName = catalogUrl ? config.catalog.name : SAMPLE_CATALOG_NAME;
+const catalogName = config.catalog.name;
 
 /** The kit names its own keys; the app files them under its namespace like every other key. */
 const namespacedKey = (key: string): string => `${config.storageNamespace}:${key}`;
@@ -76,11 +70,17 @@ const namespacedStorage: KeyValueStorage = {
   removeItem: (key) => storage.removeItem(namespacedKey(key)),
 };
 
-export const catalogReader = createCatalogReader(
-  catalogUrl
-    ? { url: catalogUrl, catalog: catalogName, fetch: (url, init) => fetch(url, init), storage: namespacedStorage }
-    : { url: SAMPLE_CATALOG_URL, catalog: catalogName, fetch: sampleCatalogFetch, storage: namespacedStorage },
-);
+// With no catalog URL the app reads the bundled sample catalog; with one that fails and has no
+// cached copy it falls back to the sample, so a first launch offline still has a library.
+export const catalogReader = createFallbackCatalogReader({
+  url: catalogUrl,
+  name: catalogName,
+  hostFetch: (url, init) => fetch(url, init),
+  bundledFetch: fileCatalogFetch,
+  bundledUrl: bundledCatalogUrl,
+  bundledName: BUNDLED_CATALOG_NAME,
+  storage: namespacedStorage,
+});
 
 export const content = createCatalogContent(() => catalogReader.read(), catalogFloor);
 

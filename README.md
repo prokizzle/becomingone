@@ -15,6 +15,15 @@ Health permission strings. `app.config.ts` builds the Expo config from it. Fonts
 in `assets/fonts/` (see `assets/fonts/README.md`); icons and splash are `assets/icon.png`,
 `assets/adaptive-icon.png` and `assets/splash.png`.
 
+## Sample catalog
+
+With no `catalog.url` the app plays a sample catalog bundled in `assets/catalog/`: two courses of
+two lessons and two single meditations, each a few seconds of sine tone. It is also the fallback
+when a configured URL fails and nothing is cached. Regenerate it with
+`node scripts/gen-sample-catalog.mjs` (needs ffmpeg). Check it with Meditation Studio: serve the
+folder (`python3 -m http.server -d assets/catalog`) and run
+`python -m meditation_studio.catalog --catalog-dir assets/catalog --id-prefix sample- --base-url http://localhost:8000 check`.
+
 ## Commands
 
 ```bash
