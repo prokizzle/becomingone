@@ -1,28 +1,76 @@
 # Meditation app template
 
 A config-driven Expo meditation app: Today, Library, Course, Player, History and Settings,
-built on the `@prokizzle` meditation kit packages. Practice history stays on the phone; there
-are no accounts.
+built on the [`@prokizzle` meditation kit](https://github.com/prokizzle/expo-meditation-kit).
+Practice history stays on the phone. There are no accounts, no backend and no analytics.
 
-This branch is being converted into a template. The full README (setup, `create-expo-app`
-usage, customizing) comes with the packaging step.
+It ships with a small sample catalog (two courses, two single meditations, a few seconds of
+tone each), so it runs and plays on first launch with no network.
 
-## Customize
+Stack: Expo SDK 58, React Native 0.88, expo-router, TypeScript, zustand, a native player
+(`@prokizzle/expo-meditation-player`) and a native audio engine
+(`@prokizzle/expo-meditation-audio`). iOS 17+ and Android 8+ (minSdk 26).
+
+## Start a project
+
+Either:
+
+```bash
+npx create-expo-app my-app --template https://github.com/prokizzle/meditation-app-template
+```
+
+`create-expo-app` replaces the placeholder name, slug and ids with the name you give it.
+
+Or click "Use this template" on GitHub, clone your copy, and run:
+
+```bash
+npm install
+npm run init -- --name "My App" --id com.me.myapp
+```
+
+`init` replaces the placeholders in `app.json` and `meditation.config.js` and deletes the two
+files only `create-expo-app` needs (`.create-expo.json`, `gitignore`).
+
+## Run it
+
+This app uses native modules, so Expo Go does not work. Build a development client:
+
+```bash
+npx expo run:ios       # needs Xcode and CocoaPods
+npx expo run:android   # needs Android Studio
+```
+
+After the first build, `npm run start` serves JavaScript to the development build.
+
+## Make it yours
 
 Everything that names or styles the app is in `meditation.config.js`: name, slug, scheme,
-bundle ids, storage namespace, colors, font family names, covers, themes, catalog and the
-Health permission strings. `app.config.ts` builds the Expo config from it. Fonts are the files
-in `assets/fonts/` (see `assets/fonts/README.md`); icons and splash are `assets/icon.png`,
-`assets/adaptive-icon.png` and `assets/splash.png`.
+bundle ids, `storageNamespace` (the prefix of every storage key), colors, font family names,
+covers, themes, catalog and the Health permission strings. `app.config.ts` builds the Expo
+config from it, and the app reads it at runtime. Its type is `src/config/types.ts`.
 
-## Sample catalog
+- Fonts are the six files in `assets/fonts/` (see `assets/fonts/README.md`).
+- Icon and splash are `assets/icon.png`, `assets/adaptive-icon.png` and `assets/splash.png`.
+- Themes and covers: a catalog theme or cover that the config does not list gets the default
+  cover.
 
-With no `catalog.url` the app plays a sample catalog bundled in `assets/catalog/`: two courses of
-two lessons and two single meditations, each a few seconds of sine tone. It is also the fallback
-when a configured URL fails and nothing is cached. Regenerate it with
-`node scripts/gen-sample-catalog.mjs` (needs ffmpeg). Check it with Meditation Studio: serve the
-folder (`python3 -m http.server -d assets/catalog`) and run
-`python -m meditation_studio.catalog --catalog-dir assets/catalog --id-prefix sample- --base-url http://localhost:8000 check`.
+### Point it at your catalog
+
+Set `catalog.url` in `meditation.config.js` to the `catalog.json` of a
+[Meditation Studio](https://github.com/prokizzle/meditation-studio) catalog:
+
+```js
+catalog: { url: 'https://example.com/catalog/catalog.json', name: 'my-catalog', floor: 'standard' },
+```
+
+The app caches the catalog. If the URL is unreachable and nothing is cached, it falls back to the
+bundled sample catalog in `assets/catalog/`. Regenerate the sample with
+`node scripts/gen-sample-catalog.mjs` (needs ffmpeg).
+
+### Mindful minutes
+
+Finished sessions are saved to Apple Health as mindful minutes, with the permission text from
+`health` in the config. This needs the HealthKit capability on your iOS app id.
 
 ## Commands
 
@@ -30,10 +78,14 @@ folder (`python3 -m http.server -d assets/catalog`) and run
 npm run typecheck           # tsc --noEmit
 npm test                    # Jest
 npx expo config --type public
-npx expo run:ios            # needs a development build; Expo Go is not supported
+node --test scripts/*.test.mjs
 ```
 
 ## License
 
-AGPL-3.0-only, copyright Nick Prokesch. See `LICENSE`. Apps built from this template inherit
-the AGPL.
+AGPL-3.0-only, copyright Nick Prokesch. See `LICENSE`.
+
+The AGPL applies to apps built from this template. If you distribute such an app, including
+through an app store, or let people use a modified version over a network, you must offer them
+the complete source of your app under the AGPL. If that does not fit your plans, do not build on
+this template.

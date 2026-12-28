@@ -51,13 +51,14 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start",
+    "start": "expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "init": "node scripts/init.mjs",
     "lint": "tools/biome/node_modules/.bin/biome lint src app"
   },
   "private": true,

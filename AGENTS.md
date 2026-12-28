@@ -6,8 +6,8 @@ Guidance for coding agents working in this repository.
 
 A config-driven Expo meditation app template (Expo SDK 58, React Native 0.88, New
 Architecture, expo-router with typed routes). iOS first, Android supported. No accounts, no
-backend: practice history stays on the phone in AsyncStorage. The branch is mid-conversion;
-the plan is in `docs/superpowers/plans/`.
+backend: practice history stays on the phone in AsyncStorage. People start from it with
+`npx create-expo-app --template` or GitHub's "Use this template".
 
 ## Configuration
 
@@ -19,12 +19,22 @@ the plan is in `docs/superpowers/plans/`.
   `src/theme/themes.ts` maps catalog themes to covers, labels and Library filters.
 - Fonts load from fixed file names in `assets/fonts/` through `src/theme/fonts.ts`.
 
+## Template packaging
+
+- `.create-expo.json` lists the files `create-expo-app` rewrites. `gitignore` is the copy of
+  `.gitignore` that npm would otherwise drop; keep it identical (`cmp gitignore .gitignore`).
+- `scripts/init.mjs` (`npm run init -- --name "My App" --id com.me.myapp`) does the same
+  renaming for GitHub-template users. The placeholder tokens are `Hello App Display Name`,
+  `HelloWorld`, `helloworld` and `com.example.helloworld`. Keep them in `app.json` and
+  `meditation.config.js`; update both mechanisms before adding them anywhere else.
+
 ## Commands
 
 ```bash
 npm run typecheck
 npm test
 npx expo config --type public
+node --test scripts/*.test.mjs
 ```
 
 ## Conventions
