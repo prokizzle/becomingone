@@ -1,9 +1,6 @@
 {
   "expo": {
     "name": "Hello App Display Name",
-    "slug": "helloworld",
-    "ios": {
-      "useCocoaPods": true
-    }
+    "slug": "helloworld"
   }
 }

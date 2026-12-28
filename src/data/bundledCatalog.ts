@@ -32,7 +32,8 @@ async function installBundledCatalog(): Promise<string> {
   catalogDir.create({ intermediates: true, idempotent: true });
   await Promise.all(Object.entries(catalogFiles).map(([path, moduleId]) => installFile(catalogDir, path, moduleId)));
   const document = new File(catalogDir, 'catalog.json');
-  document.write(JSON.stringify(catalogDocument));
+  // File.write is asynchronous; answering the URL before it lands would let the first read find no file.
+  await document.write(JSON.stringify(catalogDocument));
   return document.uri;
 }
 

@@ -39,9 +39,12 @@ describe('app.config.ts', () => {
     expect(config.description).toBe('kept');
   });
 
-  it('always builds iOS with CocoaPods', () => {
-    const config = build({ ios: { useCocoaPods: false } as ExpoConfig['ios'] });
-    expect((config.ios as { useCocoaPods?: boolean }).useCocoaPods).toBe(true);
+  // Expo SDK 58 prebuild uses CocoaPods by default and its config schema rejects
+  // `ios.useCocoaPods`, so expo-doctor fails if either file sets it.
+  it('leaves ios.useCocoaPods out of the config and app.json', () => {
+    expect(build().ios).not.toHaveProperty('useCocoaPods');
+    const appJson = require('./app.json') as { expo: { ios?: Record<string, unknown> } };
+    expect(appJson.expo.ios ?? {}).not.toHaveProperty('useCocoaPods');
   });
 
   it('applies the kit, license and build-properties plugins', () => {

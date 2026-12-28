@@ -4,9 +4,10 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import meditation from './meditation.config';
 
-// `useCocoaPods` is not in every ExpoConfig typing yet; @prokizzle/expo-meditation-player needs
-// the LNPopupController pod, so iOS always builds with CocoaPods.
-type IosConfig = NonNullable<ExpoConfig['ios']> & { useCocoaPods: true };
+// iOS builds with CocoaPods, which @prokizzle/expo-meditation-player needs for the
+// LNPopupController pod. CocoaPods is Expo SDK 58's default; there is no config key for it
+// (the schema rejects `ios.useCocoaPods`, so expo-doctor fails if it is set).
+type IosConfig = NonNullable<ExpoConfig['ios']>;
 
 const REQUIRED_REASON_APIS = [
   { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
@@ -27,7 +28,6 @@ function iosConfig(incoming: ExpoConfig['ios']): IosConfig {
       NSPrivacyAccessedAPITypes: REQUIRED_REASON_APIS,
       NSPrivacyCollectedDataTypes: [],
     },
-    useCocoaPods: true,
   };
 }
 
