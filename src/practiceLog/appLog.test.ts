@@ -15,6 +15,7 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import config from '../../meditation.config';
 import { APP_LOG_PREFIX, appPracticeLog } from './appLog';
 
 const items = (AsyncStorage as unknown as { __items: Map<string, string> }).__items;
@@ -24,7 +25,9 @@ beforeEach(() => items.clear());
 
 describe("the app's device practice log", () => {
   it('keys its records under the storage namespace', () => {
-    expect(APP_LOG_PREFIX).toBe('meditation-app:log-v1:');
+    expect(config.storageNamespace).toBe('helloworld');
+    expect(APP_LOG_PREFIX).toBe(`${config.storageNamespace}:log-v1:`);
+    expect(APP_LOG_PREFIX).toBe('helloworld:log-v1:');
   });
 
   it('keeps a session on the phone under its own prefix, and clearAll removes only its keys', async () => {

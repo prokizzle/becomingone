@@ -12,7 +12,7 @@ export type { StoredSession } from './records';
 /** Extra loads after a failed refresh, so one storage hiccup does not leave a stale list. */
 const MAX_REFRESH_RETRIES = 2;
 
-/** The storage keys of one app's log, under `logPrefix` (for example 'meditation-app:log-v1:'). */
+/** The storage keys of one app's log, under `logPrefix` (for example 'helloworld:log-v1:'). */
 export function practiceLogKeys(logPrefix: string) {
   const sessionPrefix = `${logPrefix}session:`;
   return {
@@ -35,7 +35,7 @@ export interface DevicePracticeLogDeps {
   now: () => Date;
   /** Told about an unreadable record or a failed load. Never given record content. */
   report: (error: Error) => void;
-  /** This app's log key prefix, for example 'meditation-app:log-v1:'. */
+  /** This app's log key prefix, for example 'helloworld:log-v1:'. */
   logPrefix: string;
   /** Every key prefix clearAll removes: the log's and the app's other on-phone practice data. */
   clearPrefixes: readonly string[];

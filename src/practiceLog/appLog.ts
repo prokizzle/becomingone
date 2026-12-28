@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import config from '../../meditation.config';
 import { createDevicePracticeLog, type DevicePracticeLog } from './deviceLog';
 
 /**
@@ -8,8 +9,7 @@ import { createDevicePracticeLog, type DevicePracticeLog } from './deviceLog';
  * encrypts app files at rest. An unreadable record is logged by its generic message only, never its
  * content.
  */
-// Task 3 replaces this with config.storageNamespace.
-const NAMESPACE = 'meditation-app';
+const NAMESPACE = config.storageNamespace;
 
 export const APP_LOG_PREFIX = `${NAMESPACE}:log-v1:`;
 
