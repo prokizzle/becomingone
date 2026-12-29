@@ -6,6 +6,11 @@
  *     (already a devDependency) through src/testing/render.testutil.tsx; @testing-library/react-native
  *     v14 needs the `test-renderer` peer, which is not in the lockfile.
  */
+// Fix the time zone for every test worker before any Date work happens. The day-rollover tests
+// need a zone with daylight-saving time, and CI runners default to UTC; setting TZ inside a test
+// file is too late on Linux once the worker has already formatted a date.
+process.env.TZ = 'America/New_York';
+
 const moduleNameMapper = {
   '^@/(.*)$': '<rootDir>/$1',
 };
