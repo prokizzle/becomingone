@@ -67,7 +67,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          # android/ only exists after prebuild, so key the Gradle cache on the npm lockfile,
+          # which pins every native dependency the generated project pulls in.
           cache: gradle
+          cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npx expo prebuild -p android --clean
       - name: Assemble debug
