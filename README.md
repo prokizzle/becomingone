@@ -28,8 +28,9 @@ npm install
 npm run init -- --name "My App" --id com.me.myapp
 ```
 
-`init` replaces the placeholders in `app.json` and `meditation.config.js` and deletes the two
-files only `create-expo-app` needs (`.create-expo.json`, `gitignore`).
+`init` replaces the placeholders in `app.json` and `meditation.config.js`, deletes the two
+files only `create-expo-app` needs (`.create-expo.json`, `gitignore`), and deletes `.docs/`,
+which holds the template's own build notes.
 
 ## Run it
 

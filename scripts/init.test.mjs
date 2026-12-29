@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -23,6 +23,8 @@ describe('init', () => {
     for (const f of TARGETS) cpSync(join(repo, f), join(root, f));
     writeFileSync(join(root, '.create-expo.json'), '{}');
     writeFileSync(join(root, 'gitignore'), 'node_modules/\n');
+    mkdirSync(join(root, '.docs', 'plans'), { recursive: true });
+    writeFileSync(join(root, '.docs', 'plans', 'plan.md'), '# internal plan\n');
   });
   after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -43,6 +45,10 @@ describe('init', () => {
   it('deletes .create-expo.json and gitignore', () => {
     assert.ok(!existsSync(join(root, '.create-expo.json')));
     assert.ok(!existsSync(join(root, 'gitignore')));
+  });
+
+  it('deletes the internal .docs folder, which GitHub copies into template repos', () => {
+    assert.ok(!existsSync(join(root, '.docs')));
   });
 
   it('changes nothing on a second run', () => {

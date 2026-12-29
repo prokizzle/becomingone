@@ -36,8 +36,8 @@ const SKIPPED_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', 'Derived'
 const SELF_FILES = new Set(['scripts/check-brand.mjs', 'scripts/check-brand.test.mjs']);
 /**
  * The build plan records the history decisions and names the old app, so it is not scanned. It
- * lives in a dot folder because create-expo drops dot paths when it extracts a GitHub template,
- * so it never ships in a generated app.
+ * never ships in a generated app: create-expo drops dot paths when it extracts a GitHub template,
+ * and scripts/init.mjs deletes .docs/ for projects started with "Use this template".
  */
 const HISTORY_DIR = '.docs/';
 

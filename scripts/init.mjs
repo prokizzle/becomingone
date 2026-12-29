@@ -4,13 +4,16 @@
 //
 //   npm run init -- --name "My App" --id com.me.myapp
 //
-// Then deletes .create-expo.json and gitignore, which only create-expo-app needs.
+// Then deletes .create-expo.json and gitignore, which only create-expo-app needs, and .docs/, the
+// internal build docs that GitHub copies into every repo made with "Use this template".
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TARGET_FILES = ['app.json', 'meditation.config.js'];
 const LEFTOVER_FILES = ['.create-expo.json', 'gitignore'];
+/** Internal build docs. create-expo drops dot folders, but "Use this template" copies them. */
+const INTERNAL_DIRS = ['.docs'];
 const PLACEHOLDER_ID = 'com.example.helloworld';
 const PLACEHOLDER_NAME = 'Hello App Display Name';
 const PLACEHOLDER_PASCAL = 'HelloWorld';
@@ -51,7 +54,10 @@ export function replacements(name, id) {
   ];
 }
 
-/** Apply the replacements to the target files, then delete the files only create-expo-app uses. */
+/**
+ * Apply the replacements to the target files, then delete the files only create-expo-app uses
+ * and the internal build docs.
+ */
 export function init({ root, name, id }) {
   const pairs = replacements(name, id);
   for (const file of TARGET_FILES) {
@@ -63,6 +69,7 @@ export function init({ root, name, id }) {
     writeFileSync(path, text);
   }
   for (const file of LEFTOVER_FILES) rmSync(join(root, file), { force: true });
+  for (const dir of INTERNAL_DIRS) rmSync(join(root, dir), { recursive: true, force: true });
 }
 
 function parseArgs(argv) {
