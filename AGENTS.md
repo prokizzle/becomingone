@@ -14,7 +14,8 @@ backend: practice history stays on the phone in AsyncStorage. People start from 
 - `meditation.config.js` is the one place for app identity and look: name, slug, scheme,
   bundle ids, `storageNamespace` (prefix of every storage key), colors, font family names,
   covers, themes, catalog and Health strings. Its type is `src/config/types.ts`.
-- `app.config.ts` builds the Expo config from it. `app.json` stays minimal.
+- `app.config.ts` builds the Expo config from it. `app.json` stays minimal. Local config
+  plugins live in `plugins/` as plain CommonJS; `withoutDevLauncherNetworkKeys` stays last.
 - `src/theme/tokens.ts` exports `BO` (palette and fonts from the config) and `withAlpha`.
   `src/theme/themes.ts` maps catalog themes to covers, labels and Library filters.
 - Fonts load from fixed file names in `assets/fonts/` through `src/theme/fonts.ts`.
@@ -38,7 +39,13 @@ npm run lint                # Biome
 npm run check:brand         # no names from the app this was cut from
 npm run test:scripts        # node --test on scripts/*.test.mjs
 npm run smoke:template      # generate an app with create-expo, install, typecheck, test
+node scripts/check-licenses.mjs                    # lockfile licenses against the allowlist
+node scripts/check-dependency-bump.mjs <base-ref>  # dependency change vs the Expo SDK's pins
 ```
+
+The last two are not npm scripts on purpose: the fingerprint (`fingerprint.config.cjs`, preset
+`strict`) hashes package.json `scripts`, so adding one changes the runtime version and cuts
+shipped builds off from OTA updates. Run new tooling with `node` directly, as CI does.
 
 ## Conventions
 
