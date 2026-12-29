@@ -34,7 +34,7 @@ const config = {
     lineSoft: '#d9e0e7',
     text: '#1c2630',
     textSec: '#45525f',
-    textTer: '#6f7d8a',
+    textTer: '#59646e',
     success: '#5b8a72',
     warning: '#c9a14a',
     error: '#b5594f',
