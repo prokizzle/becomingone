@@ -33,7 +33,9 @@ files only `create-expo-app` needs (`.create-expo.json`, `gitignore`).
 
 ## Run it
 
-This app uses native modules, so Expo Go does not work. Build a development client:
+This app uses native modules, so Expo Go does not work, and it has no web build: it targets
+iOS and Android only. `create-expo-app` lists `npm run web` among its next steps for every
+template; this template has no `web` script, so ignore that line. Build a development client:
 
 ```bash
 npx expo run:ios       # needs Xcode and CocoaPods
