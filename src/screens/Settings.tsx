@@ -71,6 +71,9 @@ export function Settings({ onBack, onOpenLicenses, sessionLength, closingBell, r
               onValueChange={closingBell.onChange}
               disabled={closingBell.disabled}
               trackColor={{ true: BO.primary, false: BO.line }}
+              // Android tints the thumb with the system accent unless told; iOS keeps its white thumb.
+              thumbColor={BO.surface}
+              ios_backgroundColor={BO.line}
             />
           </View>
         ) : null}
