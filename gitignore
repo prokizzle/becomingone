@@ -51,3 +51,6 @@ coverage/
 .claude/settings.local.json
 
 .superpowers/
+
+# Private brand-gate denylist (scripts/check-brand.mjs); never commit it
+.brand-denylist
