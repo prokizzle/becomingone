@@ -4,15 +4,24 @@ import { Alert } from 'react-native';
 import { ReactNativeLegal } from 'react-native-legal';
 import { RESET_BUTTON_LABEL, RESET_COPY, RESET_FAILED_COPY, resetDevice } from '../src/device/reset';
 import { appPracticeLog } from '../src/practiceLog/appLog';
+import { playerSettings } from '../src/player/playerSettings';
 import { Settings } from '../src/screens/Settings';
+import { closingBellSetting, SETTING_SAVE_FAILED_COPY } from '../src/settings/listenerSettings';
+import { useDeviceSetting } from '../src/settings/useDeviceSetting';
 import { clearCatalogCache, clearPlayback } from '../src/wiring';
 
+function reportSaveFailed(error: unknown): void {
+  console.warn('[settings] save_failed', error);
+  Alert.alert(SETTING_SAVE_FAILED_COPY.title, SETTING_SAVE_FAILED_COPY.message);
+}
+
 /**
- * Settings: Start fresh on this phone clears playback, the practice log and the catalog cache, then
+ * Settings: the closing bell (when the config offers it), Start fresh on this phone clears playback, the practice log and the catalog cache, then
  * returns to Today. It needs no backend. The licenses screen lists the open-source notices.
  */
 export default function SettingsRoute() {
   const [resetting, setResetting] = useState(false);
+  const bell = useDeviceSetting(closingBellSetting, playerSettings.closingBell.defaultOn, reportSaveFailed);
 
   const startFresh = async () => {
     setResetting(true);
@@ -47,6 +56,11 @@ export default function SettingsRoute() {
       <Settings
         onBack={() => router.back()}
         onOpenLicenses={() => ReactNativeLegal.launchLicenseListScreen('Open-source licenses')}
+        closingBell={
+          playerSettings.closingBell.enabled
+            ? { on: bell.value, onChange: bell.set, disabled: !bell.ready }
+            : undefined
+        }
         reset={{ label: RESET_BUTTON_LABEL, onReset: askToReset, disabled: resetting }}
       />
     </>

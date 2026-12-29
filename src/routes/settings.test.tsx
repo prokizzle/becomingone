@@ -4,7 +4,8 @@ import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import SettingsRoute from '../../app/settings';
-import { getByLabel, getByText, press, queryAllByText, render } from '../testing/render.testutil';
+import { Switch } from 'react-native';
+import { getByLabel, getByText, press, queryAllByText, flip, render, settle } from '../testing/render.testutil';
 
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
@@ -29,9 +30,18 @@ jest.mock('react-native-legal', () => ({
   ReactNativeLegal: { launchLicenseListScreen: (title: string) => mockLaunchLicenses(title) },
 }));
 jest.mock('../practiceLog/appLog', () => ({ appPracticeLog: { clearAll: () => mockClearAll() } }));
+const mockBellStore = new Map<string, boolean>();
+const mockSaveBell = jest.fn(async (id: string, on: boolean) => {
+  mockBellStore.set(id, on);
+});
 jest.mock('../wiring', () => ({
   clearCatalogCache: () => mockClearCatalogCache(),
   clearPlayback: () => mockClearPlayback(),
+  LISTENER_ID: 'device',
+  closingBellPreference: {
+    load: async (id: string) => mockBellStore.get(id) ?? true,
+    save: (id: string, on: boolean) => mockSaveBell(id, on),
+  },
 }));
 
 type AlertButton = { text?: string; onPress?: () => void };
@@ -48,6 +58,7 @@ async function confirm(text: string) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockBellStore.clear();
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
@@ -97,5 +108,28 @@ describe('Settings route', () => {
     expect(mockLaunchLicenses).toHaveBeenCalledWith('Open-source licenses');
     await press(getByLabel(screen, 'Back'));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('shows the stored closing bell switch and saves a flip for this phone', async () => {
+    mockBellStore.set('device', false);
+    const screen = await render(<SettingsRoute />);
+    await settle();
+    const toggle = () => screen.root.findByType(Switch);
+    expect(toggle().props.value).toBe(false);
+    expect(toggle().props.disabled).toBe(false);
+    await flip(toggle(), true);
+    expect(mockSaveBell).toHaveBeenCalledWith('device', true);
+    expect(toggle().props.value).toBe(true);
+  });
+
+  it('a closing bell save that fails flips back, logs it and says so', async () => {
+    mockSaveBell.mockRejectedValueOnce(new Error('disk'));
+    const screen = await render(<SettingsRoute />);
+    await settle();
+    await flip(screen.root.findByType(Switch), false);
+    await settle();
+    expect(screen.root.findByType(Switch).props.value).toBe(true);
+    expect(console.warn).toHaveBeenCalledWith('[settings] save_failed', expect.any(Error));
+    expect(jest.mocked(Alert.alert)).toHaveBeenLastCalledWith('Couldn’t save this setting', expect.any(String));
   });
 });

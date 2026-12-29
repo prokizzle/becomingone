@@ -10,17 +10,23 @@ import {
   type Meditation,
 } from '@prokizzle/meditation-catalog';
 import {
+  type ClosingBell,
   type PlaybackManager,
   redactUrl,
   resolveChunkSpecs,
   sessionArtworkUrl,
   sessionChunks,
+  sessionBell,
   sessionMetadataFor,
+  withClosingBell,
 } from '@prokizzle/meditation-playback';
 import config from '../../meditation.config';
 import { coverKeyForTheme, themeLabelFor } from '../theme/themes';
-import { catalogFloor, content, playbackManager } from '../wiring';
+import { catalogFloor, closingBellPreference, content, LISTENER_ID, playbackManager } from '../wiring';
+import { bundledBellUri } from './bellAsset';
+import { createFindBell } from './closingBell';
 import { type PlayerDock, playerDock } from './dock';
+import { playerSettings } from './playerSettings';
 
 /** Used only when the catalog lists neither a length nor chunk lengths for a meditation. */
 const DEFAULT_SESSION_MS = 10 * 60 * 1000;
@@ -28,10 +34,12 @@ const FALLBACK_AMBIENT_LABEL = 'Soundscape';
 
 export interface StartSessionDeps {
   content: Pick<CatalogContent, 'getMeditation' | 'getChunksForMeditation'>;
-  manager: Pick<PlaybackManager, 'loadSession' | 'setAmbientUrl'>;
+  manager: Pick<PlaybackManager, 'loadSession' | 'setAmbientUrl' | 'loadedChunks'>;
   floor: ChunkFloor;
   dock: PlayerDock;
   player: { open(): void };
+  /** The closing bell while the listener's switch is on; undefined rings none. */
+  findBell?: () => Promise<ClosingBell | null>;
 }
 
 const isPlayableUrl = (url: string): boolean => /^(https?|file):\/\//i.test(url);
@@ -57,7 +65,8 @@ const chunkDeps = {
 
 /**
  * The session's length: the meditation's listed length (or its chunks' sum), with the floor's
- * gaps between chunks and, from two spoken chunks, its closing room. No bell rings in that room.
+ * gaps between chunks and, from two spoken chunks, its closing room: the bell rings there when
+ * the listener has it on, and the room is more silence when it is off.
  */
 export function sessionLengthMs(meditation: Meditation, chunks: readonly Chunk[], floor: ChunkFloor): number {
   const rawSeconds =
@@ -101,8 +110,10 @@ export function createStartSession(deps: StartSessionDeps): (meditationId: strin
       sessionArtworkUrl({ lessonId: meditation.id, ownAsset: meditation.coverAsset, resolve: resolveChunkUrl }),
     ]);
     if (specs.length === 0) throw new Error(`Meditation ${meditationId} has no audio`);
+    // A session in progress keeps the bell it loaded with; a new one reads the switch now. The
+    // floor already keeps room for the bell, so the session's length does not change with it.
+    const bell = await sessionBell(undefined, deps.findBell, deps.manager.loadedChunks(meditation.id));
 
-    // No session-length control and no closing bell: the session plays at its recorded length.
     const targetDurationMs = sessionLengthMs(meditation, chunks, deps.floor);
     const { author, course } = sessionCredits(meditation);
     await deps.manager.loadSession({
@@ -114,7 +125,7 @@ export function createStartSession(deps: StartSessionDeps): (meditationId: strin
         coverKey: coverKeyForTheme(meditation.theme),
         totalSeconds: Math.max(1, Math.round(targetDurationMs / 1000)),
       },
-      chunks: specs,
+      chunks: withClosingBell(specs, bell),
       targetDurationMs,
       metadata: sessionMetadataFor({ title: meditation.title, artist: author, artworkUrl }),
       autoplay: true,
@@ -132,4 +143,10 @@ export const startSession: (meditationId: string) => Promise<void> = createStart
   floor: catalogFloor,
   dock: playerDock,
   player: MeditationPlayer,
+  findBell: createFindBell({
+    settings: playerSettings.closingBell,
+    listenerId: LISTENER_ID,
+    preference: closingBellPreference,
+    localUri: bundledBellUri,
+  }),
 });

@@ -10,6 +10,8 @@ declare module 'react-test-renderer' {
     parent: ReactTestInstance | null;
     findAll(predicate: (node: ReactTestInstance) => boolean): ReactTestInstance[];
     findAllByProps(props: Record<string, unknown>): ReactTestInstance[];
+    findByType(type: unknown): ReactTestInstance;
+    findAllByType(type: unknown): ReactTestInstance[];
   }
 
   export interface ReactTestRenderer {

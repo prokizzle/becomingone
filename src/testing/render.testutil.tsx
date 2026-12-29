@@ -82,3 +82,11 @@ export async function press(node: ReactTestInstance): Promise<void> {
   });
   await settle();
 }
+
+/** Flips a Switch to `value` and waits for whatever its handler started. */
+export async function flip(node: ReactTestInstance, value: boolean): Promise<void> {
+  await act(async () => {
+    await (node.props.onValueChange as (next: boolean) => unknown)(value);
+  });
+  await settle();
+}

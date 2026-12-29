@@ -79,5 +79,17 @@ export type MeditationConfig = {
     sequentialCourses: boolean;
   };
   health: { shareUsage: string; updateUsage: string };
-  player?: { defaultAmbientPath?: string; defaultAmbientLabel?: string };
+  player?: {
+    defaultAmbientPath?: string;
+    defaultAmbientLabel?: string;
+    /** The bell a session ends with (assets/sounds/bell.mp3). Leave it out for the defaults below. */
+    closingBell?: {
+      /** False rings no bell and hides its Settings switch. Default true. */
+      enabled?: boolean;
+      /** Whether the bell rings before the listener chooses in Settings. Default true. */
+      defaultOn?: boolean;
+      /** The bell file's length in milliseconds. Default 8000, the room the kit keeps for it. */
+      durationMs?: number;
+    };
+  };
 };

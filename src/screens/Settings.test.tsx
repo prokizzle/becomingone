@@ -2,7 +2,8 @@
 import React from 'react';
 
 import { Settings } from './Settings';
-import { getByText, press, queryAllByText, render } from '../testing/render.testutil';
+import { Switch } from 'react-native';
+import { allText, flip, getByText, press, queryAllByText, render } from '../testing/render.testutil';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -30,5 +31,30 @@ describe('Settings screen', () => {
     expect(queryAllByText(screen, 'Start fresh on this phone')).toHaveLength(0);
     await press(getByText(screen, 'Open-source licenses'));
     expect(onOpenLicenses).toHaveBeenCalled();
+  });
+
+  it('shows the closing bell switch with its state, and reports a flip', async () => {
+    const onChange = jest.fn();
+    const screen = await render(
+      <Settings onBack={noop} onOpenLicenses={noop} closingBell={{ on: true, onChange }} />,
+    );
+    expect(allText(screen)).toContain('Closing bell');
+    const toggle = screen.root.findByType(Switch);
+    expect(toggle.props.value).toBe(true);
+    expect(toggle.props.accessibilityLabel).toBe('Closing bell');
+    await flip(toggle, false);
+    expect(onChange).toHaveBeenCalledWith(false);
+  });
+
+  it('a closing bell switch still loading is shown but locked', async () => {
+    const screen = await render(
+      <Settings onBack={noop} onOpenLicenses={noop} closingBell={{ on: true, onChange: noop, disabled: true }} />,
+    );
+    expect(screen.root.findByType(Switch).props.disabled).toBe(true);
+  });
+
+  it('shows no closing bell switch when the bell is not offered', async () => {
+    const screen = await render(<Settings onBack={noop} onOpenLicenses={noop} />);
+    expect(screen.root.findAllByType(Switch)).toHaveLength(0);
   });
 });

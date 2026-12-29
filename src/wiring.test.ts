@@ -84,6 +84,14 @@ describe('wiring', () => {
     for (const key of mockStore.keys()) expect(key.startsWith(`${config.storageNamespace}:`)).toBe(true);
   });
 
+  test('the closing-bell switch is kept per listener under config.storageNamespace', async () => {
+    const { closingBellPreference, LISTENER_ID } = loadWiring();
+    expect(await closingBellPreference.load(LISTENER_ID)).toBe(true);
+    await closingBellPreference.save(LISTENER_ID, false);
+    expect(mockStore.get(`${config.storageNamespace}:closing-bell:${LISTENER_ID}`)).toBe('off');
+    expect(await closingBellPreference.load(LISTENER_ID)).toBe(false);
+  });
+
   test('storage passes through to AsyncStorage', async () => {
     const { storage } = loadWiring();
     await storage.setItem('k', 'v');

@@ -74,6 +74,10 @@ const config = {
   splash: { image: './assets/splash.png', resizeMode: 'contain' },
   catalog: { url: null, name: 'sample', floor: 'standard' },
   library: { sequentialCourses: true },
+  player: {
+    // The bell after the last spoken part. Listeners switch it in Settings; enabled: false removes it.
+    closingBell: { enabled: true, defaultOn: true },
+  },
   health: {
     shareUsage: `${name} reads your mindful minutes so your practice shows up in the Health app.`,
     updateUsage: `${name} saves each finished session as mindful minutes in the Health app.`,
