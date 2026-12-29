@@ -7,11 +7,21 @@
 # The template is copied from the files git tracks (plus new, unignored ones) so local build
 # output and tool state never leak into the check, then handed to create-expo with
 # `--template ./`. `create-expo` is the package behind `npx create-expo-app`.
+#
+# `--template ./` packs the copy with `npm pack`, which is not what users get: they generate from
+# GitHub, and create-expo extracts the GitHub tarball through a glob that drops every dot path
+# except `.create-expo.json`, and keeps package-lock.json (npm pack drops it). The copy mirrors the
+# GitHub path: dot paths are left out and the lockfile is put back after create-expo runs.
+#
+# The project folder has capitals on purpose: create-expo keeps them in the app.json display name
+# and must lowercase them in the package.json name, which npm requires.
 set -euo pipefail
 
 CREATE_EXPO_VERSION="5.1.11"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
+PROJECT="My-Calm-App"
+GEN="$TMP/$PROJECT"
 trap 'rm -rf "$TMP"' EXIT
 
 fail() {
@@ -24,13 +34,31 @@ unset npm_config_legacy_peer_deps NPM_CONFIG_LEGACY_PEER_DEPS || true
 
 echo "==> Copy the template to $TMP/template"
 mkdir -p "$TMP/template"
-(cd "$ROOT" && git ls-files -co --exclude-standard -z | tar --null -T - -cf -) | tar -xf - -C "$TMP/template"
-[ ! -e "$TMP/template/.npmrc" ] || fail "the template ships an .npmrc"
+[ -z "$(cd "$ROOT" && git ls-files -co --exclude-standard .npmrc)" ] || fail "the template ships an .npmrc"
+(cd "$ROOT" && git ls-files -co --exclude-standard -z \
+  | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>{const keep=(f)=>f===".create-expo.json"||!f.split("/").some((p)=>p.startsWith("."));process.stdout.write(s.split("\0").filter((f)=>f&&keep(f)).join("\0"))})' \
+  | tar --null -T - -cf -) | tar -xf - -C "$TMP/template"
 
 echo "==> create-expo@$CREATE_EXPO_VERSION --template ./"
-(cd "$TMP/template" && npx --yes "create-expo@$CREATE_EXPO_VERSION" "$TMP/gen" --template ./ --no-install --no-agents-md --yes)
+(cd "$TMP/template" && npx --yes "create-expo@$CREATE_EXPO_VERSION" "$GEN" --template ./ --no-install --no-agents-md --yes)
+cp "$TMP/template/package-lock.json" "$GEN/package-lock.json"
 
-cd "$TMP/gen"
+cd "$GEN"
+
+echo "==> package name and display name"
+node -e '
+const [project] = process.argv.slice(1);
+const pkg = require("./package.json").name;
+const display = require("./app.json").expo.name;
+const npmValid = /^[a-z0-9~-][a-z0-9._~-]*$/.test(pkg) && pkg.length <= 214;
+if (!npmValid || pkg !== project.toLowerCase()) throw new Error(`package.json name is "${pkg}", want "${project.toLowerCase()}" (lowercase, npm-valid)`);
+if (display !== project) throw new Error(`app.json name is "${display}", want "${project}" as typed`);
+' "$PROJECT" || fail "package.json or app.json name is wrong"
+
+echo "==> internal build docs stay out"
+for internal in .docs docs/superpowers; do
+  [ ! -e "$internal" ] || fail "$internal shipped in the generated app"
+done
 
 echo "==> npm install (strict peers)"
 npm install --no-audit --no-fund

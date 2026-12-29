@@ -28,6 +28,13 @@ backend: practice history stays on the phone in AsyncStorage. People start from 
   renaming for GitHub-template users. The placeholder tokens are `Hello App Display Name`,
   `HelloWorld`, `helloworld` and `com.example.helloworld`. Keep them in `app.json` and
   `meditation.config.js`; update both mechanisms before adding them anywhere else.
+- create-expo extracts a GitHub template without dot paths (only `.create-expo.json` is let
+  through), so anything under a dot folder stays out of generated apps. Internal build docs
+  (plans, specs) go in `.docs/`, which the brand gate also skips; never in `docs/`, which ships.
+  `smoke:template` mirrors that extraction and fails if `.docs` or `docs/superpowers` ship.
+- create-expo writes the package.json `name` itself, lowercased from the project folder, and
+  keeps the folder's spelling as the `app.json` display name. Its "npm run web" next step is
+  printed for every template; this one has no web build.
 
 ## Commands
 
