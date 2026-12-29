@@ -1,7 +1,7 @@
 // The player's settings from meditation.config.js, with the kit's defaults filled in. A value the
 // kit cannot use fails here, when the app loads, with the config key that is wrong.
 import { CLOSING_BELL_MS } from '@prokizzle/meditation-catalog';
-import { CLOSING_BELL_DEFAULT_ON } from '@prokizzle/meditation-playback';
+import { CLOSING_BELL_DEFAULT_ON, MAX_SESSION_MINUTES } from '@prokizzle/meditation-playback';
 import config from '../../meditation.config';
 import type { MeditationConfig } from '../config/types';
 
@@ -15,7 +15,22 @@ export interface ClosingBellSettings {
 }
 
 export interface PlayerSettings {
+  /** The standard session lengths, ascending; empty offers none. */
+  sessionMinutes: readonly number[];
   closingBell: ClosingBellSettings;
+}
+
+function sessionMinutesSetting(minutes: readonly number[] | undefined): readonly number[] {
+  const list = minutes ?? [];
+  list.forEach((m, i) => {
+    const whole = Number.isInteger(m) && m >= 1 && m <= MAX_SESSION_MINUTES;
+    if (!whole || (i > 0 && m <= list[i - 1])) {
+      throw new Error(
+        `meditation.config.js: player.sessionMinutes must be whole minutes from 1 to ${MAX_SESSION_MINUTES}, ascending; got ${JSON.stringify(list)}`,
+      );
+    }
+  });
+  return [...list];
 }
 
 function closingBellSettings(bell: NonNullable<MeditationConfig['player']>['closingBell']): ClosingBellSettings {
@@ -31,7 +46,10 @@ function closingBellSettings(bell: NonNullable<MeditationConfig['player']>['clos
 }
 
 export function resolvePlayerSettings(player: MeditationConfig['player']): PlayerSettings {
-  return { closingBell: closingBellSettings(player?.closingBell) };
+  return {
+    sessionMinutes: sessionMinutesSetting(player?.sessionMinutes),
+    closingBell: closingBellSettings(player?.closingBell),
+  };
 }
 
 export const playerSettings: PlayerSettings = resolvePlayerSettings(config.player);

@@ -40,6 +40,7 @@ const BELL: ClosingBell = { url: 'file:///bundle/bell.mp3', durationMs: 8000 };
 interface BuildOptions {
   findBell?: () => Promise<ClosingBell | null>;
   loaded?: readonly ChunkSpec[];
+  defaultMinutes?: (lessonId: string, recordedMinutes: number) => Promise<number | null>;
 }
 
 function build(meditations: Meditation[] = [single], options: BuildOptions = {}) {
@@ -52,6 +53,7 @@ function build(meditations: Meditation[] = [single], options: BuildOptions = {})
     dock: createPlayerDock(MeditationPlayer),
     player: MeditationPlayer,
     findBell: options.findBell,
+    defaultMinutes: options.defaultMinutes ?? (async () => null),
   });
   return { content, manager, start };
 }
@@ -157,6 +159,40 @@ describe('startSession', () => {
       expect(findBell).not.toHaveBeenCalled();
       expect(manager.loadedChunks).toHaveBeenCalledWith('arriving');
       expect(loadedArgs(manager).chunks.at(-1)?.id).toBe(CLOSING_BELL_CHUNK_ID);
+    });
+  });
+
+  describe('session length', () => {
+    it('a chosen length stretches the session to it and is kept on the snapshot', async () => {
+      const { manager, start } = build();
+      await start('arriving', { sessionMinutes: 20 });
+      const args = loadedArgs(manager);
+      expect(args.targetDurationMs).toBe(20 * 60_000);
+      expect(args.snapshot).toMatchObject({ totalSeconds: 20 * 60, sessionMinutes: 20 });
+    });
+
+    it('as recorded (null) plays the recording’s length and keeps no length on the snapshot', async () => {
+      const defaultMinutes = jest.fn(async () => 30);
+      const { manager, start } = build([single], { defaultMinutes });
+      await start('arriving', { sessionMinutes: null });
+      const args = loadedArgs(manager);
+      expect(args.targetDurationMs).toBe(300_000);
+      expect(args.snapshot).not.toHaveProperty('sessionMinutes');
+      expect(defaultMinutes).not.toHaveBeenCalled();
+    });
+
+    it('with no choice, the default decides, given the recording’s length in minutes', async () => {
+      const defaultMinutes = jest.fn(async () => 15);
+      const { manager, start } = build([single], { defaultMinutes });
+      await start('arriving');
+      expect(defaultMinutes).toHaveBeenCalledWith('arriving', 5);
+      expect(loadedArgs(manager).targetDurationMs).toBe(15 * 60_000);
+    });
+
+    it('a length shorter than the recording never cuts it', async () => {
+      const { manager, start } = build();
+      await start('arriving', { sessionMinutes: 2 });
+      expect(loadedArgs(manager).targetDurationMs).toBe(300_000);
     });
   });
 });

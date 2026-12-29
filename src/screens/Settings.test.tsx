@@ -3,7 +3,7 @@ import React from 'react';
 
 import { Settings } from './Settings';
 import { Switch } from 'react-native';
-import { allText, flip, getByText, press, queryAllByText, render } from '../testing/render.testutil';
+import { allText, flip, getByLabel, getByText, queryAllByLabel, press, queryAllByText, render } from '../testing/render.testutil';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -56,5 +56,31 @@ describe('Settings screen', () => {
   it('shows no closing bell switch when the bell is not offered', async () => {
     const screen = await render(<Settings onBack={noop} onOpenLicenses={noop} />);
     expect(screen.root.findAllByType(Switch)).toHaveLength(0);
+  });
+
+  it('steps the default session length shorter and longer', async () => {
+    const onShorter = jest.fn();
+    const onLonger = jest.fn();
+    const screen = await render(
+      <Settings
+        onBack={noop}
+        onOpenLicenses={noop}
+        sessionLength={{ label: '20 min', spoken: '20 minutes', onShorter, onLonger }}
+      />,
+    );
+    expect(allText(screen)).toContain('Default session length');
+    expect(allText(screen)).toContain('20 min');
+    await press(getByLabel(screen, 'Shorter default length, now 20 minutes'));
+    expect(onShorter).toHaveBeenCalled();
+    await press(getByLabel(screen, 'Longer default length, now 20 minutes'));
+    expect(onLonger).toHaveBeenCalled();
+  });
+
+  it('a default length at either end offers no step past it', async () => {
+    const screen = await render(
+      <Settings onBack={noop} onOpenLicenses={noop} sessionLength={{ label: 'As recorded', spoken: 'As recorded' }} />,
+    );
+    expect(allText(screen)).toContain('As recorded');
+    expect(queryAllByLabel(screen, 'Shorter default length, now As recorded')).toHaveLength(0);
   });
 });

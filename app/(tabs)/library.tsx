@@ -9,7 +9,6 @@ import type { Course, Meditation } from '@prokizzle/meditation-catalog';
 import { useCourses, useMeditations, useSingleMeditations } from '../../src/data/catalogHooks';
 import { computeCourseLocks, countDoneInCourse, sortCoursesForLibrary } from '../../src/data/progress';
 import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
-import { beginSession } from '../../src/player/beginSession';
 import { selectMiniPlayerVisible } from '../../src/player/miniPlayer';
 import { playbackStore } from '../../src/wiring';
 import { coverKeyForTheme } from '../../src/theme/themes';
@@ -107,7 +106,7 @@ export default function LibraryRoute() {
       singles={librarySingles}
       miniPlayerVisible={miniPlayerVisible}
       onOpenCourse={(id) => router.push(`/course/${id}`)}
-      onOpenSingle={(id) => void beginSession(id)}
+      onOpenSingle={(id) => router.push(`/meditation/${id}`)}
     />
   );
 }

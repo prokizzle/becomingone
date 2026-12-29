@@ -31,4 +31,27 @@ describe('resolvePlayerSettings', () => {
     expect(playerSettings.closingBell.defaultOn).toBe(CLOSING_BELL_DEFAULT_ON);
     expect(config.player?.closingBell?.defaultOn).toBe(CLOSING_BELL_DEFAULT_ON);
   });
+
+  it('offers no session lengths when the config lists none', () => {
+    expect(resolvePlayerSettings(undefined).sessionMinutes).toEqual([]);
+    expect(resolvePlayerSettings({ sessionMinutes: [] }).sessionMinutes).toEqual([]);
+  });
+
+  it('takes the config’s standard lengths', () => {
+    expect(resolvePlayerSettings({ sessionMinutes: [5, 10, 180] }).sessionMinutes).toEqual([5, 10, 180]);
+  });
+
+  it.each([
+    [[0, 5]],
+    [[5, 2.5]],
+    [[10, 5]],
+    [[5, 5]],
+    [[200]],
+  ])('rejects standard lengths %j that are not whole, ascending minutes from 1 to 180', (minutes) => {
+    expect(() => resolvePlayerSettings({ sessionMinutes: minutes })).toThrow(/player.sessionMinutes/);
+  });
+
+  it('the template’s config offers ascending standard lengths', () => {
+    expect(playerSettings.sessionMinutes.length).toBeGreaterThan(0);
+  });
 });

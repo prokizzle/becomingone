@@ -75,6 +75,8 @@ const config = {
   catalog: { url: null, name: 'sample', floor: 'standard' },
   library: { sequentialCourses: true },
   player: {
+    // Lengths the meditation page offers past the recording's own; [] offers none.
+    sessionMinutes: [5, 10, 15, 20, 30, 45, 60],
     // The bell after the last spoken part. Listeners switch it in Settings; enabled: false removes it.
     closingBell: { enabled: true, defaultOn: true },
   },

@@ -13,6 +13,7 @@ import {
   createClosingBellPreference,
   createPlaybackManager,
   createPlaybackStore,
+  createSessionLengthPreference,
   forgetPlayback,
   type KeyValueStorage,
 } from '@prokizzle/meditation-playback';
@@ -126,4 +127,10 @@ export const LISTENER_ID = 'device';
 export const closingBellPreference = createClosingBellPreference(storage, {
   key: `${config.storageNamespace}:closing-bell`,
   defaultOn: playerSettings.closingBell.defaultOn,
+});
+
+/** The listener's default session length, kept as `<namespace>:session-length:<listener id>`. */
+export const sessionLengthPreference = createSessionLengthPreference(storage, {
+  key: `${config.storageNamespace}:session-length`,
+  minutes: playerSettings.sessionMinutes,
 });

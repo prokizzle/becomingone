@@ -92,6 +92,17 @@ describe('wiring', () => {
     expect(await closingBellPreference.load(LISTENER_ID)).toBe(false);
   });
 
+  test('the default session length is kept per listener under config.storageNamespace', async () => {
+    const { sessionLengthPreference, LISTENER_ID } = loadWiring();
+    expect(await sessionLengthPreference.load(LISTENER_ID)).toBeNull();
+    await sessionLengthPreference.save(LISTENER_ID, 20);
+    expect(mockStore.get(`${config.storageNamespace}:session-length:${LISTENER_ID}`)).toBe('20');
+    expect(await sessionLengthPreference.load(LISTENER_ID)).toBe(20);
+    // A length the config no longer offers loads as recorded.
+    mockStore.set(`${config.storageNamespace}:session-length:${LISTENER_ID}`, '7');
+    expect(await sessionLengthPreference.load(LISTENER_ID)).toBeNull();
+  });
+
   test('storage passes through to AsyncStorage', async () => {
     const { storage } = loadWiring();
     await storage.setItem('k', 'v');

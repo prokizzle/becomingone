@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { startSession } from './startSession';
+import { type StartSessionOptions, startSession } from './startSession';
 
 export const START_FAILED_COPY = {
   title: 'Couldn’t start this meditation',
@@ -7,9 +7,9 @@ export const START_FAILED_COPY = {
 } as const;
 
 /** startSession for a tap: a failure is logged and shown, never thrown. */
-export async function beginSession(meditationId: string): Promise<void> {
+export async function beginSession(meditationId: string, options?: StartSessionOptions): Promise<void> {
   try {
-    await startSession(meditationId);
+    await startSession(meditationId, options);
   } catch (err) {
     console.warn('[player] start_session_failed', err);
     Alert.alert(START_FAILED_COPY.title, START_FAILED_COPY.message);

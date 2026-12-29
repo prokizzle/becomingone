@@ -82,6 +82,12 @@ export type MeditationConfig = {
   player?: {
     defaultAmbientPath?: string;
     defaultAmbientLabel?: string;
+    /**
+     * The standard session lengths, in whole minutes from 1 to 180, ascending. Before a meditation
+     * starts its page offers the recording's own length and each of these that is longer. Leave it
+     * out or empty to offer no lengths: every session plays as recorded.
+     */
+    sessionMinutes?: readonly number[];
     /** The bell a session ends with (assets/sounds/bell.mp3). Leave it out for the defaults below. */
     closingBell?: {
       /** False rings no bell and hides its Settings switch. Default true. */

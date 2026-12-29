@@ -18,15 +18,25 @@ import {
   sessionChunks,
   sessionBell,
   sessionMetadataFor,
+  sessionTargetMs,
   withClosingBell,
 } from '@prokizzle/meditation-playback';
 import config from '../../meditation.config';
 import { coverKeyForTheme, themeLabelFor } from '../theme/themes';
-import { catalogFloor, closingBellPreference, content, LISTENER_ID, playbackManager } from '../wiring';
+import {
+  catalogFloor,
+  closingBellPreference,
+  content,
+  LISTENER_ID,
+  playbackManager,
+  playbackStore,
+  sessionLengthPreference,
+} from '../wiring';
 import { bundledBellUri } from './bellAsset';
 import { createFindBell } from './closingBell';
 import { type PlayerDock, playerDock } from './dock';
 import { playerSettings } from './playerSettings';
+import { createDefaultSessionMinutes } from './sessionLength';
 
 /** Used only when the catalog lists neither a length nor chunk lengths for a meditation. */
 const DEFAULT_SESSION_MS = 10 * 60 * 1000;
@@ -40,7 +50,19 @@ export interface StartSessionDeps {
   player: { open(): void };
   /** The closing bell while the listener's switch is on; undefined rings none. */
   findBell?: () => Promise<ClosingBell | null>;
+  /** The length a session opens at when the caller chose none; null plays as recorded. */
+  defaultMinutes: (lessonId: string, recordedMinutes: number) => Promise<number | null>;
 }
+
+export interface StartSessionOptions {
+  /**
+   * The chosen length in minutes, or null to play as recorded. Left out, `defaultMinutes`
+   * decides (the length in progress, the saved session's, or the listener's default).
+   */
+  sessionMinutes?: number | null;
+}
+
+export type StartSession = (meditationId: string, options?: StartSessionOptions) => Promise<void>;
 
 const isPlayableUrl = (url: string): boolean => /^(https?|file):\/\//i.test(url);
 const redact = (url: string): string => redactUrl(url) ?? '[redacted]';
@@ -96,8 +118,8 @@ export function sessionCredits(meditation: Meditation): { author: string; course
   };
 }
 
-export function createStartSession(deps: StartSessionDeps): (meditationId: string) => Promise<void> {
-  return async (meditationId) => {
+export function createStartSession(deps: StartSessionDeps): StartSession {
+  return async (meditationId, options = {}) => {
     const [meditation, rawChunks] = await Promise.all([
       deps.content.getMeditation(meditationId),
       deps.content.getChunksForMeditation(meditationId),
@@ -114,7 +136,14 @@ export function createStartSession(deps: StartSessionDeps): (meditationId: strin
     // floor already keeps room for the bell, so the session's length does not change with it.
     const bell = await sessionBell(undefined, deps.findBell, deps.manager.loadedChunks(meditation.id));
 
-    const targetDurationMs = sessionLengthMs(meditation, chunks, deps.floor);
+    const recordedMs = sessionLengthMs(meditation, chunks, deps.floor);
+    const chosen =
+      options.sessionMinutes !== undefined
+        ? options.sessionMinutes
+        : await deps.defaultMinutes(meditation.id, recordedMs / 60_000);
+    // The native player pads silence between chunks to reach a longer length, never a shorter one.
+    const targetDurationMs = sessionTargetMs(recordedMs, chosen);
+    const sessionMinutes = chosen !== null && targetDurationMs > recordedMs ? chosen : undefined;
     const { author, course } = sessionCredits(meditation);
     await deps.manager.loadSession({
       lessonId: meditation.id,
@@ -124,6 +153,7 @@ export function createStartSession(deps: StartSessionDeps): (meditationId: strin
         meta: `${author} · ${course}`,
         coverKey: coverKeyForTheme(meditation.theme),
         totalSeconds: Math.max(1, Math.round(targetDurationMs / 1000)),
+        ...(sessionMinutes === undefined ? {} : { sessionMinutes }),
       },
       chunks: withClosingBell(specs, bell),
       targetDurationMs,
@@ -137,7 +167,7 @@ export function createStartSession(deps: StartSessionDeps): (meditationId: strin
 }
 
 /** Plays a catalog meditation in the native player. Rejects when it cannot load; nothing mounts then. */
-export const startSession: (meditationId: string) => Promise<void> = createStartSession({
+export const startSession: StartSession = createStartSession({
   content,
   manager: playbackManager,
   floor: catalogFloor,
@@ -148,5 +178,10 @@ export const startSession: (meditationId: string) => Promise<void> = createStart
     listenerId: LISTENER_ID,
     preference: closingBellPreference,
     localUri: bundledBellUri,
+  }),
+  defaultMinutes: createDefaultSessionMinutes({
+    getState: () => playbackStore.getState(),
+    preference: sessionLengthPreference,
+    listenerId: LISTENER_ID,
   }),
 });
