@@ -12,20 +12,26 @@ interface ChipProps {
   active?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
+  /** 'radio' for one choice of a group: its state is read as checked rather than selected. */
+  role?: 'button' | 'radio';
+  accessibilityLabel?: string;
+  disabled?: boolean;
 }
 
-export function Chip({ children, active = false, onPress, style }: ChipProps) {
+export function Chip({ children, active = false, onPress, style, role = 'button', accessibilityLabel, disabled }: ChipProps) {
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
+      accessibilityRole={role}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={role === 'radio' ? { checked: active, disabled } : { selected: active, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
         {
           backgroundColor: active ? BO.primary : 'transparent',
           borderColor: active ? 'transparent' : BO.line,
-          opacity: pressed ? 0.82 : 1,
+          opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
         },
         style,
       ]}

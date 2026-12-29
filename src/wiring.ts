@@ -10,8 +10,10 @@ import {
 } from '@prokizzle/meditation-catalog';
 import {
   type AppEnvironment,
+  createClosingBellPreference,
   createPlaybackManager,
   createPlaybackStore,
+  createSessionLengthPreference,
   forgetPlayback,
   type KeyValueStorage,
 } from '@prokizzle/meditation-playback';
@@ -26,6 +28,7 @@ import {
   fileCatalogFetch,
 } from './data/bundledCatalog';
 import { playerDock } from './player/dock';
+import { playerSettings } from './player/playerSettings';
 
 /** AsyncStorage as the kit's key-value storage. */
 export const storage: KeyValueStorage = {
@@ -113,3 +116,21 @@ export async function clearPlayback(): Promise<void> {
     playerDock.dismiss();
   }
 }
+
+/**
+ * Whose listener settings these are. The template has no accounts, so each install has one
+ * listener: this constant. An app that adds accounts passes the account id instead.
+ */
+export const LISTENER_ID = 'device';
+
+/** The closing-bell switch in Settings, kept as `<namespace>:closing-bell:<listener id>`. */
+export const closingBellPreference = createClosingBellPreference(storage, {
+  key: `${config.storageNamespace}:closing-bell`,
+  defaultOn: playerSettings.closingBell.defaultOn,
+});
+
+/** The listener's default session length, kept as `<namespace>:session-length:<listener id>`. */
+export const sessionLengthPreference = createSessionLengthPreference(storage, {
+  key: `${config.storageNamespace}:session-length`,
+  minutes: playerSettings.sessionMinutes,
+});

@@ -13,12 +13,30 @@ backend: practice history stays on the phone in AsyncStorage. People start from 
 
 - `meditation.config.js` is the one place for app identity and look: name, slug, scheme,
   bundle ids, `storageNamespace` (prefix of every storage key), colors, font family names,
-  covers, themes, catalog and Health strings. Its type is `src/config/types.ts`.
+  covers, themes, catalog, `player` (ambient defaults, `sessionMinutes`, `closingBell`) and
+  Health strings. Its type is `src/config/types.ts`; `src/player/playerSettings.ts` fills the
+  player defaults and throws on a value the kit cannot use.
 - `app.config.ts` builds the Expo config from it. `app.json` stays minimal. Local config
   plugins live in `plugins/` as plain CommonJS; `withoutDevLauncherNetworkKeys` stays last.
 - `src/theme/tokens.ts` exports `BO` (palette and fonts from the config) and `withAlpha`.
   `src/theme/themes.ts` maps catalog themes to covers, labels and Library filters.
 - Fonts load from fixed file names in `assets/fonts/` through `src/theme/fonts.ts`.
+
+## Player settings
+
+- `player.sessionMinutes`: standard lengths (whole minutes 1-180, ascending). The meditation
+  page (`app/meditation/[id].tsx`) offers the recording plus each longer one
+  (`sessionLengthOptions`); the choice is saved as the default and Settings steps it
+  (`stepSessionDefault`). `startSession(id, { sessionMinutes })` passes `sessionTargetMs` and the
+  snapshot's `sessionMinutes`; without a choice `src/player/sessionLength.ts` decides.
+- `player.closingBell` (`enabled`, `defaultOn`, `durationMs`): `src/player/closingBell.ts` binds
+  the kit's `findClosingBell` to the Settings switch and `assets/sounds/bell.mp3`, which
+  `scripts/gen-bell.mjs` synthesizes. Never commit a bell recording without its license.
+- Listener settings use `createSessionLengthPreference`/`createClosingBellPreference` in
+  `src/wiring.ts`, keyed `<storageNamespace>:<setting>:<LISTENER_ID>`. `LISTENER_ID` is the
+  constant `device`: there are no accounts.
+- `beginSession` asks (Alert) before replacing a different session in progress
+  (`shouldConfirmReplace`).
 
 ## Template packaging
 

@@ -49,7 +49,7 @@ After the first build, `npm run start` serves JavaScript to the development buil
 
 Everything that names or styles the app is in `meditation.config.js`: name, slug, scheme,
 bundle ids, `storageNamespace` (the prefix of every storage key), colors, font family names,
-covers, themes, catalog and the Health permission strings. `app.config.ts` builds the Expo
+covers, themes, catalog, session lengths, the closing bell and the Health permission strings. `app.config.ts` builds the Expo
 config from it, and the app reads it at runtime. Its type is `src/config/types.ts`.
 
 - Fonts are the six files in `assets/fonts/` (see `assets/fonts/README.md`).
@@ -69,6 +69,33 @@ catalog: { url: 'https://example.com/catalog/catalog.json', name: 'my-catalog', 
 The app caches the catalog. If the URL is unreachable and nothing is cached, it falls back to the
 bundled sample catalog in `assets/catalog/`. Regenerate the sample with
 `node scripts/gen-sample-catalog.mjs` (needs ffmpeg).
+
+### Session length and the closing bell
+
+Tapping a single meditation or a course lesson opens its page. There the listener picks how long
+the session runs: the recording as it is, or any of `player.sessionMinutes` that is longer. The
+native player fills a longer session with silence between the parts; it never cuts a recording.
+A choice becomes the listener's default, which Settings also steps through. Today's Begin and the
+mini player start at that default (or, for the session in progress, at its own length).
+
+```js
+player: {
+  sessionMinutes: [5, 10, 15, 20, 30, 45, 60], // [] offers no lengths: every session plays as recorded
+  closingBell: { enabled: true, defaultOn: true }, // durationMs: your bell's length, default 8000
+},
+```
+
+After the last part, a bell rings while the listener has it on in Settings. The bell is
+`assets/sounds/bell.mp3`, synthesized by `node scripts/gen-bell.mjs` (see
+`assets/sounds/README.md`). `enabled: false` removes the bell and its switch; `defaultOn` is
+whether it rings before the listener chooses, on by default as in the kit.
+
+Starting a different meditation while one is playing, paused or loading asks first.
+
+Both settings stay on the phone, under `<storageNamespace>:session-length:device` and
+`<storageNamespace>:closing-bell:device`. The template has no accounts, so `device` (the
+`LISTENER_ID` in `src/wiring.ts`) stands for its one listener. An app that adds accounts passes
+the account id instead. Start fresh keeps them.
 
 ### Mindful minutes
 

@@ -4,7 +4,8 @@ import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import SettingsRoute from '../../app/settings';
-import { getByLabel, getByText, press, queryAllByText, render } from '../testing/render.testutil';
+import { Switch } from 'react-native';
+import { flip, getByLabel, getByText, press, queryAllByLabel, queryAllByText, render, settle } from '../testing/render.testutil';
 
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
@@ -29,9 +30,26 @@ jest.mock('react-native-legal', () => ({
   ReactNativeLegal: { launchLicenseListScreen: (title: string) => mockLaunchLicenses(title) },
 }));
 jest.mock('../practiceLog/appLog', () => ({ appPracticeLog: { clearAll: () => mockClearAll() } }));
+const mockBellStore = new Map<string, boolean>();
+const mockLength = { value: null as number | null };
+const mockSaveLength = jest.fn(async (_id: string, minutes: number | null) => {
+  mockLength.value = minutes;
+});
+const mockSaveBell = jest.fn(async (id: string, on: boolean) => {
+  mockBellStore.set(id, on);
+});
 jest.mock('../wiring', () => ({
   clearCatalogCache: () => mockClearCatalogCache(),
   clearPlayback: () => mockClearPlayback(),
+  LISTENER_ID: 'device',
+  sessionLengthPreference: {
+    load: async () => mockLength.value,
+    save: (id: string, minutes: number | null) => mockSaveLength(id, minutes),
+  },
+  closingBellPreference: {
+    load: async (id: string) => mockBellStore.get(id) ?? true,
+    save: (id: string, on: boolean) => mockSaveBell(id, on),
+  },
 }));
 
 type AlertButton = { text?: string; onPress?: () => void };
@@ -48,6 +66,8 @@ async function confirm(text: string) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockBellStore.clear();
+  mockLength.value = null;
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
@@ -97,5 +117,48 @@ describe('Settings route', () => {
     expect(mockLaunchLicenses).toHaveBeenCalledWith('Open-source licenses');
     await press(getByLabel(screen, 'Back'));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('shows the stored closing bell switch and saves a flip for this phone', async () => {
+    mockBellStore.set('device', false);
+    const screen = await render(<SettingsRoute />);
+    await settle();
+    const toggle = () => screen.root.findByType(Switch);
+    expect(toggle().props.value).toBe(false);
+    expect(toggle().props.disabled).toBe(false);
+    await flip(toggle(), true);
+    expect(mockSaveBell).toHaveBeenCalledWith('device', true);
+    expect(toggle().props.value).toBe(true);
+  });
+
+  it('a closing bell save that fails flips back, logs it and says so', async () => {
+    mockSaveBell.mockRejectedValueOnce(new Error('disk'));
+    const screen = await render(<SettingsRoute />);
+    await settle();
+    await flip(screen.root.findByType(Switch), false);
+    await settle();
+    expect(screen.root.findByType(Switch).props.value).toBe(true);
+    expect(console.warn).toHaveBeenCalledWith('[settings] save_failed', expect.any(Error));
+    expect(jest.mocked(Alert.alert)).toHaveBeenLastCalledWith('Couldn’t save this setting', expect.any(String));
+  });
+
+  it('steps the default session length through the config’s lengths and saves each step', async () => {
+    const screen = await render(<SettingsRoute />);
+    await settle();
+    expect(queryAllByLabel(screen, 'Shorter default length, now As recorded')).toHaveLength(0);
+    await press(getByLabel(screen, 'Longer default length, now As recorded'));
+    expect(mockSaveLength).toHaveBeenLastCalledWith('device', 5);
+    await press(getByLabel(screen, 'Longer default length, now 5 minutes'));
+    expect(mockSaveLength).toHaveBeenLastCalledWith('device', 10);
+    await press(getByLabel(screen, 'Shorter default length, now 10 minutes'));
+    expect(mockSaveLength).toHaveBeenLastCalledWith('device', 5);
+  });
+
+  it('the longest default length offers no longer step', async () => {
+    mockLength.value = 60;
+    const screen = await render(<SettingsRoute />);
+    await settle();
+    expect(queryAllByLabel(screen, 'Longer default length, now 60 minutes')).toHaveLength(0);
+    expect(queryAllByLabel(screen, 'Shorter default length, now 60 minutes')).toHaveLength(1);
   });
 });

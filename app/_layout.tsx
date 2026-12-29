@@ -60,6 +60,7 @@ function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: BO.bg } }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="course/[id]" />
+            <Stack.Screen name="meditation/[id]" />
           </Stack>
         </ThemeProvider>
       </PlayedLessonsProvider>

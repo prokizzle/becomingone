@@ -10,17 +10,33 @@ import {
   type Meditation,
 } from '@prokizzle/meditation-catalog';
 import {
+  type ClosingBell,
   type PlaybackManager,
   redactUrl,
   resolveChunkSpecs,
   sessionArtworkUrl,
   sessionChunks,
+  sessionBell,
   sessionMetadataFor,
+  sessionTargetMs,
+  withClosingBell,
 } from '@prokizzle/meditation-playback';
 import config from '../../meditation.config';
 import { coverKeyForTheme, themeLabelFor } from '../theme/themes';
-import { catalogFloor, content, playbackManager } from '../wiring';
+import {
+  catalogFloor,
+  closingBellPreference,
+  content,
+  LISTENER_ID,
+  playbackManager,
+  playbackStore,
+  sessionLengthPreference,
+} from '../wiring';
+import { bundledBellUri } from './bellAsset';
+import { createFindBell } from './closingBell';
 import { type PlayerDock, playerDock } from './dock';
+import { playerSettings } from './playerSettings';
+import { createDefaultSessionMinutes } from './sessionLength';
 
 /** Used only when the catalog lists neither a length nor chunk lengths for a meditation. */
 const DEFAULT_SESSION_MS = 10 * 60 * 1000;
@@ -28,11 +44,25 @@ const FALLBACK_AMBIENT_LABEL = 'Soundscape';
 
 export interface StartSessionDeps {
   content: Pick<CatalogContent, 'getMeditation' | 'getChunksForMeditation'>;
-  manager: Pick<PlaybackManager, 'loadSession' | 'setAmbientUrl'>;
+  manager: Pick<PlaybackManager, 'loadSession' | 'setAmbientUrl' | 'loadedChunks'>;
   floor: ChunkFloor;
   dock: PlayerDock;
   player: { open(): void };
+  /** The closing bell while the listener's switch is on; undefined rings none. */
+  findBell?: () => Promise<ClosingBell | null>;
+  /** The length a session opens at when the caller chose none; null plays as recorded. */
+  defaultMinutes: (lessonId: string, recordedMinutes: number) => Promise<number | null>;
 }
+
+export interface StartSessionOptions {
+  /**
+   * The chosen length in minutes, or null to play as recorded. Left out, `defaultMinutes`
+   * decides (the length in progress, the saved session's, or the listener's default).
+   */
+  sessionMinutes?: number | null;
+}
+
+export type StartSession = (meditationId: string, options?: StartSessionOptions) => Promise<void>;
 
 const isPlayableUrl = (url: string): boolean => /^(https?|file):\/\//i.test(url);
 const redact = (url: string): string => redactUrl(url) ?? '[redacted]';
@@ -57,7 +87,8 @@ const chunkDeps = {
 
 /**
  * The session's length: the meditation's listed length (or its chunks' sum), with the floor's
- * gaps between chunks and, from two spoken chunks, its closing room. No bell rings in that room.
+ * gaps between chunks and, from two spoken chunks, its closing room: the bell rings there when
+ * the listener has it on, and the room is more silence when it is off.
  */
 export function sessionLengthMs(meditation: Meditation, chunks: readonly Chunk[], floor: ChunkFloor): number {
   const rawSeconds =
@@ -87,8 +118,8 @@ export function sessionCredits(meditation: Meditation): { author: string; course
   };
 }
 
-export function createStartSession(deps: StartSessionDeps): (meditationId: string) => Promise<void> {
-  return async (meditationId) => {
+export function createStartSession(deps: StartSessionDeps): StartSession {
+  return async (meditationId, options = {}) => {
     const [meditation, rawChunks] = await Promise.all([
       deps.content.getMeditation(meditationId),
       deps.content.getChunksForMeditation(meditationId),
@@ -101,9 +132,18 @@ export function createStartSession(deps: StartSessionDeps): (meditationId: strin
       sessionArtworkUrl({ lessonId: meditation.id, ownAsset: meditation.coverAsset, resolve: resolveChunkUrl }),
     ]);
     if (specs.length === 0) throw new Error(`Meditation ${meditationId} has no audio`);
+    // A session in progress keeps the bell it loaded with; a new one reads the switch now. The
+    // floor already keeps room for the bell, so the session's length does not change with it.
+    const bell = await sessionBell(undefined, deps.findBell, deps.manager.loadedChunks(meditation.id));
 
-    // No session-length control and no closing bell: the session plays at its recorded length.
-    const targetDurationMs = sessionLengthMs(meditation, chunks, deps.floor);
+    const recordedMs = sessionLengthMs(meditation, chunks, deps.floor);
+    const chosen =
+      options.sessionMinutes !== undefined
+        ? options.sessionMinutes
+        : await deps.defaultMinutes(meditation.id, recordedMs / 60_000);
+    // The native player pads silence between chunks to reach a longer length, never a shorter one.
+    const targetDurationMs = sessionTargetMs(recordedMs, chosen);
+    const sessionMinutes = chosen !== null && targetDurationMs > recordedMs ? chosen : undefined;
     const { author, course } = sessionCredits(meditation);
     await deps.manager.loadSession({
       lessonId: meditation.id,
@@ -113,8 +153,9 @@ export function createStartSession(deps: StartSessionDeps): (meditationId: strin
         meta: `${author} · ${course}`,
         coverKey: coverKeyForTheme(meditation.theme),
         totalSeconds: Math.max(1, Math.round(targetDurationMs / 1000)),
+        ...(sessionMinutes === undefined ? {} : { sessionMinutes }),
       },
-      chunks: specs,
+      chunks: withClosingBell(specs, bell),
       targetDurationMs,
       metadata: sessionMetadataFor({ title: meditation.title, artist: author, artworkUrl }),
       autoplay: true,
@@ -126,10 +167,21 @@ export function createStartSession(deps: StartSessionDeps): (meditationId: strin
 }
 
 /** Plays a catalog meditation in the native player. Rejects when it cannot load; nothing mounts then. */
-export const startSession: (meditationId: string) => Promise<void> = createStartSession({
+export const startSession: StartSession = createStartSession({
   content,
   manager: playbackManager,
   floor: catalogFloor,
   dock: playerDock,
   player: MeditationPlayer,
+  findBell: createFindBell({
+    settings: playerSettings.closingBell,
+    listenerId: LISTENER_ID,
+    preference: closingBellPreference,
+    localUri: bundledBellUri,
+  }),
+  defaultMinutes: createDefaultSessionMinutes({
+    getState: () => playbackStore.getState(),
+    preference: sessionLengthPreference,
+    listenerId: LISTENER_ID,
+  }),
 });
