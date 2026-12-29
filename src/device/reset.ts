@@ -1,6 +1,7 @@
 /**
  * "Start fresh on this phone": clears playback state, the practice log and the catalog cache.
- * There are no accounts and no server, so this is everything the app keeps about the listener.
+ * There are no accounts and no server, so this is everything the app keeps about the listener's
+ * practice. The closing bell and session length settings are preferences, not history, and stay.
  */
 
 export const RESET_COPY: { title: string; message: string; confirm: string } = {
