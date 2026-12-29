@@ -9,6 +9,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useMeditationDetail } from '../../src/data/catalogHooks';
 import { beginSession } from '../../src/player/beginSession';
+import { selectMiniPlayerVisible } from '../../src/player/miniPlayer';
 import { playerSettings } from '../../src/player/playerSettings';
 import { openingSessionMinutes } from '../../src/player/sessionLength';
 import { SESSION_LENGTH_LABELS } from '../../src/player/sessionLengthCopy';
@@ -40,6 +41,7 @@ export default function MeditationRoute() {
   const meditation = detail.status === 'ready' && detail.data.meditation.id === id ? detail.data.meditation : null;
   const nowPlaying = playbackStore(selectNowPlaying);
   const playbackState = playbackStore(selectPlaybackState);
+  const miniPlayerVisible = playbackStore(selectMiniPlayerVisible);
   const stored = useDeviceSetting(sessionLengthSetting, null, reportSettingSaveFailed);
   const [picked, setPicked] = useState<number | null | undefined>(undefined);
 
@@ -64,6 +66,7 @@ export default function MeditationRoute() {
       meditation={meditation ? toDetail(meditation) : undefined}
       lengths={{ options, selected, onSelect: choose, disabled: inProgress || !stored.ready }}
       onBack={() => router.back()}
+      miniPlayerVisible={miniPlayerVisible}
       // Begin waits for the stored default, so a quick tap never starts at the wrong length.
       onBegin={stored.ready ? () => void beginSession(id, { sessionMinutes: selected }) : undefined}
     />

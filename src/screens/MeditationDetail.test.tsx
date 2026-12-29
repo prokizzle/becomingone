@@ -1,6 +1,8 @@
 // A meditation's page before it starts: what it is, the length to play it at, and Begin.
 import type { SessionLengthOption } from '@prokizzle/meditation-playback';
 import React from 'react';
+import { ScrollView } from 'react-native';
+import { MINI_PLAYER_BAND } from '../theme/primitives';
 
 import { allText, getByLabel, getByText, press, queryAllByLabel, queryAllByText, render } from '../testing/render.testutil';
 import { MeditationDetail } from './MeditationDetail';
@@ -83,5 +85,16 @@ describe('MeditationDetail screen', () => {
     expect(queryAllByText(screen, 'Begin')).toHaveLength(0);
     await press(getByLabel(screen, 'Back'));
     expect(onBack).toHaveBeenCalled();
+  });
+
+  it('keeps room under Begin for the mini player while it shows', async () => {
+    const padOf = async (miniPlayerVisible: boolean) => {
+      const screen = await render(
+        <MeditationDetail meditation={MEDITATION} onBack={noop} onBegin={noop} miniPlayerVisible={miniPlayerVisible} />,
+      );
+      const scroll = screen.root.findByType(ScrollView);
+      return (scroll.props.contentContainerStyle as { paddingBottom: number }).paddingBottom;
+    };
+    expect((await padOf(true)) - (await padOf(false))).toBe(MINI_PLAYER_BAND);
   });
 });

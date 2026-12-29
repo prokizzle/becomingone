@@ -5,7 +5,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Cover, Eyebrow, NavBtn, PrimaryButton, Sans, Screen, Serif } from '../theme/primitives';
+import { Cover, Eyebrow, MINI_PLAYER_BAND, NavBtn, PrimaryButton, Sans, Screen, Serif } from '../theme/primitives';
 import { BO, type CoverKind } from '../theme/tokens';
 import { SessionLengthPicker, type SessionLengthPickerProps } from './meditation/SessionLengthPicker';
 
@@ -26,15 +26,24 @@ interface MeditationDetailProps {
   lengths?: SessionLengthPickerProps;
   onBack: () => void;
   onBegin?: () => void;
+  /** The native mini player docks over the bottom of the page; the scroll view keeps room for it. */
+  miniPlayerVisible?: boolean;
 }
 
-export function MeditationDetail({ meditation, lengths, onBack, onBegin }: MeditationDetailProps) {
+export function MeditationDetail({
+  meditation,
+  lengths,
+  onBack,
+  onBegin,
+  miniPlayerVisible = false,
+}: MeditationDetailProps) {
   const insets = useSafeAreaInsets();
+  const bottomPad = insets.bottom + 24 + (miniPlayerVisible ? MINI_PLAYER_BAND : 0);
   const showPicker = lengths !== undefined && lengths.options.length > 1;
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ padding: 24, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24, gap: 24 }}
+        contentContainerStyle={{ padding: 24, paddingTop: insets.top + 16, paddingBottom: bottomPad, gap: 24 }}
       >
         <NavBtn name="chevron.left" accessibilityLabel="Back" onPress={onBack} />
         <Cover kind={meditation?.coverKind} height={200} radius={18} />
