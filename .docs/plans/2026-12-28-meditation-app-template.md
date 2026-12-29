@@ -8,9 +8,9 @@
 
 **Tech Stack:** Expo SDK 58 (`expo ~58.1.5`), React Native 0.88.2, React 19.3.0, expo-router 58.1.x, TypeScript, Jest 30 + jest-expo, zustand 5, the five `@prokizzle/*@^0.1.0` packages, AsyncStorage, biome.
 
-**Spec:** `/Users/nicholasprokesch/repos/expo-meditation-kit/docs/superpowers/specs/2026-12-27-expo-meditation-kit-design.md` (Goal 2, Decided shape 4, settled call "Template scope").
+**Spec:** the expo-meditation-kit repo, `docs/superpowers/specs/2026-12-27-expo-meditation-kit-design.md` (Goal 2, Decided shape 4, settled call "Template scope").
 
-**Code map** (line-level, read before each task): `/private/tmp/claude-501/s/773427866180/scratchpad/tmplmap/{screens,brand,services,infra,critic}.md`. Where `critic.md` corrects another map, `critic.md` wins. The working wiring reference is `/Users/nicholasprokesch/repos/expo-meditation-kit/apps/example` (`index.ts`, `src/wiring.ts`, `src/playSession.ts`, `src/FullPlayer.tsx`, `src/MiniPlayerBar.tsx`, `src/registerPlayerViews.tsx`, `src/bundledCatalog.ts`, `app/_layout.tsx`).
+**Code map** (line-level, read before each task): scratch notes kept outside the repo (`{screens,brand,services,infra,critic}.md`). Where `critic.md` corrects another map, `critic.md` wins. The working wiring reference is the expo-meditation-kit repo, `apps/example` (`index.ts`, `src/wiring.ts`, `src/playSession.ts`, `src/FullPlayer.tsx`, `src/MiniPlayerBar.tsx`, `src/registerPlayerViews.tsx`, `src/bundledCatalog.ts`, `app/_layout.tsx`).
 
 ## Global Constraints
 
@@ -18,7 +18,7 @@
 - Dependencies: `expo ~58.1.5`, `react-native 0.88.2`, `react 19.3.0`, `@prokizzle/meditation-catalog`, `meditation-health`, `meditation-playback`, `expo-meditation-audio`, `expo-meditation-player` all at `^0.1.0`. No `file:` dependencies, no `workspaces`.
 - Strict peer install: delete `.npmrc` (`legacy-peer-deps`). `npm install` must succeed without it.
 - No Firebase, Supabase, Sentry, auth, accounts, paywall, onboarding, reflections, dialogue or Parts. No web target.
-- No `BecomingOne`, `Becoming One`, `becomingone`, `feelingmindful`, `com.feelingmindful.*`, `goodparts`, `GoodParts`, `Susanna`, the old teacher's name, `SAT-`/`BOI-`/`GOO-` tracker ids, or IFS terms (`IFS`, `Internal Family Systems`, `protector`, `exile`, `firefighter`, `Self-energy`, "parts work") in the tree outside `docs/superpowers/`. Git history is kept as is (spec non-goal: no rewrite of `becomingone` history).
+- No names from the previous apps, their bundle ids, tracker ids or therapy-model terms in the tree outside `docs/superpowers/` (the list lives outside the repo; see `scripts/check-brand.mjs`). Git history is kept as is (spec non-goal: no rewrite of history).
 - iOS deployment target 17.0, Android minSdk 26, CocoaPods, because `expo-meditation-player` needs the `LNPopupController` pod. Prebuild uses CocoaPods by default. Do not set `ios.useCocoaPods`: no package reads it and the SDK 58 schema rejects it, so `expo-doctor` fails (ratified in Task 9; `app.config.test.ts` guards it).
 - The player is the native `expo-meditation-player` (map option B). There is no `app/player/[id]` route and no JS `MiniPlayerHost`.
 - No closing bell: becomingone never rang one (`critic.md` 1.15). This revises the spec's settled call. Sessions use `targetDurationMs = recordedMs`.
@@ -87,7 +87,7 @@
 - [ ] **Step 1: Write failing tests:** `app.config.test.ts`: calling the default export returns `ios.bundleIdentifier === 'com.example.helloworld'`, `android.package === 'com.example.helloworld'`, plugins include `@prokizzle/expo-meditation-audio`, `@prokizzle/meditation-health`, `react-native-legal`, and `expo-build-properties` with iOS `17.0`/Android `26`; no plugin name contains `firebase`, `sentry` or `supabase`; no `web` key. `themes.test.ts`: `an unknown theme falls back to the default cover`; `every configured theme maps to a defined cover`; `THEME_FILTERS starts with All`. `tokens.test.ts` drops its IFS role assertions.
 - [ ] **Step 2:** Run them; they fail.
 - [ ] **Step 3: Implement** per `brand.md` §1 to §8 and `critic.md` 1.10 to 1.14. Neutral default theme: calm blue-grey palette, themes `focus`, `sleep`, `breath`, `body` with matching covers. `app.config.ts` spreads the incoming `config` first, then applies `meditation.config.ts`, and does not set `ios.useCocoaPods` (see Global Constraints; amended in Task 9). Ship `app.json` = `{"expo":{"name":"Hello App Display Name","slug":"helloworld"}}`. Prove `npx expo config --type public` loads the `.ts` import (fallback: `meditation.config.js` with JSDoc types). Replace every brand string in kept files.
-- [ ] **Step 4:** `npx tsc --noEmit`, `npx jest`, and `npx expo config --type public` pass; `git grep -n -i -E 'becoming ?one|feelingmindful|goodparts|susanna' -- . ':!docs/superpowers' ':!package-lock.json'` returns nothing.
+- [ ] **Step 4:** `npx tsc --noEmit`, `npx jest`, and `npx expo config --type public` pass; `npm run check:brand` passes.
 - [ ] **Step 5: Commit:** `feat: one config file for name, ids, colors, themes and catalog`.
 
 ### Task 4: Expo upgrade and the kit catalog
@@ -127,7 +127,7 @@
 - [ ] **Step 1: Write failing tests:** `startSession.test.ts` with a fake content and manager: `loads the session with targetDurationMs equal to the recorded length`; `mounts and opens the native player`; `an unknown meditation id rejects without mounting`. `useNativePlayerDock.test.tsx`: `a hydrated store with a saved session mounts the bar`; `a finished session dismisses it`. `miniPlayer.test.ts`: `after relaunch, tapping play with no loaded session calls startSession for the saved lesson`. `reset.test.ts` (extend): `Start fresh dismisses the native player`.
 - [ ] **Step 2:** Run them; they fail.
 - [ ] **Step 3: Implement** per `screens.md` §3 to §6 (option B) and `critic.md` 1.1, 1.2, 1.15 and §3, following the kit example's files. Today, Library and Course call `startSession` instead of `router.push('/player/…')`. `FullPlayer` renders `src/screens/Player.tsx` from the store and looks up mantra and course label with `content.getMeditation`. `useSessionLifecycle` uses `playbackManager.addFinishedListener` to call `appPracticeLog.recordSession`.
-- [ ] **Step 4:** `npx tsc --noEmit` and `npx jest` pass; `git grep -n "src/playback\|packages/meditation\|@feelingmindful" -- . ':!docs/superpowers' ':!package-lock.json'` returns nothing.
+- [ ] **Step 4:** `npx tsc --noEmit` and `npx jest` pass; `git grep -n "src/playback\|packages/meditation" -- . ':!docs/superpowers' ':!package-lock.json'` returns nothing.
 - [ ] **Step 5: Commit:** `feat: play sessions through @prokizzle/meditation-playback and the native player`.
 
 ### Task 6: Bundled sample catalog
@@ -171,7 +171,7 @@
 **Interfaces:**
 - `scripts/smoke-template.sh`: `npx create-expo-app@5.1.11 "$TMP/gen" --template ./ --no-install`, then in `gen`: `npm install` (strict), `npx expo config --type public`, `npx tsc --noEmit`, and assert that no placeholder token and no `.create-expo.json` remain and that `check:brand` passes on the generated tree.
 
-- [ ] **Step 1: Write failing tests:** `check-brand.test.mjs` with the term list from Global Constraints (the teacher's name stored reversed, as in the kit); `a clean tree passes`; each term is caught.
+- [ ] **Step 1: Write failing tests:** `check-brand.test.mjs` with neutral sample terms (the real list is not in the repo); `a clean tree passes`; each term is caught.
 - [ ] **Step 2:** Run them; they fail.
 - [ ] **Step 3: Implement.** CI on ubuntu: `npm ci`, typecheck, lint, jest with coverage, `check:brand`, `node --test scripts/`, `smoke:template`; on macos: `npx expo prebuild -p ios --clean` and an `xcodebuild` simulator build; on ubuntu with Java 17: `npx expo prebuild -p android --clean` and `./gradlew assembleDebug`. No secrets. Actions pinned by commit SHA. Typecheck runs `npx expo customize tsconfig.json` first or excludes `.expo/types` (`critic.md` §5.9).
 - [ ] **Step 4:** All of Step 3's ubuntu commands pass locally; `bash scripts/smoke-template.sh` passes; `gitleaks dir . --redact` finds nothing.
@@ -187,5 +187,5 @@
 ### Task 10: Hand-off (each step needs Nick's yes)
 
 - [ ] Ask Nick: push `template` and open a PR into `becomingone` `main` (never `--draft`); merge after CI passes.
-- [ ] Ask Nick: rename `prokizzle/becomingone` to `prokizzle/meditation-app-template` (`gh repo rename`), set the template flag (`gh repo edit --template`), update the description and topics. GitHub redirects the old URL, so SAT's pinned submodule keeps working (prokizzle/private-app issue #2 covers moving SAT off it).
+- [ ] Ask Nick: rename `prokizzle/becomingone` to `prokizzle/meditation-app-template` (`gh repo rename`), set the template flag (`gh repo edit --template`), update the description and topics. GitHub redirects the old URL, so existing links keep working.
 - [ ] Ask Nick: run `npx create-expo-app test-app --template https://github.com/prokizzle/meditation-app-template` from GitHub and report the result.

@@ -109,7 +109,7 @@ npm run typecheck           # tsc --noEmit
 npm test                    # Jest (npm run test:coverage for coverage)
 npx expo config --type public
 npm run lint                # Biome
-npm run check:brand         # no names from the app this was cut from
+npm run check:brand         # private denylist (BRAND_DENYLIST or .brand-denylist); skips if unset
 npm run test:scripts        # node --test on scripts/*.test.mjs
 npm run smoke:template      # generate an app with create-expo, install, typecheck, test
 ```

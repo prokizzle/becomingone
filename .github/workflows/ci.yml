@@ -1,6 +1,6 @@
 name: ci
 
-# One workflow, no secrets. Every action is pinned by commit SHA (the tag is in the comment).
+# One workflow. Its only secret is the brand gate's denylist. Every action is pinned by commit SHA (the tag is in the comment).
 on:
   pull_request:
   push:
@@ -30,11 +30,17 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:coverage
+      # The denylist lives in a repository secret so the public repo never names it. Without it
+      # (forks, or before the secret is set) the gate prints a notice and passes.
       - run: npm run check:brand
+        env:
+          BRAND_DENYLIST: ${{ secrets.BRAND_DENYLIST }}
       - run: npm run test:scripts
       # Generates an app with create-expo, installs it with strict peers, then typechecks, tests
       # and brand-checks the result.
       - run: npm run smoke:template
+        env:
+          BRAND_DENYLIST: ${{ secrets.BRAND_DENYLIST }}
 
   # Pull requests only: judges a dependency change against the Expo SDK's pinned versions and
   # warns when it could cut shipped builds off from OTA updates (fingerprint runtime version).
