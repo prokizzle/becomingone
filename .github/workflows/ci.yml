@@ -23,6 +23,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Reads the lockfile only, so it runs before the install. Not an npm script: the fingerprint
+      # hashes package.json "scripts", and a new one would cut existing builds off from OTA.
+      - run: node scripts/check-licenses.mjs
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
