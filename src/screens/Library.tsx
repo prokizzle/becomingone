@@ -1,22 +1,20 @@
 // Library — course-first browse.
 //
 // Composes the library/* sub-components — top nav, theme chips, course
-// stack, and the horizontal singles strip. The persistent MiniPlayer
-// lives in app/(tabs)/_layout.tsx; this screen just needs to know
-// whether it's visible so the scroll content reserves space for the pill.
+// stack, and the horizontal singles strip. The native player docks its
+// bar above the tab bar; this screen just needs to know whether it's up
+// so the scroll content reserves room for it.
 
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CoverKind } from '../theme/tokens';
-import { Eyebrow, Screen } from '../theme/primitives';
+import { Eyebrow, MINI_PLAYER_BAND, Screen } from '../theme/primitives';
 import { matchesThemeFilter, type ThemeFilter } from './libraryFilters';
 import { CourseRow } from './library/CourseRow';
 import { LibraryNav } from './library/LibraryNav';
 import { LibraryThemeChips } from './library/LibraryThemeChips';
 import { LibrarySingleCard } from './library/LibrarySingleCard';
-
-const MINI_PLAYER_LIFT = 8;
 
 export interface LibraryCourse {
   id: string;
@@ -43,29 +41,23 @@ type Course = LibraryCourse;
 type SingleMeditation = LibrarySingle;
 
 const COURSES: readonly Course[] = [
-  { id: 'foundations', title: 'Foundations', meta: '7 lessons · 62 min', kind: 'grounding', done: 3, total: 7, current: true },
-  { id: 'meeting-parts', title: 'Meeting Your Parts', meta: '12 lessons · 2h 14m', kind: 'partsWork', done: 0, total: 12 },
-  { id: 'unburdening', title: 'Unburdening', meta: '9 lessons · 1h 38m', kind: 'protectors', done: 0, total: 9 },
-  { id: 'self-energy-daily', title: 'Self Energy, Daily', meta: '21 daily practices', kind: 'selfEnergy', done: 0, total: 21 },
+  { id: 'foundations', title: 'Foundations', meta: '7 lessons · 62 min', kind: 'breath', done: 3, total: 7, current: true },
+  { id: 'steady-attention', title: 'Steady Attention', meta: '12 lessons · 2h 14m', kind: 'focus', done: 0, total: 12 },
+  { id: 'body-at-ease', title: 'Body at Ease', meta: '9 lessons · 1h 38m', kind: 'body', done: 0, total: 9 },
+  { id: 'winding-down', title: 'Winding Down', meta: '21 evening practices', kind: 'sleep', done: 0, total: 21 },
 ];
 
 const SINGLES: readonly SingleMeditation[] = [
-  { id: 'finding-self', title: 'Finding Self', duration: '9 min', kind: 'selfEnergy' },
-  { id: 'softening', title: 'Softening', duration: '11 min', kind: 'softening' },
-  { id: 'return', title: 'Return', duration: '7 min', kind: 'integration' },
+  { id: 'three-breaths', title: 'Three Breaths', duration: '9 min', kind: 'breath' },
+  { id: 'softening', title: 'Softening', duration: '11 min', kind: 'body' },
+  { id: 'return', title: 'Return', duration: '7 min', kind: 'focus' },
 ];
-
-export interface LibraryNowPlaying {
-  title: string;
-  meta: string;
-  coverKind: CoverKind;
-  isPlaying: boolean;
-}
 
 interface LibraryProps {
   courses?: readonly LibraryCourse[];
   singles?: readonly LibrarySingle[];
-  nowPlaying?: LibraryNowPlaying;
+  /** True while the native mini player bar is docked over the bottom of the screen. */
+  miniPlayerVisible?: boolean;
   onOpenSearch?: () => void;
   onOpenCourse?: (id: string) => void;
   onOpenSingle?: (id: string) => void;
@@ -74,7 +66,7 @@ interface LibraryProps {
 export function Library({
   courses,
   singles,
-  nowPlaying,
+  miniPlayerVisible = false,
   onOpenSearch,
   onOpenCourse,
   onOpenSingle,
@@ -90,9 +82,7 @@ export function Library({
     matchesThemeFilter(single.kind, filter),
   );
 
-  const scrollBottomPad = nowPlaying
-    ? insets.bottom + 62 + MINI_PLAYER_LIFT + 24
-    : insets.bottom + 24;
+  const scrollBottomPad = insets.bottom + 24 + (miniPlayerVisible ? MINI_PLAYER_BAND : 0);
 
   return (
     <Screen>

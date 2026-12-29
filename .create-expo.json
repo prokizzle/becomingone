@@ -1,0 +1,1 @@
+{ "renamePatterns": ["!**/node_modules", "app.json", "meditation.config.js"] }

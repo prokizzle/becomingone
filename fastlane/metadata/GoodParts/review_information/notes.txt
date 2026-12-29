@@ -1,1 +1,0 @@
-GoodParts is a self-reflection journaling app. AI features generate reflective summaries, patterns, and trends from the user's own journal entries. These features are intended only for wellness and self-reflection and are not diagnosis, treatment, or medical advice. If login is required for review, please use the demo credentials provided in Review Information.

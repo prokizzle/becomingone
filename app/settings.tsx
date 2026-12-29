@@ -1,81 +1,44 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ReactNativeLegal } from 'react-native-legal';
-import * as Sentry from '@sentry/react-native';
-import { BECOMINGONE_DELETION_COPY, clearBecomingOneDevice } from '../src/account/becomingOneDeletion';
-import { BECOMINGONE_RESET_COPY, confirmReset, resetBecomingOneDevice } from '../src/account/becomingOneReset';
-import { confirmDeletion } from '../src/account/deletionDialog';
-import { useAuthUser } from '../src/firebase/auth';
-import { forgetPlayback } from '../src/playback/forgetPlayback';
-import { becomingOnePracticeLog } from '../src/practiceLog/becomingOneLog';
+import { RESET_BUTTON_LABEL, RESET_COPY, RESET_FAILED_COPY, resetDevice } from '../src/device/reset';
+import { appPracticeLog } from '../src/practiceLog/appLog';
 import { Settings } from '../src/screens/Settings';
-import { deleteMyData } from '../src/supabase/deletionClient';
-import { USE_SUPABASE } from '../src/supabase/config';
+import { clearCatalogCache, clearPlayback } from '../src/wiring';
 
 /**
- * Settings (BOI-42, goodparts-emf). Delete my data deletes the anonymous account and clears the
- * phone, then starts onboarding again, as on the day the app was installed. It needs the Supabase
- * backend (the RPC and the session live there), so the Firebase build does not offer it until
- * BOI-20. Start fresh on this phone clears the same phone data and keeps the account; it needs no
- * backend, so every build offers it.
+ * Settings: Start fresh on this phone clears playback, the practice log and the catalog cache, then
+ * returns to Today. It needs no backend. The licenses screen lists the open-source notices.
  */
 export default function SettingsRoute() {
-  const user = useAuthUser();
-  const [deleting, setDeleting] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const busy = deleting || resetting;
 
-  const deviceDeps = {
-    clearLog: () => becomingOnePracticeLog.clearAll(),
-    removeItem: (key: string) => AsyncStorage.removeItem(key),
+  const startFresh = async () => {
+    setResetting(true);
+    try {
+      await resetDevice({
+        clearPlayback,
+        clearLog: () => appPracticeLog.clearAll(),
+        clearCatalogCache,
+      });
+    } catch (err) {
+      console.warn('[reset] clear_device_data_failed', err);
+      Alert.alert(RESET_FAILED_COPY.title, RESET_FAILED_COPY.message);
+      return;
+    } finally {
+      setResetting(false);
+    }
+    // No done dialog: landing on Today is the confirmation.
+    router.replace('/');
   };
 
   const askToReset = () => {
-    if (busy) return;
-    confirmReset({
-      alert: Alert.alert,
-      copy: BECOMINGONE_RESET_COPY,
-      run: async () => {
-        setResetting(true);
-        try {
-          await resetBecomingOneDevice({
-            ...deviceDeps,
-            forgetPlayback: () =>
-              forgetPlayback((event, error) => Sentry.captureException(error, { tags: { area: 'reset', event } })),
-          });
-        } catch (err) {
-          Sentry.captureException(err, { tags: { area: 'reset', event: 'clear_device_data_failed' } });
-          throw err;
-        } finally {
-          setResetting(false);
-        }
-      },
-      onFinished: (ok) => {
-        if (ok) router.replace('/onboarding');
-      },
-    });
-  };
-
-  const askToDelete = () => {
-    const uid = user?.uid;
-    if (!uid || busy) return;
-    confirmDeletion({
-      alert: Alert.alert,
-      copy: BECOMINGONE_DELETION_COPY,
-      run: async () => {
-        setDeleting(true);
-        try {
-          return await deleteMyData(uid, () => clearBecomingOneDevice(deviceDeps));
-        } finally {
-          setDeleting(false);
-        }
-      },
-      onFinished: (result) => {
-        if (result) router.replace('/onboarding');
-      },
-    });
+    if (resetting) return;
+    Alert.alert(RESET_COPY.title, RESET_COPY.message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: RESET_COPY.confirm, style: 'destructive', onPress: () => void startFresh() },
+    ]);
   };
 
   return (
@@ -84,12 +47,7 @@ export default function SettingsRoute() {
       <Settings
         onBack={() => router.back()}
         onOpenLicenses={() => ReactNativeLegal.launchLicenseListScreen('Open-source licenses')}
-        reset={{ label: BECOMINGONE_RESET_COPY.button, onReset: askToReset, disabled: busy }}
-        deletion={
-          USE_SUPABASE
-            ? { label: BECOMINGONE_DELETION_COPY.button, onDelete: askToDelete, disabled: busy || !user }
-            : undefined
-        }
+        reset={{ label: RESET_BUTTON_LABEL, onReset: askToReset, disabled: resetting }}
       />
     </>
   );

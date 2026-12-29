@@ -1,9 +1,13 @@
 import { useMemo } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Course, type CourseData, type Lesson, type LessonStatus } from '../../src/screens/Course';
-import { computeLessonStatuses, useCourseDetail, usePlayedLessonIdsCtx } from '../../src/firebase';
-import type { Course as FirestoreCourse, Meditation } from '../../src/firebase';
-import { coverKindForTheme } from '../../src/theme/coverFromTheme';
+import type { Course as CatalogCourse, Meditation } from '@prokizzle/meditation-catalog';
+import { useCourseDetail } from '../../src/data/catalogHooks';
+import { computeLessonStatuses } from '../../src/data/progress';
+import { usePlayedLessonIds } from '../../src/practiceLog/PlayedLessonsProvider';
+import config from '../../meditation.config';
+import { beginSession } from '../../src/player/beginSession';
+import { coverKeyForTheme } from '../../src/theme/themes';
 
 function meditationToLesson(m: Meditation, status: LessonStatus): Lesson {
   const minutes = Math.max(1, Math.round(m.duration / 60));
@@ -16,12 +20,12 @@ function meditationToLesson(m: Meditation, status: LessonStatus): Lesson {
 }
 
 function mapToCourseData(
-  course: FirestoreCourse,
+  course: CatalogCourse,
   meditations: readonly Meditation[],
   playedLessonIds: ReadonlySet<string>,
 ): CourseData {
-  // Status is derived from the user's reflections — lessons they've
-  // reflected on are 'done', the first unreflected is 'current', and
+  // Status is derived from the practice log — finished lessons are
+  // 'done', the first unfinished is 'current', and
   // everything after the current is 'lock'.
   const statuses = computeLessonStatuses(
     meditations.map((m) => m.id),
@@ -37,13 +41,13 @@ function mapToCourseData(
     id: course.id,
     eyebrow: 'Course',
     title: course.title,
-    author: 'BecomingOne',
+    author: config.app.name,
     totalLessons: meditations.length,
     totalMinutes,
     description:
       course.description ??
       'A grounded series of practices for noticing what arises and meeting it with curiosity.',
-    coverKind: coverKindForTheme(meditations[0]?.theme, course.id),
+    coverKind: coverKeyForTheme(meditations[0]?.theme, course.id),
     lessons,
   };
 }
@@ -52,16 +56,12 @@ export default function CourseRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const detail = useCourseDetail(id);
-  const playedResult = usePlayedLessonIdsCtx();
-  const playedLessonIds = useMemo<ReadonlySet<string>>(
-    () => (playedResult.status === 'ready' ? playedResult.data : new Set<string>()),
-    [playedResult],
-  );
+  const playedLessonIds = usePlayedLessonIds();
 
   const courseData = useMemo<CourseData | undefined>(() => {
     if (detail.status !== 'ready') return undefined;
-    if (detail.data.meditations.length === 0) return undefined;
-    return mapToCourseData(detail.data.course, detail.data.meditations, playedLessonIds);
+    if (detail.data.lessons.length === 0) return undefined;
+    return mapToCourseData(detail.data.course, detail.data.lessons, playedLessonIds);
   }, [detail, playedLessonIds]);
 
   return (
@@ -69,7 +69,7 @@ export default function CourseRoute() {
       courseId={id}
       course={courseData}
       onBack={() => router.back()}
-      onOpenLesson={(lessonId) => router.push(`/player/${lessonId}`)}
+      onOpenLesson={(lessonId) => void beginSession(lessonId)}
     />
   );
 }

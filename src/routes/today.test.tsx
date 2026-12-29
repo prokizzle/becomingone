@@ -1,4 +1,4 @@
-// Home's top nav (BOI-33): the gear opens Settings. The account button went with sign-in (BOI-42).
+// Home's top nav: the gear opens Settings.
 import React from 'react';
 
 import TodayRoute from '../../app/(tabs)/index';
@@ -13,25 +13,22 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: (href: string) => mo
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-jest.mock('../playback/store', () => ({ usePlaybackStore: () => undefined }));
-jest.mock('../playback/selectors', () => ({
-  selectHasActiveSession: jest.fn(),
-  selectNowPlaying: jest.fn(),
-  selectSessionMeta: jest.fn(),
-}));
-jest.mock('../firebase', () => ({
-  pickTodayCardData: jest.fn(),
+jest.mock('../wiring', () => ({ playbackStore: () => undefined }));
+jest.mock('../player/beginSession', () => ({ beginSession: jest.fn() }));
+jest.mock('../player/controls', () => ({ sessionControls: {} }));
+jest.mock('../data/catalogHooks', () => ({
   useCourses: () => ({ status: 'loading' }),
   useMeditations: () => ({ status: 'loading' }),
-  usePlayedLessonIdsCtx: () => ({ status: 'loading' }),
 }));
-jest.mock('../theme/coverFromTheme', () => ({ coverKindForTheme: jest.fn() }));
+jest.mock('../data/progress', () => ({ pickTodayCardData: jest.fn() }));
+jest.mock('../practiceLog/PlayedLessonsProvider', () => ({ usePlayedLessonIds: () => new Set<string>() }));
+jest.mock('../theme/themes', () => ({ coverKeyForTheme: jest.fn() }));
 
 beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('Today route top nav (BOI-33)', () => {
+describe('Today route top nav', () => {
   it('opens Settings from the gear', async () => {
     const screen = await render(<TodayRoute />);
     await press(getByLabel(screen, 'Settings'));

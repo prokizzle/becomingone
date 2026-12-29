@@ -16,6 +16,7 @@ import { AmbientToggle } from './player/AmbientToggle';
 import { Scrubber } from './player/Scrubber';
 import { TransportControls } from './player/TransportControls';
 import { EndSessionButton } from './player/EndSessionButton';
+import config from '../../meditation.config';
 
 export interface LessonContent {
   id: string;
@@ -30,17 +31,15 @@ export interface LessonContent {
   totalSeconds: number;
 }
 
-// Static Foundations · Lesson 4 content per design. Real lookup via lessonId
-// when the content layer ships.
+// Static sample content for previews, shown when no lesson is passed.
 const LESSON_FALLBACK: LessonContent = {
-  id: 'meeting-protector',
-  eyebrow: 'Now Playing · Lesson 4',
-  title: 'Meeting a Protector',
-  author: 'Susanna Holt',
+  id: 'sample-lesson',
+  eyebrow: 'Now Playing',
+  title: 'Arriving',
+  author: 'Your guide',
   course: 'Foundations',
-  coverKind: 'partsWork',
-  mantra:
-    '“Behind every protector is a part that’s been working hard to keep you safe.”',
+  coverKind: config.defaultCover,
+  mantra: '“Let the breath come and go on its own.”',
   elapsedSeconds: 4 * 60 + 48,
   totalSeconds: 14 * 60,
 };
@@ -61,24 +60,12 @@ export interface PlayerAmbientController {
   onToggle: () => void;
 }
 
-/**
- * The session's length, changeable while it plays (SAT-144, Shanks). `recordedSeconds` is the
- * recording's own length; `minutes` the chosen length, null as recorded.
- */
-export interface PlayerSessionLengthController {
-  recordedSeconds: number;
-  minutes: number | null;
-  onChange: (minutes: number | null) => void;
-}
-
 export interface PlayerProps {
   status?: 'loading' | 'ready' | 'error';
   lessonId?: string;
-  // Pass `undefined` to render the static "Meeting a Protector" sample
-  // (default for previews); pass real data to render that.
+  // Pass `undefined` to render the static sample (default for previews);
+  // pass real data to render that.
   lesson?: LessonContent;
-  // 'talk' (SAT-130, Shanks) when the session is a talk; a meditation leaves it unset.
-  kind?: 'talk';
   // When provided, the Player is fully controlled. When omitted, the
   // screen falls back to local visual-only state seeded from the
   // lesson's elapsedSeconds.
@@ -90,8 +77,6 @@ export interface PlayerProps {
   onMore?: () => void;
   // Optional explicit "End session". When omitted the link is hidden.
   onEndSession?: () => void;
-  // Optional session-length control (SAT-144). Omitted for talks and single-chunk sessions.
-  sessionLength?: PlayerSessionLengthController;
 }
 
 export function Player({

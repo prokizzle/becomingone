@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { BO, type CoverKind } from '../../theme/tokens';
+import { BO, type CoverKind, withAlpha } from '../../theme/tokens';
 import { Cover, Eyebrow, Sans, Serif } from '../../theme/primitives';
 
 interface PlayerHeroProps {
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     padding: 15,
     paddingLeft: 18,
     borderRadius: 14,
-    backgroundColor: 'rgba(160,114,89,0.08)',
+    backgroundColor: withAlpha(BO.primary, 0.08),
     borderLeftWidth: 3,
     borderLeftColor: BO.primary,
   },

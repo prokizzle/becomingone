@@ -1,4 +1,4 @@
-import { clampProgress, formatClock } from '../../playback/utils';
+import { clampProgress, formatClock } from '@prokizzle/meditation-playback';
 
 /** Horizontal travel (pt) past which a drag that started on the scrubber becomes a scrub. */
 export const SCRUB_LOCK_SLOP = 4;

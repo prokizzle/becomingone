@@ -1,4 +1,4 @@
-// The slice of react-test-renderer's API the component tests use (BOI-33). The package is a
+// The slice of react-test-renderer's API the component tests use. The package is a
 // devDependency already; its @types package is not, and adding one would change the lockfile.
 declare module 'react-test-renderer' {
   import type { ReactElement } from 'react';

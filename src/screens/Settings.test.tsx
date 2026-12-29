@@ -11,24 +11,20 @@ jest.mock('react-native-safe-area-context', () => ({
 const noop = () => undefined;
 
 describe('Settings screen', () => {
-  it('a locked Start fresh and a locked Delete are shown but do nothing', async () => {
+  it('a locked Start fresh is shown but does nothing', async () => {
     const onReset = jest.fn();
-    const onDelete = jest.fn();
     const screen = await render(
       <Settings
         onBack={noop}
         onOpenLicenses={noop}
         reset={{ label: 'Start fresh on this phone', onReset, disabled: true }}
-        deletion={{ label: 'Delete my data', onDelete, disabled: true }}
       />,
     );
     expect(queryAllByText(screen, 'Start fresh on this phone')).toHaveLength(0);
-    expect(queryAllByText(screen, 'Delete my data')).toHaveLength(0);
     expect(onReset).not.toHaveBeenCalled();
-    expect(onDelete).not.toHaveBeenCalled();
   });
 
-  it('shows only the licenses when neither action is offered', async () => {
+  it('shows only the licenses when Start fresh is not offered', async () => {
     const onOpenLicenses = jest.fn();
     const screen = await render(<Settings onBack={noop} onOpenLicenses={onOpenLicenses} />);
     expect(queryAllByText(screen, 'Start fresh on this phone')).toHaveLength(0);

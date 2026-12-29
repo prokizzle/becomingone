@@ -4,9 +4,10 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BO } from '../../theme/tokens';
+import { BO, withAlpha } from '../../theme/tokens';
 import { Cover, INTER_FACE, PrimaryButton, Serif } from '../../theme/primitives';
 import type { HomeTodayPractice } from '../Home';
+import config from '../../../meditation.config';
 
 interface HomeTodayCardProps {
   practice?: HomeTodayPractice;
@@ -27,9 +28,9 @@ export function HomeTodayCard({ practice, onBeginSession }: HomeTodayCardProps) 
   return (
     <View style={styles.card}>
       <View style={styles.cardHero}>
-        <Cover kind={practice?.coverKind ?? 'grounding'} width="100%" height={172} radius={0} />
+        <Cover kind={practice?.coverKind ?? config.defaultCover} width="100%" height={172} radius={0} />
         <LinearGradient
-          colors={['rgba(40,24,14,0.28)', 'transparent', 'transparent', 'rgba(40,24,14,0.32)']}
+          colors={[withAlpha(BO.scrim, 0.28), 'transparent', 'transparent', withAlpha(BO.scrim, 0.32)]}
           locations={[0, 0.38, 0.64, 1]}
           style={StyleSheet.absoluteFill}
         />

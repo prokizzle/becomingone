@@ -5,6 +5,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 import type { IconName } from './Icon';
 import { Icon } from './Icon';
+import { BO, withAlpha } from './tokens';
 
 export interface GlassButtonProps {
   name: IconName;
@@ -51,7 +52,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.22)',
     borderWidth: 0.5,
     borderColor: 'rgba(255,255,255,0.35)',
-    shadowColor: 'rgba(40,24,14,0.18)',
+    shadowColor: withAlpha(BO.scrim, 0.18),
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 1,
     shadowRadius: 10,

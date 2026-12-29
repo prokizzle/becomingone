@@ -1,4 +1,4 @@
-// SF-Symbol-style icon set, ported from bo-kit.jsx.
+// SF-Symbol-style icon set, ported from a design kit.
 // 1.6–1.8px rounded strokes. react-native-svg under the hood so it scales cleanly.
 
 import type React from 'react';
@@ -146,15 +146,6 @@ export function Icon({ name, size = 22, color = BO.text, strokeWidth = 1.7, styl
     case 'home': {
       return svg(<Path {...stroke} d="M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5" />);
     }
-    case 'parts': {
-      return svg(
-        <>
-          <Circle cx={7} cy={7.5} r={3} {...stroke} />
-          <Circle cx={17} cy={7.5} r={3} {...stroke} />
-          <Circle cx={12} cy={16.5} r={3} {...stroke} />
-        </>
-      );
-    }
     case 'link': {
       return svg(
         <>
@@ -191,6 +182,14 @@ export function Icon({ name, size = 22, color = BO.text, strokeWidth = 1.7, styl
         <>
           <Circle cx={12} cy={12} r={8.5} {...stroke} />
           <Path {...stroke} d="M12 7v5.2l3.4 2" />
+        </>
+      );
+    }
+    case 'calendar': {
+      return svg(
+        <>
+          <Rect x={4} y={5.5} width={16} height={14.5} rx={2.5} {...stroke} />
+          <Path {...stroke} d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
         </>
       );
     }

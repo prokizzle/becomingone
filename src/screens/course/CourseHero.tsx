@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BO, type CoverKind } from '../../theme/tokens';
+import { BO, type CoverKind, withAlpha } from '../../theme/tokens';
 import { Cover, GlassButton, Serif } from '../../theme/primitives';
 
 interface CourseHeroProps {
@@ -37,7 +37,7 @@ export function CourseHero({
       <Cover kind={coverKind} width="100%" height={300} radius={0} />
       <LinearGradient
         colors={[
-          'rgba(40,24,14,0.32)',
+          withAlpha(BO.scrim, 0.32),
           'transparent',
           'transparent',
           `${BO.bg}cc`,

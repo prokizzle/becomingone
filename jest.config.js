@@ -4,15 +4,10 @@
  *   - components: React Native component and route tests (`*.test.tsx`) on the jest-expo iOS
  *     preset, which handles React Native's Flow sources. They render with react-test-renderer
  *     (already a devDependency) through src/testing/render.testutil.tsx; @testing-library/react-native
- *     v14 needs the `test-renderer` peer, which is not in the lockfile (BOI-33).
+ *     v14 needs the `test-renderer` peer, which is not in the lockfile.
  */
 const moduleNameMapper = {
   '^@/(.*)$': '<rootDir>/$1',
-  // src/supabase/config.ts imports react-native-url-polyfill/auto at module
-  // load; the real module reads react-native's Platform.Version (undefined
-  // under Jest) and throws. jsdom already provides a global URL, so map the
-  // auto-polyfill to a no-op. Only affects tests that transitively load config.
-  '^react-native-url-polyfill/auto$': '<rootDir>/__mocks__/react-native-url-polyfill-auto.js',
 };
 
 /** @type {import('jest').Config} */
@@ -38,17 +33,13 @@ module.exports = {
       testMatch: ['<rootDir>/src/**/*.test.tsx'],
     },
   ],
+  // V8 coverage: the Babel instrumenter fails on files no test loads (the unit project's dynamic-import
+  // plugin needs a modules transform) and reports them as empty.
+  coverageProvider: 'v8',
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     '!src/**/*.test.*',
     '!src/**/*.testutil.*',
-    // Supabase network glue is integration-shaped (native client construction +
-    // module-load env throw), not pure units — tested via the typed mappers and
-    // manual smoke. Mirrors goodparts excluding src/supabase/config.ts.
-    '!src/supabase/config.ts',
-    '!src/supabase/content.ts',
-    '!src/supabase/reflections.ts',
-    '!src/supabase/auth.ts',
   ],
   coverageThreshold: {
     global: {
@@ -57,29 +48,8 @@ module.exports = {
       functions: 11,
       lines: 13,
     },
-    // The session bind, Shanks (GOO-1009) and BecomingOne (BOI-24): held to 100% like GoodParts' copies.
-    './src/navigation/launchAuth.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/jwtClaims.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/launchBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/sessionBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/appSessionBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/supabase/signInActivity.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The per-catalog app bind (BOI-33).
-    './src/supabase/catalogBind.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The account folder: Delete my data and its dialogs (SAT-139, BOI-42), and the playback hold.
-    './src/account/': { statements: 100, branches: 100, functions: 100, lines: 100 },
     './src/screens/Settings.tsx': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The first-launch onboarding gate (BOI-33).
-    './src/state/onboardingGate.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    './src/navigation/OnboardingGate.tsx': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The practice-log switch and the device log: practice data stays on the phone (SAT-135, BOI-42).
+    // The practice-log switch and the device log: practice data stays on the phone.
     './src/practiceLog/': { statements: 100, branches: 100, functions: 100, lines: 100 },
-    // The Sentry content scrubber and its wiring (BOI-25), held to 100% like the GoodParts copy.
-    './src/observability/': {
-      statements: 100,
-      branches: 100,
-      functions: 100,
-      lines: 100,
-    },
   },
 };

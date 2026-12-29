@@ -1,12 +1,12 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
-import { View, type ColorValue } from 'react-native';
+import { MeditationPlayer } from '@prokizzle/expo-meditation-player';
+import { Tabs, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
+import type { ColorValue } from 'react-native';
+import { TAB_BAR_HEIGHT } from '../../src/navigation/tabBar';
 import { INTER_FACE } from '../../src/theme/primitives';
 import { BO } from '../../src/theme/tokens';
 import type { IconName } from '../../src/theme/Icon';
 import { Icon } from '../../src/theme/Icon';
-import { MiniPlayerHost } from '../../src/playback/MiniPlayerHost';
-import { OnboardingGate } from '../../src/navigation/OnboardingGate';
 
 interface TabIconProps {
   name: IconName;
@@ -29,63 +29,55 @@ function TabIcon({ name, color, focused }: TabIconProps) {
 }
 
 export default function TabLayout() {
+  // The mini player is native: src/player/useNativePlayerDock docks it above these tabs. On Android
+  // the bar is lifted by the tab bar height while the tabs are on screen, and drops to the bottom on
+  // a root Stack screen without them. Both calls are no-ops on iOS.
+  useFocusEffect(
+    useCallback(() => {
+      MeditationPlayer.setBottomOffset(TAB_BAR_HEIGHT);
+      return () => MeditationPlayer.setBottomOffset(0);
+    }, []),
+  );
   return (
-    // `/` matches (tabs)/index, so launch decides here whether a fresh install sees onboarding
-    // first (BOI-33; see src/state/onboardingGate.ts).
-    <OnboardingGate>
-      {/* Flex wrapper so MiniPlayerHost can render absolutely above the tabs. Modal routes
-          (Player, Reflection) are pushed from the root Stack — they cover this wrapper entirely,
-          so the MiniPlayer is automatically hidden whenever the Player is open. */}
-      <View style={{ flex: 1 }}>
-        <Tabs
-          screenOptions={{
-            headerShown: false,
-            tabBarActiveTintColor: BO.primary,
-            tabBarInactiveTintColor: BO.textTer,
-            tabBarStyle: {
-              backgroundColor: BO.tabBarBg,
-              borderTopWidth: 0.5,
-              borderTopColor: BO.line,
-              height: 76,
-              paddingTop: 8,
-            },
-            tabBarLabelStyle: {
-              fontFamily: INTER_FACE['600'],
-              fontSize: 10.5,
-            },
-          }}
-        >
-          <Tabs.Screen
-            name="index"
-            options={{
-              title: 'Today',
-              tabBarIcon: (props) => <TabIcon name="home" color={props.color} focused={props.focused} />,
-            }}
-          />
-          <Tabs.Screen
-            name="library"
-            options={{
-              title: 'Library',
-              tabBarIcon: (props) => <TabIcon name="book" color={props.color} focused={props.focused} />,
-            }}
-          />
-          <Tabs.Screen
-            name="parts"
-            options={{
-              title: 'Parts',
-              tabBarIcon: (props) => <TabIcon name="parts" color={props.color} focused={props.focused} />,
-            }}
-          />
-          <Tabs.Screen
-            name="you"
-            options={{
-              title: 'You',
-              tabBarIcon: (props) => <TabIcon name="person" color={props.color} focused={props.focused} />,
-            }}
-          />
-        </Tabs>
-        <MiniPlayerHost />
-      </View>
-    </OnboardingGate>
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: BO.primary,
+        tabBarInactiveTintColor: BO.textTer,
+        tabBarStyle: {
+          backgroundColor: BO.tabBarBg,
+          borderTopWidth: 0.5,
+          borderTopColor: BO.line,
+          height: TAB_BAR_HEIGHT,
+          paddingTop: 8,
+        },
+        tabBarLabelStyle: {
+          fontFamily: INTER_FACE['600'],
+          fontSize: 10.5,
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Today',
+          tabBarIcon: (props) => <TabIcon name="home" color={props.color} focused={props.focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="library"
+        options={{
+          title: 'Library',
+          tabBarIcon: (props) => <TabIcon name="book" color={props.color} focused={props.focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: 'History',
+          tabBarIcon: (props) => <TabIcon name="calendar" color={props.color} focused={props.focused} />,
+        }}
+      />
+    </Tabs>
   );
 }

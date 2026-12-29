@@ -1,8 +1,9 @@
-import { matchesThemeFilter, THEME_FILTERS, type ThemeFilter } from './libraryFilters';
+import config from '../../meditation.config';
+import { matchesThemeFilter, THEME_FILTERS } from './libraryFilters';
 
 describe('THEME_FILTERS', () => {
-  it('has 7 entries', () => {
-    expect(THEME_FILTERS).toHaveLength(7);
+  it('has All plus one chip per configured theme', () => {
+    expect(THEME_FILTERS).toHaveLength(config.themes.length + 1);
   });
 
   it('starts with All', () => {
@@ -11,41 +12,23 @@ describe('THEME_FILTERS', () => {
 });
 
 describe('matchesThemeFilter', () => {
-  it('returns true for All filter regardless of kind', () => {
-    expect(matchesThemeFilter('hero', 'All')).toBe(true);
-    expect(matchesThemeFilter('grounding', 'All')).toBe(true);
-    expect(matchesThemeFilter('partsWork', 'All')).toBe(true);
+  it('returns true for All filter regardless of cover', () => {
+    expect(matchesThemeFilter(config.defaultCover, 'All')).toBe(true);
+    expect(matchesThemeFilter('no-such-cover', 'All')).toBe(true);
   });
 
-  it('matches Grounding → grounding', () => {
-    expect(matchesThemeFilter('grounding', 'Grounding')).toBe(true);
-    expect(matchesThemeFilter('hero', 'Grounding')).toBe(false);
-  });
-
-  it('matches Parts Work → partsWork', () => {
-    expect(matchesThemeFilter('partsWork', 'Parts Work')).toBe(true);
-    expect(matchesThemeFilter('protectors', 'Parts Work')).toBe(false);
-  });
-
-  it('matches Protectors → protectors', () => {
-    expect(matchesThemeFilter('protectors', 'Protectors')).toBe(true);
-  });
-
-  it('matches Self Energy → selfEnergy', () => {
-    expect(matchesThemeFilter('selfEnergy', 'Self Energy')).toBe(true);
-  });
-
-  it('matches Softening → softening', () => {
-    expect(matchesThemeFilter('softening', 'Softening')).toBe(true);
-  });
-
-  it('matches Integration → integration', () => {
-    expect(matchesThemeFilter('integration', 'Integration')).toBe(true);
-  });
-
-  it('all ThemeFilter values work without throwing', () => {
-    for (const filter of THEME_FILTERS) {
-      expect(() => matchesThemeFilter('hero', filter as ThemeFilter)).not.toThrow();
+  it('matches each theme chip to its own cover only', () => {
+    for (const theme of config.themes) {
+      expect(matchesThemeFilter(theme.cover, theme.label)).toBe(true);
+      for (const other of config.themes) {
+        if (other.cover !== theme.cover) {
+          expect(matchesThemeFilter(other.cover, theme.label)).toBe(false);
+        }
+      }
     }
+  });
+
+  it('matches nothing for a chip the config does not know', () => {
+    expect(matchesThemeFilter(config.defaultCover, 'No Such Chip')).toBe(false);
   });
 });
