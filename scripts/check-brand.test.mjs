@@ -53,15 +53,23 @@ test('IFS terms match whole words only', () =>
     (dir) => assert.deepEqual(checkBrand(dir), []),
   ));
 
-test('node_modules, build output, .git and docs/superpowers are skipped', () =>
+test('node_modules, build output, .git and the .docs history are skipped', () =>
   withDir(
     {
       'node_modules/x/a.js': 'becomingone',
       'dist/a.js': 'becomingone',
       '.git/x': 'becomingone',
-      'docs/superpowers/plan.md': 'becomingone',
+      '.docs/plans/plan.md': 'becomingone',
     },
     (dir) => assert.deepEqual(checkBrand(dir), []),
+  ));
+
+test('docs outside .docs are scanned: they ship in every generated app', () =>
+  withDir({ 'docs/superpowers/plan.md': 'becomingone\n' }, (dir) =>
+    assert.deepEqual(
+      checkBrand(dir).map((h) => h.file),
+      ['docs/superpowers/plan.md'],
+    ),
   ));
 
 test('the CLI exits 1 with a hit and 0 when clean', async () => {

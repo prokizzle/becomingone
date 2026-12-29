@@ -75,6 +75,8 @@ function plugins(): ExpoConfig['plugins'] {
         healthUpdateUsageDescription: meditation.health.updateUsage,
       },
     ],
+    // Last: strips the dev launcher's local-network keys from store builds (see the file).
+    './plugins/withoutDevLauncherNetworkKeys',
   ];
 }
 

@@ -34,8 +34,12 @@ export const FORBIDDEN_TERMS = [
 const SKIPPED_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', 'Derived', 'Pods', '.superpowers', '.opencode', '.gradle', '.expo', 'coverage', 'ios', 'android']);
 /** The gate and its test must spell the banned names out. */
 const SELF_FILES = new Set(['scripts/check-brand.mjs', 'scripts/check-brand.test.mjs']);
-/** The plan and spec record the history decisions and name the old app, so they are not scanned. */
-const HISTORY_DIR = 'docs/superpowers/';
+/**
+ * The build plan records the history decisions and names the old app, so it is not scanned. It
+ * never ships in a generated app: create-expo drops dot paths when it extracts a GitHub template,
+ * and scripts/init.mjs deletes .docs/ for projects started with "Use this template".
+ */
+const HISTORY_DIR = '.docs/';
 
 function walk(root, dir = root) {
   const out = [];

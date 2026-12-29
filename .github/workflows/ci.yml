@@ -23,6 +23,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Reads the lockfile only, so it runs before the install. Not an npm script: the fingerprint
+      # hashes package.json "scripts", and a new one would cut existing builds off from OTA.
+      - run: node scripts/check-licenses.mjs
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
@@ -32,6 +35,43 @@ jobs:
       # Generates an app with create-expo, installs it with strict peers, then typechecks, tests
       # and brand-checks the result.
       - run: npm run smoke:template
+
+  # Pull requests only: judges a dependency change against the Expo SDK's pinned versions and
+  # warns when it could cut shipped builds off from OTA updates (fingerprint runtime version).
+  deps:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The gate reads package.json at the base commit.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      # Installs the BASE branch's lockfile, not the pull request's, for the base SDK's pins
+      # (node_modules/expo/bundledNativeModules.json) and semver. A pull request whose dependency
+      # set npm cannot resolve then still gets the gate's reason before npm's error.
+      # --ignore-scripts: nothing installed here runs, it is only read.
+      - name: Install the base branch's dependencies
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git checkout "$BASE_SHA" -- package.json package-lock.json
+          npm ci --ignore-scripts
+          git checkout HEAD -- package.json package-lock.json
+      # A direct node call, not an npm script: package.json "scripts" is a fingerprint input. On
+      # an expo major bump it runs `npm pack` to read the new SDK's pins, so it needs the registry.
+      - name: Check the dependency change against the SDK baseline
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-dependency-bump.mjs "$BASE_SHA"
+      # After the gate, so its reason prints before npm's raw error. Checks that package.json and
+      # package-lock.json agree without touching the tree.
+      - name: Check the pull request's dependency set resolves
+        run: npm ci --dry-run
 
   ios:
     runs-on: macos-latest

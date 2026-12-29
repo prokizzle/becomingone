@@ -28,12 +28,15 @@ npm install
 npm run init -- --name "My App" --id com.me.myapp
 ```
 
-`init` replaces the placeholders in `app.json` and `meditation.config.js` and deletes the two
-files only `create-expo-app` needs (`.create-expo.json`, `gitignore`).
+`init` replaces the placeholders in `app.json` and `meditation.config.js`, deletes the two
+files only `create-expo-app` needs (`.create-expo.json`, `gitignore`), and deletes `.docs/`,
+which holds the template's own build notes.
 
 ## Run it
 
-This app uses native modules, so Expo Go does not work. Build a development client:
+This app uses native modules, so Expo Go does not work, and it has no web build: it targets
+iOS and Android only. `create-expo-app` lists `npm run web` among its next steps for every
+template; this template has no `web` script, so ignore that line. Build a development client:
 
 ```bash
 npx expo run:ios       # needs Xcode and CocoaPods

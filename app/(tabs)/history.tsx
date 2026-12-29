@@ -5,6 +5,7 @@ import { appPracticeLog } from '../../src/practiceLog/appLog';
 import type { StoredSession } from '../../src/practiceLog/deviceLog';
 import { History } from '../../src/screens/History';
 import { buildCalendar, computeStats, recentEntries } from '../../src/screens/historyData';
+import { useLocalDay } from '../../src/time/useLocalDay';
 
 /** How many sessions the Recent list shows. */
 const RECENT_COUNT = 5;
@@ -20,6 +21,8 @@ export default function HistoryRoute() {
   const sessions = useLoggedSessions();
   const meditationsResult = useMeditations();
   const singlesResult = useSingleMeditations();
+  // The tab stays mounted: the day in the deps makes the streak and today's cell turn at midnight.
+  const today = useLocalDay();
 
   const titles = useMemo(() => {
     const map = new Map<string, string>();
@@ -29,6 +32,7 @@ export default function HistoryRoute() {
     return map;
   }, [meditationsResult, singlesResult]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `today` re-runs this at local midnight; the body reads the clock.
   const props = useMemo(() => {
     const now = new Date();
     return {
@@ -36,7 +40,7 @@ export default function HistoryRoute() {
       calendar: buildCalendar(sessions, now),
       recent: recentEntries(sessions, (id) => titles.get(id), RECENT_COUNT),
     };
-  }, [sessions, titles]);
+  }, [sessions, titles, today]);
 
   return <History {...props} onOpenSettings={() => router.push('/settings')} />;
 }

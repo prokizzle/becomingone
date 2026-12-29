@@ -12,6 +12,7 @@
       "src/**",
       "app/**",
       "scripts/**",
+      "plugins/**",
       "!**/node_modules",
       "!**/__tests__/fixtures"
     ]

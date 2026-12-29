@@ -14,7 +14,8 @@ backend: practice history stays on the phone in AsyncStorage. People start from 
 - `meditation.config.js` is the one place for app identity and look: name, slug, scheme,
   bundle ids, `storageNamespace` (prefix of every storage key), colors, font family names,
   covers, themes, catalog and Health strings. Its type is `src/config/types.ts`.
-- `app.config.ts` builds the Expo config from it. `app.json` stays minimal.
+- `app.config.ts` builds the Expo config from it. `app.json` stays minimal. Local config
+  plugins live in `plugins/` as plain CommonJS; `withoutDevLauncherNetworkKeys` stays last.
 - `src/theme/tokens.ts` exports `BO` (palette and fonts from the config) and `withAlpha`.
   `src/theme/themes.ts` maps catalog themes to covers, labels and Library filters.
 - Fonts load from fixed file names in `assets/fonts/` through `src/theme/fonts.ts`.
@@ -27,6 +28,15 @@ backend: practice history stays on the phone in AsyncStorage. People start from 
   renaming for GitHub-template users. The placeholder tokens are `Hello App Display Name`,
   `HelloWorld`, `helloworld` and `com.example.helloworld`. Keep them in `app.json` and
   `meditation.config.js`; update both mechanisms before adding them anywhere else.
+- Internal build docs (plans, specs) go in `.docs/`, which the brand gate also skips; never in
+  `docs/`, which ships. Both ways to start a project keep `.docs/` out: create-expo extracts a
+  GitHub template without dot paths (only `.create-expo.json` is let through), and "Use this
+  template" copies every file, so `scripts/init.mjs` deletes `.docs/`. Other dot folders are
+  dropped only on the create-expo path. `smoke:template` mirrors the create-expo extraction and
+  fails if `.docs` or `docs/superpowers` ship; `init.test.mjs` checks that init removes `.docs`.
+- create-expo writes the package.json `name` itself, lowercased from the project folder, and
+  keeps the folder's spelling as the `app.json` display name. Its "npm run web" next step is
+  printed for every template; this one has no web build.
 
 ## Commands
 
@@ -38,7 +48,13 @@ npm run lint                # Biome
 npm run check:brand         # no names from the app this was cut from
 npm run test:scripts        # node --test on scripts/*.test.mjs
 npm run smoke:template      # generate an app with create-expo, install, typecheck, test
+node scripts/check-licenses.mjs                    # lockfile licenses against the allowlist
+node scripts/check-dependency-bump.mjs <base-ref>  # dependency change vs the Expo SDK's pins
 ```
+
+The last two are not npm scripts on purpose: the fingerprint (`fingerprint.config.cjs`, preset
+`strict`) hashes package.json `scripts`, so adding one changes the runtime version and cuts
+shipped builds off from OTA updates. Run new tooling with `node` directly, as CI does.
 
 ## Conventions
 

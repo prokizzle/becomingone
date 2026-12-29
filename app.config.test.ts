@@ -120,3 +120,98 @@ describe('app.config.ts', () => {
     expect(config.extra ?? {}).not.toHaveProperty('eas');
   });
 });
+
+// The dev launcher (expo-dev-client) adds a local-network usage string and the `_expo._tcp`
+// Bonjour service to Info.plist at prebuild. Store builds must not carry them, or App Review asks
+// what the app wants with the local network. These tests run the Info.plist mods the way prebuild
+// does: the app's plugins first, then expo-dev-client, which prebuild adds on its own.
+describe('dev launcher network keys', () => {
+  const PLUGIN = './plugins/withoutDevLauncherNetworkKeys';
+  const DEV_LAUNCHER_TEXT =
+    'Expo Dev Launcher uses the local network to discover and connect to development servers running on your computer.';
+
+  type Plist = Record<string, unknown>;
+  type ModConfig = ExpoConfig & { mods?: { ios?: { infoPlist?: (c: unknown) => Promise<{ modResults: Plist }> } } };
+
+  async function prebuildInfoPlist(profile: string | undefined, start: Plist = {}): Promise<Plist> {
+    const { withPlugins } = require('expo/config-plugins') as {
+      withPlugins: (c: ModConfig, p: unknown[]) => ModConfig;
+    };
+    const saved = process.env.EAS_BUILD_PROFILE;
+    if (profile === undefined) delete process.env.EAS_BUILD_PROFILE;
+    else process.env.EAS_BUILD_PROFILE = profile;
+    try {
+      const base = { ...build(), _internal: { projectRoot: __dirname } } as ModConfig;
+      const ours = ((base.plugins ?? []) as PluginEntry[]).filter((p) => p === PLUGIN);
+      const withOurs = withPlugins(base, ours);
+      const config = withPlugins(withOurs, ['expo-dev-client']);
+      const result = await config.mods!.ios!.infoPlist!({
+        ...config,
+        modResults: JSON.parse(JSON.stringify(start)) as Plist,
+        modRequest: { platform: 'ios', modName: 'infoPlist', projectRoot: __dirname, introspect: true },
+      });
+      return result.modResults;
+    } finally {
+      if (saved === undefined) delete process.env.EAS_BUILD_PROFILE;
+      else process.env.EAS_BUILD_PROFILE = saved;
+    }
+  }
+
+  it('lists the strip plugin last, after every plugin that could add the keys', () => {
+    expect(pluginNames(build()).at(-1)).toBe(PLUGIN);
+  });
+
+  it.each(['production', 'preview'])('leaves both keys out of a %s build', async (profile) => {
+    const plist = await prebuildInfoPlist(profile);
+    expect(plist).not.toHaveProperty('NSLocalNetworkUsageDescription');
+    expect(plist).not.toHaveProperty('NSBonjourServices');
+  });
+
+  it.each(['development', 'development-testflight'])('keeps both keys in a %s build', async (profile) => {
+    const plist = await prebuildInfoPlist(profile);
+    expect(plist.NSLocalNetworkUsageDescription).toBe(DEV_LAUNCHER_TEXT);
+    expect(plist.NSBonjourServices).toEqual(['_expo._tcp']);
+  });
+
+  it('keeps both keys in a local prebuild with no EAS profile', async () => {
+    const plist = await prebuildInfoPlist(undefined);
+    expect(plist.NSBonjourServices).toEqual(['_expo._tcp']);
+  });
+
+  it('keeps Bonjour services and a usage string the app adds itself', async () => {
+    const own = { NSLocalNetworkUsageDescription: 'Finds your speaker.', NSBonjourServices: ['_cast._tcp'] };
+    expect(await prebuildInfoPlist('production', own)).toEqual(expect.objectContaining(own));
+  });
+});
+
+describe('devClientProfiles', () => {
+  const { devClientProfiles } = require('./plugins/withoutDevLauncherNetworkKeys') as {
+    devClientProfiles: (eas: unknown) => string[];
+  };
+
+  it('reads the dev-client profiles from the real eas.json', () => {
+    expect(devClientProfiles(require('./eas.json')).sort()).toEqual(['development', 'development-testflight']);
+  });
+
+  it('follows extends, and lets a profile turn developmentClient back off', () => {
+    const eas = {
+      build: {
+        base: { developmentClient: true },
+        child: { extends: 'base' },
+        grandchild: { extends: 'child' },
+        release: { extends: 'base', developmentClient: false },
+        store: {},
+      },
+    };
+    expect(devClientProfiles(eas).sort()).toEqual(['base', 'child', 'grandchild']);
+  });
+
+  it('stops at an extends cycle instead of looping', () => {
+    expect(devClientProfiles({ build: { a: { extends: 'b' }, b: { extends: 'a' } } })).toEqual([]);
+  });
+
+  it('returns no profiles when eas.json has no build section', () => {
+    expect(devClientProfiles({})).toEqual([]);
+    expect(devClientProfiles(null)).toEqual([]);
+  });
+});
