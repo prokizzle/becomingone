@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { BO } from '../../theme/tokens';
 import { Eyebrow, Sans, Serif } from '../../theme/primitives';
 import { greetingFor } from '../greeting';
+import { useLocalDay } from '../../time/useLocalDay';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -17,6 +18,9 @@ interface HomeGreetingProps {
 }
 
 export function HomeGreeting({ name, dayNumber }: HomeGreetingProps) {
+  // Home stays mounted: this re-renders at local midnight and on return to the foreground on a
+  // new day, so the weekday below is today's.
+  useLocalDay();
   const now = new Date();
   const weekday = WEEKDAYS[now.getDay()];
   const greeting = greetingFor(now.getHours());

@@ -50,4 +50,22 @@ describe('History route', () => {
     await act(async () => screen.unmount());
     expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
   });
+
+  it('moves today to the new day at local midnight while the tab stays mounted', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(new Date(2026, 5, 10, 23, 59));
+      const screen = await render(<HistoryRoute />);
+      const todayCell = () => lastProps().calendar.find((d) => d.today)?.date;
+      const before = todayCell();
+      await act(async () => {
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(todayCell()).not.toBe(before);
+      expect(lastProps().calendar.find((d) => d.date === before)?.today).toBe(false);
+      await act(async () => screen.unmount());
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
